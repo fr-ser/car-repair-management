@@ -41,10 +41,23 @@ export class DocumentsService {
       const mm = documentDate.slice(5, 7);
       const prefix = `${yy}-${mm}-`;
 
-      const existingCount = await tx.document.count({
+      const existingDocuments = await tx.document.findMany({
         where: { documentNumber: { startsWith: prefix } },
+        select: { documentNumber: true },
       });
-      const seq = String(existingCount + 1).padStart(3, '0');
+      const usedNumbers = new Set(
+        existingDocuments.flatMap(({ documentNumber }) => {
+          const match = documentNumber
+            ?.slice(prefix.length)
+            .match(/^(\d+)(?:-K)?$/);
+          return match ? [Number(match[1])] : [];
+        }),
+      );
+      let nextNumber = 1;
+      while (usedNumbers.has(nextNumber)) {
+        nextNumber++;
+      }
+      const seq = String(nextNumber).padStart(3, '0');
       const isOffer = dto.type === DOCUMENT_TYPE.OFFER;
       const documentNumber = isOffer ? `${prefix}${seq}-K` : `${prefix}${seq}`;
 
