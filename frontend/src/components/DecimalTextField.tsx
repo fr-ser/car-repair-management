@@ -31,10 +31,11 @@ interface DecimalTextFieldProps {
   id: string;
   label: string;
   error?: string;
+  required?: boolean;
 }
 
 export default function DecimalTextField(props: DecimalTextFieldProps) {
-  const { value, onChange, id, label, error } = props;
+  const { value, onChange, id, label, error, required } = props;
 
   return (
     <MaskedTextField
@@ -43,6 +44,7 @@ export default function DecimalTextField(props: DecimalTextFieldProps) {
       id={id}
       label={label}
       error={error}
+      required={required}
       inputComponent={NumberInputMask}
     />
   );

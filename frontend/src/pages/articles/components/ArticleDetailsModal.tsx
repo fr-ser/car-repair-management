@@ -135,6 +135,7 @@ export default function ArticleDetailsModal({
                     <DecimalTextField
                       id="price"
                       label="Preis / Einheit"
+                      required
                       value={formData.price.value}
                       onChange={(value) => onFormInputChange('price', value)}
                       error={formData.price.errorMessage}

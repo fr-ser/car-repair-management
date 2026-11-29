@@ -10,15 +10,16 @@ interface MaskedTextFieldProps {
   id: string;
   label: string;
   error?: string;
+  required?: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   inputComponent: React.ComponentType<any>;
 }
 
 export default function MaskedTextField(props: MaskedTextFieldProps) {
-  const { value, onChange, id, label, error, inputComponent } = props;
+  const { value, onChange, id, label, error, required, inputComponent } = props;
 
   return (
-    <FormControl fullWidth size="small" error={!!error}>
+    <FormControl fullWidth size="small" error={!!error} required={required}>
       <InputLabel htmlFor={id}>{label}</InputLabel>
       <OutlinedInput
         size="small"

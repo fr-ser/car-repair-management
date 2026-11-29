@@ -91,7 +91,7 @@ describe('DocumentsService', () => {
 
       mockPrisma.$transaction.mockImplementation(
         async (fn: (tx: typeof mockPrisma) => Promise<unknown>) => {
-          mockPrisma.document.count.mockResolvedValue(0);
+          mockPrisma.document.findMany.mockResolvedValue([]);
           mockPrisma.document.create.mockResolvedValue(createdDoc);
           return fn(mockPrisma);
         },
@@ -140,7 +140,7 @@ describe('DocumentsService', () => {
       });
       mockPrisma.$transaction.mockImplementation(
         async (fn: (tx: typeof mockPrisma) => Promise<unknown>) => {
-          mockPrisma.document.count.mockResolvedValue(0);
+          mockPrisma.document.findMany.mockResolvedValue([]);
           mockPrisma.document.create.mockResolvedValue({ id: 1 });
           return fn(mockPrisma);
         },
@@ -174,7 +174,10 @@ describe('DocumentsService', () => {
 
       mockPrisma.$transaction.mockImplementation(
         async (fn: (tx: typeof mockPrisma) => Promise<unknown>) => {
-          mockPrisma.document.count.mockResolvedValue(2);
+          mockPrisma.document.findMany.mockResolvedValue([
+            { documentNumber: '26-03-001' },
+            { documentNumber: '26-03-002-K' },
+          ]);
           mockPrisma.document.create.mockResolvedValue({
             id: 2,
             documentNumber: '26-03-003-K',
@@ -199,6 +202,40 @@ describe('DocumentsService', () => {
         }),
       );
     });
+
+    it.each([
+      ['invoice', '26-03-002'],
+      ['offer', '26-03-002-K'],
+    ] as const)(
+      'uses the first unused sequence for %s across invoices and offers',
+      async (type, documentNumber) => {
+        mockPrisma.order.findUnique.mockResolvedValue(mockOrder);
+        mockPrisma.$transaction.mockImplementation(
+          async (fn: (tx: typeof mockPrisma) => Promise<unknown>) => {
+            mockPrisma.document.findMany.mockResolvedValue([
+              { documentNumber: '26-03-001' },
+              { documentNumber: '26-03-001-K' },
+              { documentNumber: '26-03-003' },
+            ]);
+            mockPrisma.document.create.mockResolvedValue({ documentNumber });
+            return fn(mockPrisma);
+          },
+        );
+
+        await service.create({ orderId: 1, type, documentDate: '2026-03-17' });
+
+        expect(mockPrisma.document.findMany).toHaveBeenCalledWith({
+          where: { documentNumber: { startsWith: '26-03-' } },
+          select: { documentNumber: true },
+        });
+        expect(mockPrisma.document.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+            data: expect.objectContaining({ documentNumber }),
+          }),
+        );
+      },
+    );
 
     it.each([
       [
@@ -230,7 +267,7 @@ describe('DocumentsService', () => {
         });
         mockPrisma.$transaction.mockImplementation(
           async (fn: (tx: typeof mockPrisma) => Promise<unknown>) => {
-            mockPrisma.document.count.mockResolvedValue(0);
+            mockPrisma.document.findMany.mockResolvedValue([]);
             return fn(mockPrisma);
           },
         );
@@ -253,7 +290,7 @@ describe('DocumentsService', () => {
       });
       mockPrisma.$transaction.mockImplementation(
         async (fn: (tx: typeof mockPrisma) => Promise<unknown>) => {
-          mockPrisma.document.count.mockResolvedValue(0);
+          mockPrisma.document.findMany.mockResolvedValue([]);
           mockPrisma.document.create.mockResolvedValue({ id: 1 });
           return fn(mockPrisma);
         },
