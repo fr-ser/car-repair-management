@@ -26,6 +26,8 @@ deployment/production
 # app artifacts
 *.pdf
 !backend/src/documents/test-snapshots/*.pdf
+app*.log
+app*.ansi
 
 # database
 *.db

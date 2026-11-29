@@ -76,6 +76,9 @@ deploy-router: ## open Fritz!Box UI via SSH tunnel (set ROUTER_ADDRESS, e.g. 192
 deploy-script: ## copy backend scripts to the production machine
 	rsync -az -e "ssh -p $${SSH_PORT}" ./backend/scripts/ $${SSH_USER}@$${SSH_ADDRESS}:~/apps/car-repair/scripts
 
+deploy-log-to-local: ## copy the production log to the local machine
+	scp -P $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS}:~/apps/car-repair/app.log ./app.log
+
 deploy-database-to-local: ## copy the production database to the local machine
 	scp -P $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS}:~/apps/car-repair/production.db ./backend/production.db
 
