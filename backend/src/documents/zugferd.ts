@@ -1,5 +1,11 @@
-import { Invoice, InvoiceService } from '@e-invoice-eu/core';
+import {
+  FormatFactoryService,
+  Invoice,
+  ValidationService,
+  invoiceSchema,
+} from '@e-invoice-eu/core';
 import { BadRequestException, Logger } from '@nestjs/common';
+import Ajv2019, { ValidateFunction } from 'ajv/dist/2019';
 import Decimal from 'decimal.js';
 
 import { getDefaultPaymentTerms } from '@/src/common/document-format';
@@ -240,6 +246,66 @@ export function buildZugferdInvoiceData(document: DocumentForRender): Invoice {
   };
 }
 
+const ZUGFERD_FORMAT = 'factur-x-en16931';
+
+const formatFactory = new FormatFactoryService();
+let cachedValidator: ValidateFunction<Invoice> | undefined;
+
+/**
+ * Compiling the invoice JSON schema is by far the most expensive step of the
+ * e-invoice generation (several hundred milliseconds, much more on the
+ * production Raspberry Pi). `InvoiceService.generate` of @e-invoice-eu/core
+ * recompiles it on every call, so the compiled validator is cached here.
+ */
+function getInvoiceValidator(): ValidateFunction<Invoice> {
+  if (!cachedValidator) {
+    const formatter = formatFactory.createFormatService(ZUGFERD_FORMAT, logger);
+    const ajv = new Ajv2019({
+      strict: true,
+      allErrors: true,
+      useDefaults: true,
+    });
+    const schema = structuredClone(invoiceSchema);
+    formatter.patchSchema(schema);
+    cachedValidator = ajv.compile<Invoice>(schema);
+  }
+  return cachedValidator;
+}
+
+/**
+ * Equivalent of `InvoiceService.generate` from @e-invoice-eu/core, but reusing
+ * the compiled schema validator across calls.
+ */
+async function generateFacturX(
+  input: Invoice,
+  pdf: { buffer: Buffer; filename: string },
+): Promise<Uint8Array> {
+  const patched = structuredClone(input);
+  const note = patched['ubl:Invoice']['cbc:Note'];
+  if (typeof note === 'string') {
+    patched['ubl:Invoice']['cbc:Note'] = [note];
+  }
+
+  const formatter = formatFactory.createFormatService(ZUGFERD_FORMAT, logger);
+  const invoice = new ValidationService(logger).validate(
+    'invoice data',
+    getInvoiceValidator(),
+    patched,
+  );
+  formatter.patchInvoice(invoice);
+  formatter.fillInvoiceDefaults(invoice);
+
+  const result = await formatter.generate(invoice, {
+    format: formatFactory.normalizeFormat(ZUGFERD_FORMAT),
+    lang: 'de',
+    pdf: { ...pdf, mimetype: 'application/pdf' },
+  });
+  if (typeof result === 'string') {
+    throw new Error('Expected a PDF but the e-invoice generator returned XML');
+  }
+  return result;
+}
+
 /**
  * Embeds ZUGFeRD / Factur-X (EN16931 COMFORT profile) machine-readable CII XML
  * into an existing PDF buffer.
@@ -250,18 +316,9 @@ export async function embedZugferd(
 ): Promise<Buffer> {
   const invoiceData = buildZugferdInvoiceData(document);
 
-  const invoiceService = new InvoiceService(logger);
-
-  const filename = `${document.documentNumber}.pdf`;
-
-  const result = await invoiceService.generate(invoiceData, {
-    format: 'factur-x-en16931',
-    lang: 'de',
-    pdf: {
-      buffer: pdfBuffer,
-      filename,
-      mimetype: 'application/pdf',
-    },
+  const result = await generateFacturX(invoiceData, {
+    buffer: pdfBuffer,
+    filename: `${document.documentNumber}.pdf`,
   });
 
   return Buffer.from(result);

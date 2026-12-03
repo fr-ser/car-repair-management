@@ -100,6 +100,31 @@ describe('ZUGFeRD Builder and Embedder', () => {
     expect(pdfString).toContain('EN 16931');
   });
 
+  test('embedZugferd can be called repeatedly with different invoices', async () => {
+    const otherInvoice = { ...singleInvoice, documentNumber: '17-01-003' };
+    const firstPdf = await embedZugferd(
+      await renderPDF(singleInvoice, { compress: false }),
+      singleInvoice,
+    );
+    const secondPdf = await embedZugferd(
+      await renderPDF(otherInvoice, { compress: false }),
+      otherInvoice,
+    );
+
+    expect(firstPdf.toString('latin1')).toContain('factur-x.xml');
+    expect(secondPdf.toString('latin1')).toContain('factur-x.xml');
+    expect(secondPdf.toString('latin1')).toContain('17-01-003');
+  });
+
+  test('embedZugferd validates the invoice data against the schema', async () => {
+    const invalidInvoice = { ...singleInvoice, paymentDueDate: '04.01.2017' };
+    const basePdf = await renderPDF(invalidInvoice);
+
+    await expect(embedZugferd(basePdf, invalidInvoice)).rejects.toThrow(
+      'validation failed',
+    );
+  });
+
   test('includes the invoice date as the service date in Factur-X CII data', async () => {
     const document = { ...singleInvoice, documentDate: '2024-02-29' };
     const invoice = buildZugferdInvoiceData(document);
