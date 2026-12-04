@@ -41,6 +41,8 @@ Fix mistakes with a new migration instead.
 - **Dev**: `make db-create-migration` applies pending migrations to `dev.db`; `make db-init` recreates it from scratch.
 - **Tests**: `make setup-clean-test-database` recreates `test.db` from all migrations.
 - **Production**: the Raspberry Pi cannot run the Prisma CLI.
+  `prisma migrate` needs Prisma's native `schema-engine` binary, which Prisma only publishes for x64 and 64-bit ARM, not for the Pi's 32-bit ARM (ARMv7).
+  The app itself is not affected because Prisma 7's client is plain TypeScript running on the `better-sqlite3` driver adapter.
   `scripts/1970-01-01-migrate.js` replicates `prisma migrate deploy` with `node:sqlite` and uses the same `_prisma_migrations` table, so both tools can be used on the same database.
   It runs automatically during `make deploy-upgrade` (see `deployment-car-repair/README.md`).
 

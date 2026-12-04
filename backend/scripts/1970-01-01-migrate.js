@@ -1,8 +1,9 @@
 /**
  * Applies pending Prisma migrations to a SQLite database without the Prisma CLI.
  *
- * The production machine (Raspberry Pi ARMv7) cannot run `prisma migrate deploy`,
- * so this script replicates it with `node:sqlite` only.
+ * The production machine (Raspberry Pi ARMv7) cannot run `prisma migrate deploy`:
+ * it needs Prisma's native `schema-engine` binary, which is not published for 32-bit ARM.
+ * So this script replicates it with `node:sqlite` only.
  * It reads and writes the same `_prisma_migrations` table as Prisma,
  * so databases stay interchangeable between this script and the Prisma CLI.
  *
