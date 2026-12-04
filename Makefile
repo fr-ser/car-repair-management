@@ -68,6 +68,7 @@ deploy-upload: ## upload an existing build (see build-all) to the production mac
 	rsync -az -e "$(SSH_CMD)" ./backend/dist/ $(SSH_HOST):~/apps/next-car-repair/dist
 	rsync -az -e "$(SSH_CMD)" ./backend/package.json ./backend/package-lock.json $(SSH_HOST):~/apps/next-car-repair/
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/next-car-repair/scripts
+	rsync -az -e "$(SSH_CMD)" ./backend/prisma/migrations/ $(SSH_HOST):~/apps/next-car-repair/prisma/migrations
 	rsync -az -e "$(SSH_CMD)" ./deployment-car-repair/ $(SSH_HOST):~/apps/deployment-car-repair
 
 deploy-upgrade: ## update the application on the production machine (causes downtime)

@@ -11,12 +11,19 @@ update:
 	else \
 		echo "package-lock.json unchanged — skipping npm install"; \
 	fi
+	@# Stop the app so no writes happen between copying and migrating the database.
+	@# Falls back silently (-) if the app is not running yet (first deploy).
+	-pm2 stop car-repair
+	@# Carry over files from the current install.
+	-cp ~/apps/car-repair/.env ~/apps/next-car-repair
+	-cp ~/apps/car-repair/production.db ~/apps/next-car-repair
+	-cp ~/apps/car-repair/app.log ~/apps/next-car-repair
+	@# Migrate the copied database. The current install keeps the unmigrated original,
+	@# so on failure the old version is restarted unchanged.
+	cd ~/apps/next-car-repair && node scripts/1970-01-01-migrate.js --db ./production.db --migrations ./prisma/migrations \
+		|| (echo "Migration failed — restarting the previous version"; pm2 start car-repair; exit 1)
 	rm -rf ~/apps/backup-car-repair
 	-mv ~/apps/car-repair ~/apps/backup-car-repair
-	@# Carry over files from the previous install.
-	-cp ~/apps/backup-car-repair/.env ~/apps/next-car-repair
-	-cp ~/apps/backup-car-repair/production.db ~/apps/next-car-repair
-	-cp ~/apps/backup-car-repair/app.log ~/apps/next-car-repair
 	mv ~/apps/next-car-repair ~/apps/car-repair
 	pm2 startOrRestart ~/apps/deployment-car-repair/pm2.config.js
 	pm2 save
