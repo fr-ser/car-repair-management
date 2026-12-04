@@ -86,6 +86,26 @@ To roll back to the previous version on the server:
 make deploy-revert
 ```
 
+## Database migrations
+
+`make deploy-upload` uploads `backend/prisma/migrations/` next to the build.
+`make deploy-upgrade` then applies them before the new version starts:
+
+1. The running app is stopped, and `.env`, `production.db`, and `app.log` are copied into the new install.
+2. `scripts/1970-01-01-migrate.js` applies all pending migrations to the copied `production.db`.
+3. If a migration fails, the previous version is restarted with its untouched database and the upgrade aborts.
+4. Otherwise the new install replaces the current one and is started.
+
+The previous install, including its unmigrated `production.db`, is kept as `~/apps/backup-car-repair`.
+`make deploy-revert` switches back to it, so data written after the upgrade is lost on revert.
+
+The migration script refuses to run when:
+
+- a migration applied to the database is missing from the new version (the database is newer than the code),
+- an applied migration was modified after it was applied,
+- a previous migration failed (restore the database from the backup first), or
+- the database has tables but no migration history (it must be baselined manually).
+
 ## Running scripts remotely
 
 Backend scripts (`backend/scripts/`) are included in every `make deploy-build` upload.

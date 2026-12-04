@@ -122,6 +122,14 @@ Items can reference an **Article** (adjusts article inventory on save/update/del
 
 Dates are stored as strings in SQLite (no native Date type).
 
+### Database migrations
+
+Schema changes go through `make db-create-migration` (Prisma migrate) and are committed as `backend/prisma/migrations/<timestamp>_<name>/migration.sql`.
+Never edit a migration that is already on `main`; add a new one instead.
+Data backfills that belong to a schema change go into the same `migration.sql`.
+Production applies migrations with `backend/scripts/1970-01-01-migrate.js` (Prisma-compatible, `node:sqlite` only) during `make deploy-upgrade`, because the Prisma CLI cannot run there.
+See `backend/README.md` for the full workflow.
+
 ### API conventions
 
 - Base path: `/api/`
