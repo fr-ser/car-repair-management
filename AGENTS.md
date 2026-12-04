@@ -43,6 +43,9 @@ make test-e2e-dev         # Playwright e2e tests with UI
 ### Remote target (Raspberry Pi) — always use the Makefile as reference
 
 ```bash
+make deploy-upload        # Upload an existing build to production machine
+make deploy-upgrade       # Activate the uploaded version (downtime)
+make deploy-revert        # Roll back to the previous version (downtime)
 make deploy-ssh           # Open SSH terminal on production machine
 make deploy-script        # Copy backend/scripts/ to production machine
 make deploy-log-to-local  # Pull production log to local (app.log)
@@ -51,6 +54,7 @@ make deploy-database-to-remote  # Push local production.db to remote as producti
 make deploy-router        # SSH tunnel to Fritz!Box UI
 ```
 
+Production releases normally run through the manual `deploy` GitHub workflow (see `deployment-car-repair/README.md`).
 All remote commands use `SSH_PORT`, `SSH_USER`, and `SSH_ADDRESS` env vars.
 
 ### Backend (`backend/`)

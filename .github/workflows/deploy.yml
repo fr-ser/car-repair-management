@@ -1,0 +1,138 @@
+name: deploy
+
+# Deployment to the production machine (Raspberry Pi).
+# Mirrors the local `make deploy-build` / `make deploy-upgrade` / `make deploy-revert` flow.
+#
+# Started manually from the Actions tab, only from main.
+#
+# Required configuration in the GitHub environment "production":
+#   secrets.SSH_PRIVATE_KEY          private key of a deploy key authorized on the production machine
+#   secrets.SSH_KNOWN_HOSTS          output of `ssh-keyscan -p <port> <address>`
+#   secrets.SSH_ADDRESS              address of the production machine
+#   secrets.SSH_PORT                 SSH port of the production machine
+#   secrets.SSH_USER                 SSH user on the production machine
+#   secrets.FRONTEND_ENV_PRODUCTION  full content of frontend/.env.production
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: |
+          deploy = test, build, upload and activate (downtime);
+          upload = test, build and upload only;
+          upgrade = activate the uploaded version (downtime);
+          revert = roll back to the previous version (downtime)
+        type: choice
+        default: deploy
+        options:
+          - deploy
+          - upload
+          - upgrade
+          - revert
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only allow deployments from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Deployments are only allowed from main (got ${{ github.ref }})"
+          exit 1
+
+  unit-tests:
+    needs: check-branch
+    if: inputs.action == 'deploy' || inputs.action == 'upload'
+    uses: ./.github/workflows/unit_tests.yml
+
+  e2e-tests:
+    needs: check-branch
+    if: inputs.action == 'deploy' || inputs.action == 'upload'
+    uses: ./.github/workflows/e2e_tests.yml
+
+  deploy:
+    needs: [check-branch, unit-tests, e2e-tests]
+    # Tests are skipped for upgrade/revert; run unless something failed or was cancelled.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      ACTION: ${{ inputs.action }}
+      BUILD: ${{ contains(fromJSON('["deploy", "upload"]'), inputs.action) }}
+      # Alias defined in ~/.ssh/config by the "Set up SSH" step; the Makefile connects through it.
+      # Secrets are only passed to the single step that needs them, never to install or build steps.
+      SSH_HOST: production
+    steps:
+      - uses: actions/checkout@v6.0.2
+
+      - uses: actions/setup-node@v6.3.0
+        if: env.BUILD == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install dependencies
+        if: env.BUILD == 'true'
+        run: |
+          npm ci
+          (cd backend && npm ci)
+          (cd frontend && npm ci)
+
+      - name: Write frontend production environment
+        if: env.BUILD == 'true'
+        env:
+          FRONTEND_ENV_PRODUCTION: ${{ secrets.FRONTEND_ENV_PRODUCTION }}
+        run: |
+          test -n "$FRONTEND_ENV_PRODUCTION" || (echo "secret FRONTEND_ENV_PRODUCTION is not set" && exit 1)
+          printf '%s\n' "$FRONTEND_ENV_PRODUCTION" > frontend/.env.production
+
+      - name: Build
+        if: env.BUILD == 'true'
+        run: make build-all
+
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_ADDRESS: ${{ secrets.SSH_ADDRESS }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host $SSH_HOST
+            HostName $SSH_ADDRESS
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+          EOF
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/config ~/.ssh/known_hosts
+
+      - name: Upload
+        if: env.ACTION == 'deploy' || env.ACTION == 'upload'
+        run: make deploy-upload
+
+      - name: Upgrade
+        if: env.ACTION == 'deploy' || env.ACTION == 'upgrade'
+        run: make deploy-upgrade
+
+      - name: Revert
+        if: env.ACTION == 'revert'
+        run: make deploy-revert

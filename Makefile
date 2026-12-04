@@ -1,5 +1,11 @@
 .PHONY: *
 
+# Connection to the production machine, built from the SSH_USER, SSH_ADDRESS and SSH_PORT env vars.
+# CI instead sets SSH_HOST to an alias from ~/.ssh/config, so no connection details end up in env vars or logs.
+SSH_HOST ?= $(SSH_USER)@$(SSH_ADDRESS)
+SSH_CMD = ssh $(if $(SSH_PORT),-p $(SSH_PORT))
+SCP_CMD = scp $(if $(SSH_PORT),-P $(SSH_PORT))
+
 help: ## Show help
 	@echo "Available commands:"
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -43,44 +49,49 @@ test-e2e-dev: ## run playwright UI tests against the running development instanc
 	CONFIG_PATH=./backend/.env.development PLAYWRIGHT_PORT=5173 npx playwright test --ui
 
 build-all: ## build backend and frontend for production
+	@# Vite bakes the VITE_* values of frontend/.env.production into the bundle at build time.
+	@test -f frontend/.env.production || (echo "frontend/.env.production not found!" && exit 1)
+	cd backend && npx dotenv -e .env.test prisma generate
 	cd backend && npm run build
 	cd frontend && npm run build
 	mkdir -p backend/dist/static
 	cp -r frontend/dist/. backend/dist/static
 
-deploy-build: test-all build-all ## build, test, and upload to production machine
-	@test -f backend/.env.production || (echo "Production env for the frontend not found!" && exit 1)
-
-	ssh -p $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS} 'mkdir -p ~/apps/next-car-repair'
-	rsync -az -e "ssh -p $${SSH_PORT}" ./backend/dist/ $${SSH_USER}@$${SSH_ADDRESS}:~/apps/next-car-repair/dist
-	rsync -az -e "ssh -p $${SSH_PORT}" ./backend/package.json ./backend/package-lock.json $${SSH_USER}@$${SSH_ADDRESS}:~/apps/next-car-repair/
-	rsync -az -e "ssh -p $${SSH_PORT}" ./backend/scripts/ $${SSH_USER}@$${SSH_ADDRESS}:~/apps/next-car-repair/scripts
-	rsync -az -e "ssh -p $${SSH_PORT}" ./deployment-car-repair/ $${SSH_USER}@$${SSH_ADDRESS}:~/apps/deployment-car-repair
-
+deploy-build: test-all build-all deploy-upload ## build, test, and upload to production machine
 	@echo ""
 	@echo "To replace the old version run "
 	@echo ""
 	@echo "make deploy-upgrade"
 
+deploy-upload: ## upload an existing build (see build-all) to the production machine
+	$(SSH_CMD) $(SSH_HOST) 'mkdir -p ~/apps/next-car-repair'
+	rsync -az -e "$(SSH_CMD)" ./backend/dist/ $(SSH_HOST):~/apps/next-car-repair/dist
+	rsync -az -e "$(SSH_CMD)" ./backend/package.json ./backend/package-lock.json $(SSH_HOST):~/apps/next-car-repair/
+	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/next-car-repair/scripts
+	rsync -az -e "$(SSH_CMD)" ./deployment-car-repair/ $(SSH_HOST):~/apps/deployment-car-repair
+
 deploy-upgrade: ## update the application on the production machine (causes downtime)
-	ssh -p $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS} 'cd ~/apps/deployment-car-repair && make update'
+	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/deployment-car-repair && make update'
+
+deploy-revert: ## roll back to the previous version on the production machine (causes downtime)
+	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/deployment-car-repair && make revert'
 
 deploy-ssh: ## open SSH terminal on production machine
-	ssh -p $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS}
+	$(SSH_CMD) $(SSH_HOST)
 
 deploy-router: ## open Fritz!Box UI via SSH tunnel (set ROUTER_ADDRESS, e.g. 192.168.178.1)
-	@echo "Tunnelling to Fritz!Box at $${ROUTER_ADDRESS} via $${SSH_USER}@$${SSH_ADDRESS}:$${SSH_PORT}"
+	@echo "Tunnelling to Fritz!Box at $${ROUTER_ADDRESS} via $(SSH_HOST)"
 	@echo "Open http://fritz.box:8080 in your browser (requires '127.0.0.1 fritz.box' in /etc/hosts)"
-	ssh -p $${SSH_PORT} -L 8080:$${ROUTER_ADDRESS}:80 $${SSH_USER}@$${SSH_ADDRESS} -N
+	$(SSH_CMD) -L 8080:$${ROUTER_ADDRESS}:80 $(SSH_HOST) -N
 
 deploy-script: ## copy backend scripts to the production machine
-	rsync -az -e "ssh -p $${SSH_PORT}" ./backend/scripts/ $${SSH_USER}@$${SSH_ADDRESS}:~/apps/car-repair/scripts
+	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/car-repair/scripts
 
 deploy-log-to-local: ## copy the production log to the local machine
-	scp -P $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS}:~/apps/car-repair/app.log ./app.log
+	$(SCP_CMD) $(SSH_HOST):~/apps/car-repair/app.log ./app.log
 
 deploy-database-to-local: ## copy the production database to the local machine
-	scp -P $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS}:~/apps/car-repair/production.db ./backend/production.db
+	$(SCP_CMD) $(SSH_HOST):~/apps/car-repair/production.db ./backend/production.db
 
 deploy-database-to-remote: ## copy the local database to the production machine
-	scp -P $${SSH_PORT} ./backend/production.db $${SSH_USER}@$${SSH_ADDRESS}:~/apps/car-repair/production.copy.db
+	$(SCP_CMD) ./backend/production.db $(SSH_HOST):~/apps/car-repair/production.copy.db
