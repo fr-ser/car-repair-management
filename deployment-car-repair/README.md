@@ -17,21 +17,15 @@ When the environment files need to be updated it has to be done in two places:
 
 ## Release via CI
 
-The `deploy` workflow (`.github/workflows/deploy.yml`) is started manually from the GitHub Actions tab.
+The `deploy` workflow (`.github/workflows/deploy.yml`) is started manually from the GitHub Actions tab and only runs on `main`.
 Choose one of these actions:
 
 - `deploy` - run all tests, build, upload, and activate the new version (causes brief downtime)
 - `upload` - run all tests, build, and upload without activating
 - `upgrade` - activate the previously uploaded version (causes brief downtime)
 - `revert` - roll back to the previous version (causes brief downtime)
-- `dry-run` - build, check SSH access, and list which files an upload would change compared to the live version (changes nothing)
 
-All actions except `dry-run` only run on `main`.
-Pull requests that change the deployment (`deploy.yml`, `Makefile`, `deployment-car-repair/`) run a `dry-run` automatically.
-Locally, the same check is available as `make deploy-dry-run` after `make build-all`.
-
-The dry-run on pull requests also needs the `production` environment's secrets, so do not restrict the environment's deployment branches to `main` (the workflow enforces that itself).
-Use "required reviewers" on the environment instead to approve every run.
+Restrict the `production` environment's deployment branches to `main`, so its secrets are only available to runs from `main`.
 
 It needs these secrets in the `production` GitHub environment:
 

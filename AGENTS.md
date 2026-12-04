@@ -43,7 +43,6 @@ make test-e2e-dev         # Playwright e2e tests with UI
 ### Remote target (Raspberry Pi) — always use the Makefile as reference
 
 ```bash
-make deploy-dry-run       # Check SSH access and list what an upload would change
 make deploy-upload        # Upload an existing build to production machine
 make deploy-upgrade       # Activate the uploaded version (downtime)
 make deploy-revert        # Roll back to the previous version (downtime)

@@ -70,14 +70,6 @@ deploy-upload: ## upload an existing build (see build-all) to the production mac
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/next-car-repair/scripts
 	rsync -az -e "$(SSH_CMD)" ./deployment-car-repair/ $(SSH_HOST):~/apps/deployment-car-repair
 
-deploy-dry-run: ## check SSH access and list what an upload would change compared to the live version (changes nothing)
-	$(SSH_CMD) $(SSH_HOST) 'test -d ~/apps/car-repair && test -d ~/apps/deployment-car-repair'
-	rsync -azn --itemize-changes -e "$(SSH_CMD)" ./backend/dist/ $(SSH_HOST):~/apps/car-repair/dist
-	rsync -azn --itemize-changes -e "$(SSH_CMD)" ./backend/package.json ./backend/package-lock.json $(SSH_HOST):~/apps/car-repair/
-	rsync -azn --itemize-changes -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/car-repair/scripts
-	rsync -azn --itemize-changes -e "$(SSH_CMD)" ./deployment-car-repair/ $(SSH_HOST):~/apps/deployment-car-repair
-	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/deployment-car-repair && make -n update'
-
 deploy-upgrade: ## update the application on the production machine (causes downtime)
 	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/deployment-car-repair && make update'
 

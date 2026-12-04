@@ -3,8 +3,7 @@ name: deploy
 # Deployment to the production machine (Raspberry Pi).
 # Mirrors the local `make deploy-build` / `make deploy-upgrade` / `make deploy-revert` flow.
 #
-# Started manually from the Actions tab (only from main, except for dry-run).
-# Pull requests that change the deployment run a dry-run, which changes nothing on the production machine.
+# Started manually from the Actions tab, only from main.
 #
 # Required configuration in the GitHub environment "production":
 #   secrets.SSH_PRIVATE_KEY          private key of a deploy key authorized on the production machine
@@ -22,8 +21,7 @@ on:
           deploy = test, build, upload and activate (downtime);
           upload = test, build and upload only;
           upgrade = activate the uploaded version (downtime);
-          revert = roll back to the previous version (downtime);
-          dry-run = build, check SSH access and list what would change (no changes)
+          revert = roll back to the previous version (downtime)
         type: choice
         default: deploy
         options:
@@ -31,14 +29,6 @@ on:
           - upload
           - upgrade
           - revert
-          - dry-run
-  pull_request:
-    branches:
-      - main
-    paths:
-      - .github/workflows/deploy.yml
-      - Makefile
-      - deployment-car-repair/**
 
 concurrency:
   group: production-deployment
@@ -48,44 +38,35 @@ permissions:
   contents: read
 
 jobs:
-  prepare:
+  check-branch:
     runs-on: ubuntu-latest
-    outputs:
-      action: ${{ steps.action.outputs.action }}
     steps:
-      - name: Determine action
-        id: action
-        env:
-          # Pull requests have no inputs and always run a dry-run.
-          ACTION: ${{ inputs.action || 'dry-run' }}
-        run: echo "action=$ACTION" >> "$GITHUB_OUTPUT"
-
-      - name: Only allow real deployments from main
-        if: github.ref != 'refs/heads/main' && steps.action.outputs.action != 'dry-run'
+      - name: Only allow deployments from main
+        if: github.ref != 'refs/heads/main'
         run: |
-          echo "Only dry-run is allowed outside of main (got ${{ github.ref }})"
+          echo "Deployments are only allowed from main (got ${{ github.ref }})"
           exit 1
 
   unit-tests:
-    needs: prepare
-    if: needs.prepare.outputs.action == 'deploy' || needs.prepare.outputs.action == 'upload'
+    needs: check-branch
+    if: inputs.action == 'deploy' || inputs.action == 'upload'
     uses: ./.github/workflows/unit_tests.yml
 
   e2e-tests:
-    needs: prepare
-    if: needs.prepare.outputs.action == 'deploy' || needs.prepare.outputs.action == 'upload'
+    needs: check-branch
+    if: inputs.action == 'deploy' || inputs.action == 'upload'
     uses: ./.github/workflows/e2e_tests.yml
 
   deploy:
-    needs: [prepare, unit-tests, e2e-tests]
-    # Tests are skipped for upgrade/revert/dry-run; run unless something failed or was cancelled.
+    needs: [check-branch, unit-tests, e2e-tests]
+    # Tests are skipped for upgrade/revert; run unless something failed or was cancelled.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
     env:
-      ACTION: ${{ needs.prepare.outputs.action }}
-      BUILD: ${{ contains(fromJSON('["deploy", "upload", "dry-run"]'), needs.prepare.outputs.action) }}
+      ACTION: ${{ inputs.action }}
+      BUILD: ${{ contains(fromJSON('["deploy", "upload"]'), inputs.action) }}
       # Alias defined in ~/.ssh/config by the "Set up SSH" step; the Makefile connects through it.
       # Secrets are only passed to the single step that needs them, never to install or build steps.
       SSH_HOST: production
@@ -143,10 +124,6 @@ jobs:
             StrictHostKeyChecking yes
           EOF
           chmod 600 ~/.ssh/id_deploy ~/.ssh/config ~/.ssh/known_hosts
-
-      - name: Dry-run
-        if: env.ACTION == 'dry-run'
-        run: make deploy-dry-run
 
       - name: Upload
         if: env.ACTION == 'deploy' || env.ACTION == 'upload'
