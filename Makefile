@@ -43,27 +43,32 @@ test-e2e-dev: ## run playwright UI tests against the running development instanc
 	CONFIG_PATH=./backend/.env.development PLAYWRIGHT_PORT=5173 npx playwright test --ui
 
 build-all: ## build backend and frontend for production
+	@# Vite bakes the VITE_* values of frontend/.env.production into the bundle at build time.
+	@test -f frontend/.env.production || (echo "frontend/.env.production not found!" && exit 1)
+	cd backend && npx dotenv -e .env.test prisma generate
 	cd backend && npm run build
 	cd frontend && npm run build
 	mkdir -p backend/dist/static
 	cp -r frontend/dist/. backend/dist/static
 
-deploy-build: test-all build-all ## build, test, and upload to production machine
-	@test -f backend/.env.production || (echo "Production env for the frontend not found!" && exit 1)
+deploy-build: test-all build-all deploy-upload ## build, test, and upload to production machine
+	@echo ""
+	@echo "To replace the old version run "
+	@echo ""
+	@echo "make deploy-upgrade"
 
+deploy-upload: ## upload an existing build (see build-all) to the production machine
 	ssh -p $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS} 'mkdir -p ~/apps/next-car-repair'
 	rsync -az -e "ssh -p $${SSH_PORT}" ./backend/dist/ $${SSH_USER}@$${SSH_ADDRESS}:~/apps/next-car-repair/dist
 	rsync -az -e "ssh -p $${SSH_PORT}" ./backend/package.json ./backend/package-lock.json $${SSH_USER}@$${SSH_ADDRESS}:~/apps/next-car-repair/
 	rsync -az -e "ssh -p $${SSH_PORT}" ./backend/scripts/ $${SSH_USER}@$${SSH_ADDRESS}:~/apps/next-car-repair/scripts
 	rsync -az -e "ssh -p $${SSH_PORT}" ./deployment-car-repair/ $${SSH_USER}@$${SSH_ADDRESS}:~/apps/deployment-car-repair
 
-	@echo ""
-	@echo "To replace the old version run "
-	@echo ""
-	@echo "make deploy-upgrade"
-
 deploy-upgrade: ## update the application on the production machine (causes downtime)
 	ssh -p $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS} 'cd ~/apps/deployment-car-repair && make update'
+
+deploy-revert: ## roll back to the previous version on the production machine (causes downtime)
+	ssh -p $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS} 'cd ~/apps/deployment-car-repair && make revert'
 
 deploy-ssh: ## open SSH terminal on production machine
 	ssh -p $${SSH_PORT} $${SSH_USER}@$${SSH_ADDRESS}

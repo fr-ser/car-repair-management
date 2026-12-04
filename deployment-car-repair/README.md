@@ -4,16 +4,43 @@
 
 When the environment files need to be updated it has to be done in two places:
 
-- `.env.production` - local
-
-  - This needs to be done inside the repository before building the frontend.
-  - The variables are interpolated into the frontend code itself.
+- `frontend/.env.production` - build time
+  - Vite reads the `VITE_*` variables from this file and bakes them into the frontend bundle.
+  - Local deployments need it inside the repository before building.
+  - CI deployments write it from the `FRONTEND_ENV_PRODUCTION` secret of the `production` GitHub environment (paste the full file content there).
+  - There is no `backend/.env.production`: the backend build does not read any env file.
 
 - `.env` - remote
   - This needs to be done on the remote before restarting the backend.
   - Make sure `STATIC_FILE_ROOT=dist/static` is set in the remote `.env`.
+  - Each upgrade carries it over from the previous install.
 
-## Release
+## Release via CI
+
+The `deploy` workflow (`.github/workflows/deploy.yml`) is started manually from the GitHub Actions tab and only runs on `main`.
+Choose one of these actions:
+
+- `deploy` - run all tests, build, upload, and activate the new version (causes brief downtime)
+- `upload` - run all tests, build, and upload without activating
+- `upgrade` - activate the previously uploaded version (causes brief downtime)
+- `revert` - roll back to the previous version (causes brief downtime)
+
+It needs these secrets in the `production` GitHub environment:
+
+| Secret                    | Content                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| `SSH_PRIVATE_KEY`         | Private key of a dedicated deploy key (see below)               |
+| `SSH_KNOWN_HOSTS`         | Output of `ssh-keyscan -p $SSH_PORT $SSH_ADDRESS`               |
+| `SSH_ADDRESS`             | Address of the production machine                               |
+| `SSH_PORT`                | SSH port of the production machine                              |
+| `SSH_USER`                | SSH user on the production machine                              |
+| `FRONTEND_ENV_PRODUCTION` | Full content of `frontend/.env.production`                      |
+
+Create the deploy key with `ssh-keygen -t ed25519 -C github-deploy -f github-deploy -N ''`.
+Add `github-deploy.pub` to `~/.ssh/authorized_keys` on the production machine, prefixed with `no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty `.
+Store the content of `github-deploy` in the `SSH_PRIVATE_KEY` secret and delete the local copy.
+
+## Release from a local machine
 
 To build, test, and upload a new version to the server:
 
@@ -30,7 +57,7 @@ make deploy-upgrade
 To roll back to the previous version on the server:
 
 ```bash
-ssh -p $SSH_PORT $SSH_USER@$SSH_ADDRESS 'cd ~/apps/deployment && make revert'
+make deploy-revert
 ```
 
 ## Running scripts remotely
