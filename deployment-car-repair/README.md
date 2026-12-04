@@ -44,6 +44,11 @@ It needs these secrets in the `production` GitHub environment:
 | `SSH_USER`                | SSH user on the production machine                              |
 | `FRONTEND_ENV_PRODUCTION` | Full content of `frontend/.env.production`                      |
 
+The `FRONTEND_ENV_PRODUCTION` secret also serves as a backup of the local file.
+Each secret is only passed to the single step that needs it, so dependency install scripts and the build never see the SSH details.
+The connection details are written to `~/.ssh/config` as the host alias `production`, and the Makefile connects via `SSH_HOST=production`, so they never appear in env vars or command logs.
+The `VITE_*` values still end up in the frontend bundle, which every browser that opens the app downloads.
+
 Create the deploy key with `ssh-keygen -t ed25519 -C github-deploy -f github-deploy -N ''`.
 Add `github-deploy.pub` to `~/.ssh/authorized_keys` on the production machine, prefixed with `no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty `.
 Store the content of `github-deploy` in the `SSH_PRIVATE_KEY` secret and delete the local copy.

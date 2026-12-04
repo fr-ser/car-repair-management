@@ -86,9 +86,9 @@ jobs:
     env:
       ACTION: ${{ needs.prepare.outputs.action }}
       BUILD: ${{ contains(fromJSON('["deploy", "upload", "dry-run"]'), needs.prepare.outputs.action) }}
-      SSH_ADDRESS: ${{ secrets.SSH_ADDRESS }}
-      SSH_PORT: ${{ secrets.SSH_PORT }}
-      SSH_USER: ${{ secrets.SSH_USER }}
+      # Alias defined in ~/.ssh/config by the "Set up SSH" step; the Makefile connects through it.
+      # Secrets are only passed to the single step that needs them, never to install or build steps.
+      SSH_HOST: production
     steps:
       - uses: actions/checkout@v6.0.2
 
@@ -125,13 +125,24 @@ jobs:
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_ADDRESS: ${{ secrets.SSH_ADDRESS }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf 'Host *\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  BatchMode yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
-          chmod 600 ~/.ssh/config ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host $SSH_HOST
+            HostName $SSH_ADDRESS
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+          EOF
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/config ~/.ssh/known_hosts
 
       - name: Dry-run
         if: env.ACTION == 'dry-run'
