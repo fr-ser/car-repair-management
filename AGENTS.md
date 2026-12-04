@@ -128,6 +128,12 @@ Dates are stored as strings in SQLite (no native Date type).
 - List endpoints support `page`, `pageSize`, and `search` query params
 - Auth via JWT cookie; sign-in at `POST /api/auth/sign-in`
 
+### CI (GitHub Actions)
+
+Jobs install npm dependencies through the composite action `.github/actions/install-dependencies`.
+It caches the `node_modules` folders of the given packages, keyed on the Node.js version and their `package.json` and `package-lock.json` files, and skips `npm ci` on a cache hit.
+The `deploy` job deliberately does not use it: production builds always start from a fresh `npm ci`.
+
 ### Environment
 
 - Dev DB: `backend/dev.db`, Test DB: `backend/test.db`
