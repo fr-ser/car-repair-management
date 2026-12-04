@@ -31,7 +31,7 @@ It needs these secrets in the `production` GitHub environment:
 | Secret                    | Content                                                         |
 | ------------------------- | --------------------------------------------------------------- |
 | `SSH_PRIVATE_KEY`         | Private key of a dedicated deploy key (see below)               |
-| `SSH_KNOWN_HOSTS`         | Output of `ssh-keyscan -p $SSH_PORT $SSH_ADDRESS`               |
+| `SSH_KNOWN_HOSTS`         | `known_hosts` entry of the production machine (see below)       |
 | `SSH_ADDRESS`             | Address of the production machine                               |
 | `SSH_PORT`                | SSH port of the production machine                              |
 | `SSH_USER`                | SSH user on the production machine                              |
@@ -42,9 +42,30 @@ Each secret is only passed to the single step that needs it, so dependency insta
 The connection details are written to `~/.ssh/config` as the host alias `production`, and the Makefile connects via `SSH_HOST=production`, so they never appear in env vars or command logs.
 The `VITE_*` values still end up in the frontend bundle, which every browser that opens the app downloads.
 
-Create the deploy key with `ssh-keygen -t ed25519 -C github-deploy -f github-deploy -N ''`.
-Add `github-deploy.pub` to `~/.ssh/authorized_keys` on the production machine, prefixed with `no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty `.
-Store the content of `github-deploy` in the `SSH_PRIVATE_KEY` secret and delete the local copy.
+To set everything up, run these commands from the repository root with `SSH_ADDRESS`, `SSH_PORT`, and `SSH_USER` set and the [GitHub CLI](https://cli.github.com/) logged in:
+
+```bash
+# Create a dedicated deploy key
+ssh-keygen -t ed25519 -C github-deploy -f github-deploy -N ''
+
+# Authorize it on the production machine (without port forwarding or a terminal)
+ssh -p "$SSH_PORT" "$SSH_USER@$SSH_ADDRESS" \
+  "echo 'no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty $(cat github-deploy.pub)' >> ~/.ssh/authorized_keys"
+
+# Store the secrets in the production environment
+gh secret set SSH_PRIVATE_KEY --env production < github-deploy
+ssh-keygen -F "[$SSH_ADDRESS]:$SSH_PORT" | grep -v '^#' | gh secret set SSH_KNOWN_HOSTS --env production
+gh secret set SSH_ADDRESS --env production --body "$SSH_ADDRESS"
+gh secret set SSH_PORT --env production --body "$SSH_PORT"
+gh secret set SSH_USER --env production --body "$SSH_USER"
+gh secret set FRONTEND_ENV_PRODUCTION --env production < frontend/.env.production
+
+# The private key now only lives in GitHub
+rm github-deploy github-deploy.pub
+```
+
+`SSH_KNOWN_HOSTS` is taken from your own `known_hosts`, so connect to the production machine once before running this.
+To revoke the deploy key, remove its line from `~/.ssh/authorized_keys` on the production machine.
 
 ## Release from a local machine
 
