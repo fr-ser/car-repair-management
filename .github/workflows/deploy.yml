@@ -1,7 +1,10 @@
 name: deploy
 
-# Manually triggered deployment to the production machine (Raspberry Pi).
+# Deployment to the production machine (Raspberry Pi).
 # Mirrors the local `make deploy-build` / `make deploy-upgrade` / `make deploy-revert` flow.
+#
+# Started manually from the Actions tab (only from main, except for dry-run).
+# Pull requests that change the deployment run a dry-run, which changes nothing on the production machine.
 #
 # Required configuration in the GitHub environment "production":
 #   secrets.SSH_PRIVATE_KEY          private key of a deploy key authorized on the production machine
@@ -19,7 +22,8 @@ on:
           deploy = test, build, upload and activate (downtime);
           upload = test, build and upload only;
           upgrade = activate the uploaded version (downtime);
-          revert = roll back to the previous version (downtime)
+          revert = roll back to the previous version (downtime);
+          dry-run = build, check SSH access and list what would change (no changes)
         type: choice
         default: deploy
         options:
@@ -27,6 +31,14 @@ on:
           - upload
           - upgrade
           - revert
+          - dry-run
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/deploy.yml
+      - Makefile
+      - deployment-car-repair/**
 
 concurrency:
   group: production-deployment
@@ -36,33 +48,44 @@ permissions:
   contents: read
 
 jobs:
-  check-branch:
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      action: ${{ steps.action.outputs.action }}
     steps:
-      - name: Only allow deployments from main
-        if: github.ref != 'refs/heads/main'
+      - name: Determine action
+        id: action
+        env:
+          # Pull requests have no inputs and always run a dry-run.
+          ACTION: ${{ inputs.action || 'dry-run' }}
+        run: echo "action=$ACTION" >> "$GITHUB_OUTPUT"
+
+      - name: Only allow real deployments from main
+        if: github.ref != 'refs/heads/main' && steps.action.outputs.action != 'dry-run'
         run: |
-          echo "Deployments are only allowed from main (got ${{ github.ref }})"
+          echo "Only dry-run is allowed outside of main (got ${{ github.ref }})"
           exit 1
 
   unit-tests:
-    needs: check-branch
-    if: inputs.action == 'deploy' || inputs.action == 'upload'
+    needs: prepare
+    if: needs.prepare.outputs.action == 'deploy' || needs.prepare.outputs.action == 'upload'
     uses: ./.github/workflows/unit_tests.yml
 
   e2e-tests:
-    needs: check-branch
-    if: inputs.action == 'deploy' || inputs.action == 'upload'
+    needs: prepare
+    if: needs.prepare.outputs.action == 'deploy' || needs.prepare.outputs.action == 'upload'
     uses: ./.github/workflows/e2e_tests.yml
 
   deploy:
-    needs: [check-branch, unit-tests, e2e-tests]
-    # Tests are skipped for upgrade/revert; run unless something failed or was cancelled.
+    needs: [prepare, unit-tests, e2e-tests]
+    # Tests are skipped for upgrade/revert/dry-run; run unless something failed or was cancelled.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
     env:
+      ACTION: ${{ needs.prepare.outputs.action }}
+      BUILD: ${{ contains(fromJSON('["deploy", "upload", "dry-run"]'), needs.prepare.outputs.action) }}
       SSH_ADDRESS: ${{ secrets.SSH_ADDRESS }}
       SSH_PORT: ${{ secrets.SSH_PORT }}
       SSH_USER: ${{ secrets.SSH_USER }}
@@ -70,7 +93,7 @@ jobs:
       - uses: actions/checkout@v6.0.2
 
       - uses: actions/setup-node@v6.3.0
-        if: inputs.action == 'deploy' || inputs.action == 'upload'
+        if: env.BUILD == 'true'
         with:
           node-version: 22
           cache: npm
@@ -80,14 +103,14 @@ jobs:
             frontend/package-lock.json
 
       - name: Install dependencies
-        if: inputs.action == 'deploy' || inputs.action == 'upload'
+        if: env.BUILD == 'true'
         run: |
           npm ci
           (cd backend && npm ci)
           (cd frontend && npm ci)
 
       - name: Write frontend production environment
-        if: inputs.action == 'deploy' || inputs.action == 'upload'
+        if: env.BUILD == 'true'
         env:
           FRONTEND_ENV_PRODUCTION: ${{ secrets.FRONTEND_ENV_PRODUCTION }}
         run: |
@@ -95,7 +118,7 @@ jobs:
           printf '%s\n' "$FRONTEND_ENV_PRODUCTION" > frontend/.env.production
 
       - name: Build
-        if: inputs.action == 'deploy' || inputs.action == 'upload'
+        if: env.BUILD == 'true'
         run: make build-all
 
       - name: Set up SSH
@@ -110,14 +133,18 @@ jobs:
           printf 'Host *\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  BatchMode yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
           chmod 600 ~/.ssh/config ~/.ssh/known_hosts
 
+      - name: Dry-run
+        if: env.ACTION == 'dry-run'
+        run: make deploy-dry-run
+
       - name: Upload
-        if: inputs.action == 'deploy' || inputs.action == 'upload'
+        if: env.ACTION == 'deploy' || env.ACTION == 'upload'
         run: make deploy-upload
 
       - name: Upgrade
-        if: inputs.action == 'deploy' || inputs.action == 'upgrade'
+        if: env.ACTION == 'deploy' || env.ACTION == 'upgrade'
         run: make deploy-upgrade
 
       - name: Revert
-        if: inputs.action == 'revert'
+        if: env.ACTION == 'revert'
         run: make deploy-revert
