@@ -15,12 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6.0.2
-      - uses: actions/setup-node@v6.3.0
-        with:
-          node-version: 22
-          cache: npm
       - name: Install dependencies
-        run: make install-all
+        uses: ./.github/actions/install-dependencies
+      # Browsers are deliberately not cached: the download takes only a few seconds,
+      # and the system dependencies installed by --with-deps would have to be installed on every run anyway.
+      # Playwright advises against caching browsers for the same reason.
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Run Playwright tests
