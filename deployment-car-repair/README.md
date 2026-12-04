@@ -8,7 +8,6 @@ When the environment files need to be updated it has to be done in two places:
   - Vite reads the `VITE_*` variables from this file and bakes them into the frontend bundle.
   - Local deployments need it inside the repository before building.
   - CI deployments write it from the `FRONTEND_ENV_PRODUCTION` secret of the `production` GitHub environment (paste the full file content there).
-  - There is no `backend/.env.production`: the backend build does not read any env file.
 
 - `.env` - remote
   - This needs to be done on the remote before restarting the backend.
@@ -38,7 +37,7 @@ It needs these secrets in the `production` GitHub environment:
 | `SSH_USER`                | SSH user on the production machine                              |
 | `FRONTEND_ENV_PRODUCTION` | Full content of `frontend/.env.production`                      |
 
-The `FRONTEND_ENV_PRODUCTION` secret also serves as a backup of the local file.
+GitHub never shows a secret's value again after saving it, so keep a separate copy of `frontend/.env.production` (e.g. in a password manager).
 Each secret is only passed to the single step that needs it, so dependency install scripts and the build never see the SSH details.
 The connection details are written to `~/.ssh/config` as the host alias `production`, and the Makefile connects via `SSH_HOST=production`, so they never appear in env vars or command logs.
 The `VITE_*` values still end up in the frontend bundle, which every browser that opens the app downloads.
