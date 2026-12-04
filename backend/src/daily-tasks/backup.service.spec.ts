@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import dayjs from 'dayjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderPDF } from '@/src/documents/renderPDF';
@@ -36,6 +37,7 @@ describe('BackupService.backupDocuments', () => {
       prisma as never,
       dropbox as never,
       {} as never,
+      {} as never,
     );
     const pdf = Buffer.from('PDF');
     vi.mocked(renderPDF).mockResolvedValue(pdf);
@@ -66,6 +68,76 @@ describe('BackupService.backupDocuments', () => {
     );
     expect(dropbox.uploadFile).toHaveBeenCalledWith(
       '/backups/dokumente/.status.txt',
+      expect.any(String),
+    );
+    logger.mockRestore();
+  });
+});
+
+describe('BackupService.run', () => {
+  function makeService() {
+    const emailService = { send: vi.fn().mockResolvedValue(undefined) };
+    const configService = {
+      getOrThrow: vi.fn().mockReturnValue('admin@example.com'),
+    };
+    const service = new BackupService(
+      {} as never,
+      {} as never,
+      configService as never,
+      emailService as never,
+    );
+    return { service, emailService };
+  }
+
+  it('does not send an email when the backup succeeds', async () => {
+    const { service, emailService } = makeService();
+    vi.spyOn(service, 'backupDatabase').mockResolvedValue();
+    vi.spyOn(service, 'backupDocuments').mockResolvedValue();
+
+    await service.run(dayjs('2026-03-15'));
+
+    expect(emailService.send).not.toHaveBeenCalled();
+  });
+
+  it('emails the administrator and rethrows when a backup fails', async () => {
+    const { service, emailService } = makeService();
+    vi.spyOn(service, 'backupDatabase').mockRejectedValue(
+      new Error('Dropbox unreachable'),
+    );
+    const backupDocuments = vi
+      .spyOn(service, 'backupDocuments')
+      .mockResolvedValue();
+
+    await expect(service.run(dayjs('2026-03-15'))).rejects.toThrow(
+      'Backup failed',
+    );
+
+    expect(backupDocuments).toHaveBeenCalled();
+    expect(emailService.send).toHaveBeenCalledOnce();
+    const [options] = emailService.send.mock.calls[0] as [
+      { to: string; subject: string; text: string },
+    ];
+    expect(options.to).toBe('admin@example.com');
+    expect(options.subject).toContain('Backup fehlgeschlagen');
+    expect(options.text).toContain('Dropbox unreachable');
+  });
+
+  it('still rethrows the backup error when sending the email fails', async () => {
+    const { service, emailService } = makeService();
+    emailService.send.mockRejectedValue(new Error('SMTP down'));
+    vi.spyOn(service, 'backupDatabase').mockResolvedValue();
+    vi.spyOn(service, 'backupDocuments').mockRejectedValue(
+      new Error('Render failed'),
+    );
+    const logger = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => {});
+
+    await expect(service.run(dayjs('2026-03-15'))).rejects.toThrow(
+      'Backup failed',
+    );
+    expect(logger).toHaveBeenCalledWith(
+      'Failed to send backup failure email',
       expect.any(String),
     );
     logger.mockRestore();

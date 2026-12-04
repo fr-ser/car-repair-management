@@ -158,6 +158,9 @@ German is only used where it is directly displayed to the end user in the UI (e.
 - Plans should not include manual testing steps.
   Verification sections should only reference automated tests (unit, e2e).
 
+- **Branch names in cloud sessions must be human understandable.**
+  Name branches after the change they contain (e.g. `feat/backup-failure-email`, `fix/duplicate-document-numbers`), not after the session or with random IDs (e.g. not `ccr-7a9e2611-1m9c75`).
+
 - In markdown files, use one sentence per line in prose paragraphs.
 
 - **CRITICAL: Never touch or read production environment files.**

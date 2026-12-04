@@ -9,6 +9,7 @@ import { embedZugferd } from '@/src/documents/zugferd';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { DropboxService } from './dropbox.service';
+import { EmailService } from './email.service';
 
 const DB_BACKUP_FOLDER = '/backups/db';
 const DOC_BACKUP_FOLDER = '/backups/dokumente';
@@ -22,10 +23,42 @@ export class BackupService {
     private prisma: PrismaService,
     private dropbox: DropboxService,
     private configService: ConfigService,
+    private emailService: EmailService,
   ) {}
 
   async run(today: dayjs.Dayjs = dayjs()): Promise<void> {
-    await Promise.all([this.backupDatabase(today), this.backupDocuments()]);
+    const results = await Promise.allSettled([
+      this.backupDatabase(today),
+      this.backupDocuments(),
+    ]);
+    const failures = results
+      .filter((r) => r.status === 'rejected')
+      .map((r) => r.reason as unknown);
+
+    if (failures.length === 0) return;
+
+    const error = new AggregateError(failures, 'Backup failed');
+    await this.notifyAdmin(today, failures);
+    throw error;
+  }
+
+  private async notifyAdmin(
+    today: dayjs.Dayjs,
+    failures: unknown[],
+  ): Promise<void> {
+    const details = failures.map(describeError).join('\n\n');
+    try {
+      await this.emailService.send({
+        to: this.configService.getOrThrow<string>('APP_MAIL_ADMIN_TO'),
+        subject: `Backup fehlgeschlagen (${today.format('DD.MM.YYYY')})`,
+        text: `Das Backup vom ${today.format('DD.MM.YYYY')} ist fehlgeschlagen:\n\n${details}`,
+      });
+    } catch (error) {
+      this.logger.error(
+        'Failed to send backup failure email',
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
 
   // ── DB backup ─────────────────────────────────────────────────────────────
@@ -36,8 +69,7 @@ export class BackupService {
     const absolutePath = path.resolve(process.cwd(), dbPath);
 
     if (!fs.existsSync(absolutePath)) {
-      this.logger.error(`DB backup failed — file not found: ${absolutePath}`);
-      return;
+      throw new Error(`DB backup failed — file not found: ${absolutePath}`);
     }
 
     const content = fs.readFileSync(absolutePath);
@@ -159,4 +191,17 @@ export class BackupService {
   private async writeLastRunTimestamp(): Promise<void> {
     await this.dropbox.uploadFile(STATUS_FILE, new Date().toISOString());
   }
+}
+
+function describeError(error: unknown): string {
+  if (error instanceof AggregateError) {
+    return [error.message, ...error.errors.map(describeError)].join('\n');
+  }
+  if (error instanceof Error) {
+    const cause = error.cause
+      ? `\n  Ursache: ${describeError(error.cause)}`
+      : '';
+    return `- ${error.message}${cause}`;
+  }
+  return `- ${String(error)}`;
 }
