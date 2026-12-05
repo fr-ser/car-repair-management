@@ -16,6 +16,8 @@ install-all: ## install all the dependencies for both BE and FE
 	npm install
 	cd backend && npm install
 	cd frontend && npm install
+	@# downloads the browser build that the installed Playwright version expects (no-op if present)
+	npx playwright install chromium
 
 start-be: ## start BE locally
 	@$(MAKE) --directory backend start

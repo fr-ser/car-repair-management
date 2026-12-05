@@ -28,6 +28,7 @@ import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import AddCarsModal from '@/src/pages/clients/components/modals/AddCarsModal';
 import { useClientForm } from '@/src/pages/clients/useClientForm.hook';
 import * as apiService from '@/src/services/backend-service';
+import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
 
 type ClientDetailsPageProps = {
   selectedClientId?: number;
@@ -304,6 +305,8 @@ export default function ClientDetailsModal({
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 6 }}>
                           <DatePicker
+                            minDate={MIN_DATE}
+                            maxDate={MAX_DATE}
                             label="Geburtstag"
                             value={formData.birthday.value}
                             onChange={(newValue) =>

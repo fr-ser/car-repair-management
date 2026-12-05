@@ -27,6 +27,7 @@ import useNotification from '@/src/hooks/notification/useNotification';
 import { useCarForm } from '@/src/pages/cars/useCarForm.hook';
 import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import * as apiService from '@/src/services/backend-service';
+import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
 
 import OwnerCard from './OwnerCard';
 
@@ -182,6 +183,8 @@ export default function CarDetailsModal({
                       </Grid>
                       <Grid size={{ xs: 12, md: 3 }}>
                         <DatePicker
+                          minDate={MIN_DATE}
+                          maxDate={MAX_DATE}
                           label="Erstzulassung"
                           value={formData.firstRegistration.value}
                           onChange={(newValue) =>
@@ -355,6 +358,8 @@ export default function CarDetailsModal({
                       </Grid>
                       <Grid size={{ xs: 12, md: 6 }}>
                         <DatePicker
+                          minDate={MIN_DATE}
+                          maxDate={MAX_DATE}
                           label="Zahnriemen [Datum]"
                           value={formData.timingBeltDate.value}
                           onChange={(newValue) =>
@@ -393,6 +398,8 @@ export default function CarDetailsModal({
                       </Grid>
                       <Grid size={{ xs: 12, md: 6 }}>
                         <DatePicker
+                          minDate={MIN_DATE}
+                          maxDate={MAX_DATE}
                           label="Ölwechsel [Datum]"
                           value={formData.oilChangeDate.value}
                           onChange={(newValue) =>
@@ -421,6 +428,8 @@ export default function CarDetailsModal({
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 6 }}>
                         <DatePicker
+                          minDate={MIN_DATE}
+                          maxDate={MAX_DATE}
                           label="nächster TÜV [Datum]"
                           value={formData.inspectionDate.value}
                           onChange={(newValue) =>

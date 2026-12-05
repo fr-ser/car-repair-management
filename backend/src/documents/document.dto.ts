@@ -1,11 +1,6 @@
-import {
-  IsArray,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
+import { IsArray, IsIn, IsInt, IsOptional } from 'class-validator';
+
+import { IsIsoDate } from '@/src/common/class-validators';
 
 export const DOCUMENT_TYPE = {
   INVOICE: 'invoice',
@@ -28,7 +23,6 @@ export class CreateDocumentDto {
   declare type: DocumentType;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(10)
+  @IsIsoDate()
   documentDate?: string;
 }

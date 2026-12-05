@@ -40,6 +40,7 @@ import {
 import { DOCUMENT_TYPE } from '@/src/types/documents';
 import { ORDER_STATUS, PAYMENT_METHOD } from '@/src/types/orders';
 import { clientOptionLabel } from '@/src/utils/clients';
+import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
 import { getVatRate } from '@/src/utils/helpers';
 import { formatNumber } from '@/src/utils/numbers';
 
@@ -474,6 +475,8 @@ export default function OrderDetailsModal({
                     )}
                     <Grid size={{ xs: 12, md: 3 }}>
                       <DatePicker
+                        minDate={MIN_DATE}
+                        maxDate={MAX_DATE}
                         label="Auftragsdatum"
                         value={formData.orderDate.value}
                         onChange={(newValue) =>
@@ -556,6 +559,8 @@ export default function OrderDetailsModal({
                     </Grid>
                     <Grid size={{ xs: 12, md: 4 }}>
                       <DatePicker
+                        minDate={MIN_DATE}
+                        maxDate={MAX_DATE}
                         label="Zahlungsziel"
                         value={formData.paymentDueDate.value}
                         onChange={(newValue) =>

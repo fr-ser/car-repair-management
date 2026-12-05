@@ -1,5 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -12,6 +19,13 @@ function runMigrate(db: string, migrations: string) {
   return spawnSync('node', [SCRIPT, '--db', db, '--migrations', migrations], {
     encoding: 'utf8',
   });
+}
+
+function existingMigrations() {
+  return readdirSync(MIGRATIONS, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
 }
 
 function appliedMigrations(db: string) {
@@ -83,7 +97,7 @@ describe('scripts/1970-01-01-migrate.js', () => {
     expect(result.stdout).toContain('Applied 99990101000000_add_test_table');
     expect(result.stdout).toContain('Applied 1 migration(s).');
     expect(appliedMigrations(db).map((row) => row.migration_name)).toEqual([
-      '20260411135010_init',
+      ...existingMigrations(),
       '99990101000000_add_test_table',
     ]);
   });

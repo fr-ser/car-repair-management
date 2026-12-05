@@ -1,8 +1,10 @@
 import {
+  ValidateBy,
   ValidationArguments,
   ValidationOptions,
   ValidatorConstraint,
   ValidatorConstraintInterface,
+  buildMessage,
   registerDecorator,
 } from 'class-validator';
 
@@ -44,4 +46,47 @@ export function RequireOneOf(
       validator: RequireOneOfConstraint,
     });
   };
+}
+
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+// guards against typos like "0019-04-04" or "2222-12-19"
+export const MIN_DATE_YEAR = 1900;
+export const MAX_DATE_YEAR = 2100;
+
+/**
+ * Checks that a value is a valid calendar date in the format "YYYY-MM-DD"
+ * with a year between MIN_DATE_YEAR and MAX_DATE_YEAR.
+ */
+export function isIsoDate(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const match = ISO_DATE_PATTERN.exec(value);
+  if (!match) return false;
+
+  const [year, month, day] = match.slice(1).map(Number);
+  if (year < MIN_DATE_YEAR || year > MAX_DATE_YEAR) return false;
+
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/** Validates that a property is a calendar date in the format "YYYY-MM-DD" (see isIsoDate). */
+export function IsIsoDate(validationOptions?: ValidationOptions) {
+  return ValidateBy(
+    {
+      name: 'isIsoDate',
+      validator: {
+        validate: (value) => isIsoDate(value),
+        defaultMessage: buildMessage(
+          (eachPrefix) =>
+            `${eachPrefix}$property must be a valid date in the format YYYY-MM-DD between ${MIN_DATE_YEAR} and ${MAX_DATE_YEAR}`,
+          validationOptions,
+        ),
+      },
+    },
+    validationOptions,
+  );
 }

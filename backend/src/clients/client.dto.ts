@@ -1,13 +1,7 @@
 import { PartialType } from '@nestjs/mapped-types';
-import {
-  IsDateString,
-  IsEmail,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
+import { IsIsoDate } from '@/src/common/class-validators';
 import { RequireOneOf } from '@/src/common/class-validators';
 
 @RequireOneOf(['firstName', 'lastName', 'company'])
@@ -52,8 +46,7 @@ export class CreateClientDto {
   street?: string;
 
   @IsOptional()
-  @MaxLength(10) // a date time string with a length of 10 is a date
-  @IsDateString()
+  @IsIsoDate()
   birthday?: string;
 
   @IsOptional()

@@ -40,11 +40,13 @@ make help
 
 ## Installation
 
-Install all dependencies for backend and frontend:
+Install all dependencies for backend and frontend, including the Chromium build used by the Playwright e2e tests:
 
 ```bash
 make install-all
 ```
+
+Run it again after an update of `@playwright/test`, since every Playwright version expects its own browser build.
 
 ---
 

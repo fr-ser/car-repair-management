@@ -1,7 +1,7 @@
 import { validate } from 'class-validator';
 import { describe, expect, test } from 'vitest';
 
-import { RequireOneOf } from './class-validators';
+import { IsIsoDate, RequireOneOf, isIsoDate } from './class-validators';
 
 describe('RequireOneOf', () => {
   @RequireOneOf(['email', 'phone'])
@@ -55,5 +55,66 @@ describe('RequireOneOf', () => {
 
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('isIsoDate', () => {
+  test.each([
+    '2024-01-31',
+    '2024-02-29',
+    '1999-12-01',
+    '1900-01-01',
+    '2100-12-31',
+  ])('accepts the ISO date %s', (value) => {
+    expect(isIsoDate(value)).toBe(true);
+  });
+
+  test.each([
+    '2024-1-31',
+    '2024-01-1',
+    '20240131',
+    '2024-01',
+    '2024-W05',
+    '2024-02-30',
+    '2023-02-29',
+    '2024-13-01',
+    '2024-01-31T00:00:00Z',
+    '2024-01-31 10:00',
+    '31.01.2024',
+    '1899-12-31',
+    '2101-01-01',
+    '0019-04-04',
+    '2222-12-19',
+    '',
+    20240131,
+    null,
+  ])('rejects %s', (value) => {
+    expect(isIsoDate(value)).toBe(false);
+  });
+});
+
+describe('IsIsoDate', () => {
+  class DateDto {
+    @IsIsoDate()
+    date?: unknown;
+  }
+
+  test('passes validation for an ISO date', async () => {
+    const dto = new DateDto();
+    dto.date = '2024-01-31';
+
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  test('fails validation for a timestamp', async () => {
+    const dto = new DateDto();
+    dto.date = '2024-01-31T10:00:00.000Z';
+
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].constraints).toEqual({
+      isIsoDate:
+        'date must be a valid date in the format YYYY-MM-DD between 1900 and 2100',
+    });
   });
 });
