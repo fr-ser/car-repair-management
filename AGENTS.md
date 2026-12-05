@@ -121,6 +121,9 @@ Items can reference an **Article** (adjusts article inventory on save/update/del
 **User** stores hashed credentials only.
 
 Dates are stored as strings in SQLite (no native Date type).
+Calendar dates (e.g. `orderDate`, `birthday`) are ISO dates (`YYYY-MM-DD`), validated with `@IsIsoDate()` from `backend/src/common/class-validators.ts`.
+Points in time (e.g. `createdAt`, `updatedAt`) are Prisma `DateTime` columns, stored as UTC text in the format Prisma writes (`YYYY-MM-DDTHH:MM:SS.SSS+00:00`).
+Raw SQL that writes timestamps must use that format too (e.g. `strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')`), because SQLite compares them as plain text.
 
 ### Database migrations
 

@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import dayjs from 'dayjs';
 
 import {
   PaginatedResponseDto,
@@ -32,8 +33,8 @@ export class DocumentsService {
       throw new NotFoundException(`Order ${dto.orderId} not found`);
     }
 
-    const documentDate =
-      dto.documentDate ?? new Date().toISOString().slice(0, 10);
+    // local calendar date: toISOString() would give yesterday's date shortly after midnight
+    const documentDate = dto.documentDate ?? dayjs().format('YYYY-MM-DD');
 
     return this.prisma.$transaction(async (tx) => {
       // Generate document number: YY-MM-### (offer gets -K suffix)

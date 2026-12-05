@@ -2,18 +2,17 @@ import { PartialType } from '@nestjs/mapped-types';
 import { Type } from 'class-transformer';
 import {
   IsArray,
-  IsDateString,
   IsEnum,
   IsInt,
   IsNotEmpty,
   IsNumberString,
   IsOptional,
   IsString,
-  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
 
+import { IsIsoDate } from '@/src/common/class-validators';
 import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
 
 export class OrdersListQueryDto extends SearchPaginationQueryDto {
@@ -86,8 +85,7 @@ export class CreateOrderDto {
   @IsString()
   description?: string;
 
-  @IsDateString()
-  @MaxLength(10)
+  @IsIsoDate()
   declare orderDate: string;
 
   @IsOptional()
@@ -103,8 +101,7 @@ export class CreateOrderDto {
   paymentMethod?: PaymentMethod;
 
   @IsOptional()
-  @IsDateString()
-  @MaxLength(10)
+  @IsIsoDate()
   paymentDueDate?: string;
 
   @IsInt()

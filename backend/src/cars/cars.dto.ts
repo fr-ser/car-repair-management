@@ -1,19 +1,18 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { Type } from 'class-transformer';
 import {
-  IsDateString,
   IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
-  MaxLength,
   Min,
   Validate,
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
 
+import { IsIsoDate } from '@/src/common/class-validators';
 import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
 
 export class CarsQueryDto extends SearchPaginationQueryDto {
@@ -51,8 +50,7 @@ export class CreateCarDto {
   @IsOptional()
   engineCapacity?: string;
 
-  @MaxLength(10)
-  @IsDateString()
+  @IsIsoDate()
   @IsOptional()
   firstRegistration?: string;
 
@@ -72,8 +70,7 @@ export class CreateCarDto {
   @IsOptional()
   enginePower?: string;
 
-  @MaxLength(10)
-  @IsDateString()
+  @IsIsoDate()
   @IsOptional()
   oilChangeDate?: string;
 
@@ -86,8 +83,7 @@ export class CreateCarDto {
   @Validate(TireFormat)
   tires?: string;
 
-  @MaxLength(10) // a date time string with a length of 10 is a date
-  @IsDateString()
+  @IsIsoDate()
   @IsOptional()
   inspectionDate?: string;
 
@@ -99,8 +95,7 @@ export class CreateCarDto {
   @IsOptional()
   timingBeltKm?: number;
 
-  @MaxLength(10)
-  @IsDateString()
+  @IsIsoDate()
   @IsOptional()
   timingBeltDate?: string;
 
