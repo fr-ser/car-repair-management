@@ -58,6 +58,13 @@ build-all: ## build backend and frontend for production
 	cd frontend && npm run build
 	mkdir -p backend/dist/static
 	cp -r frontend/dist/. backend/dist/static
+	@# Record what was built, so the deployed version can be compared with the repository (make deploy-read-version).
+	@{ \
+		echo "commit=$$(git rev-parse HEAD)"; \
+		echo "branch=$$(git rev-parse --abbrev-ref HEAD)"; \
+		echo "uncommitted_changes=$$(if [ -z "$$(git status --porcelain)" ]; then echo no; else echo yes; fi)"; \
+		echo "built_at=$$(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
+	} > backend/dist/build-info.txt
 
 deploy-build: test-all deploy-build-no-test ## build, test, and upload to production machine
 	@echo ""
@@ -76,6 +83,14 @@ deploy-upload: ## upload an existing build (see build-all) to the production mac
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/next-car-repair/scripts
 	rsync -az -e "$(SSH_CMD)" ./backend/prisma/migrations/ $(SSH_HOST):~/apps/next-car-repair/prisma/migrations
 	rsync -az -e "$(SSH_CMD)" ./deployment-car-repair/ $(SSH_HOST):~/apps/deployment-car-repair
+
+deploy-read-version: ## read the deployed version from the production machine and the commits on main that are not deployed yet
+	@info=$$($(SSH_CMD) $(SSH_HOST) 'cat ~/apps/car-repair/dist/build-info.txt') && \
+		echo "$$info" && \
+		git fetch -q origin main && \
+		echo "" && \
+		echo "Commits on main that are not deployed:" && \
+		git --no-pager log --oneline "$$(echo "$$info" | sed -n 's/^commit=//p')..origin/main"
 
 deploy-upgrade: ## update the application on the production machine (causes downtime)
 	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/deployment-car-repair && make update'

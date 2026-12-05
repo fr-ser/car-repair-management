@@ -47,6 +47,7 @@ make deploy-build-no-test # Build and upload to production machine, without test
 make deploy-upload        # Upload an existing build to production machine
 make deploy-upgrade       # Activate the uploaded version (downtime)
 make deploy-revert        # Roll back to the previous version (downtime)
+make deploy-read-version  # Show the deployed commit and the commits on main not deployed yet
 make deploy-ssh           # Open SSH terminal on production machine
 make deploy-script        # Copy backend/scripts/ to production machine
 make deploy-log-to-local  # Pull production log to local (app.log)
