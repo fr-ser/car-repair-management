@@ -11,6 +11,8 @@
 -- - a time part is cut off without timezone conversion ("2019-07-03T23:00:00+02:00" -> "2019-07-03")
 -- - unpadded dates are padded ("2019-7-3" -> "2019-07-03")
 -- Values that are not a valid date stay untouched.
+--
+-- Finally, known typos in production dates are corrected (years like "0019" or "2222").
 
 -- Timestamps
 UPDATE "Article" SET "createdAt" = strftime('%Y-%m-%dT%H:%M:%f+00:00', "createdAt")
@@ -148,3 +150,32 @@ FROM (
     AND length("paymentDueDate") - length(replace("paymentDueDate", '-', '')) = 2
 ) AS padded
 WHERE "Document".id = padded.id AND date(padded.value) = padded.value;
+
+-- Known typos in production dates.
+-- Each update only applies while the wrong value is still stored.
+-- Issued documents keep their snapshot values.
+
+-- Order dates: createdAt was derived from the wrong order date by the legacy import, so it is corrected too.
+-- It is set to the corrected date at 00:01, as the legacy import did for orders.
+UPDATE "Order" SET "orderDate" = '2019-04-04', "createdAt" = '2019-04-04T00:01:00.000+00:00'
+WHERE "orderNumber" = 'Auf204' AND "orderDate" = '0019-04-04';
+UPDATE "Order" SET "orderDate" = '2020-09-20', "createdAt" = '2020-09-20T00:01:00.000+00:00'
+WHERE "orderNumber" = 'Auf440' AND "orderDate" = '0020-09-20';
+UPDATE "Order" SET "orderDate" = '2020-11-17', "createdAt" = '2020-11-17T00:01:00.000+00:00'
+WHERE "orderNumber" = 'Auf452' AND "orderDate" = '0171-12-18';
+UPDATE "Order" SET "orderDate" = '2021-01-29', "createdAt" = '2021-01-29T00:01:00.000+00:00'
+WHERE "orderNumber" = 'Auf481' AND "orderDate" = '0202-01-29';
+UPDATE "Order" SET "orderDate" = '2025-03-30', "createdAt" = '2025-03-30T00:01:00.000+00:00'
+WHERE "orderNumber" = 'Auf1145' AND "orderDate" = '0225-03-30';
+
+-- Payment due dates: order date + 7 days, the payment term of almost all orders.
+UPDATE "Order" SET "paymentDueDate" = '2018-06-13' WHERE "orderNumber" = 'Auf143' AND "paymentDueDate" = '1820-06-13';
+UPDATE "Order" SET "paymentDueDate" = '2019-05-03' WHERE "orderNumber" = 'Auf310' AND "paymentDueDate" = '4201-07-06';
+UPDATE "Order" SET "paymentDueDate" = '2022-06-24' WHERE "orderNumber" = 'Auf673' AND "paymentDueDate" = '6292-09-24';
+UPDATE "Order" SET "paymentDueDate" = '2023-12-19' WHERE "orderNumber" = 'Auf912' AND "paymentDueDate" = '2222-12-19';
+UPDATE "Order" SET "paymentDueDate" = '2023-10-31' WHERE "orderNumber" = 'Auf933' AND "paymentDueDate" = '2325-10-31';
+UPDATE "Order" SET "paymentDueDate" = '2024-02-26' WHERE "orderNumber" = 'Auf965' AND "paymentDueDate" = '3202-02-26';
+UPDATE "Order" SET "paymentDueDate" = '2025-01-15' WHERE "orderNumber" = 'Auf1130' AND "paymentDueDate" = '12025-12-15';
+
+-- First registration: the VIN model year and a car of the same model point to 2019.
+UPDATE "Car" SET "firstRegistration" = '2019-08-28' WHERE "carNumber" = 'A246' AND "firstRegistration" = '20219-08-28';

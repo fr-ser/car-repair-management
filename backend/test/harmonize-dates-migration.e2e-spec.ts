@@ -182,4 +182,61 @@ describe(`migration ${MIGRATION}`, () => {
         .all(),
     ).toEqual([{ updatedAt: '2026-01-01T00:00:00.000+00:00' }]);
   });
+
+  it('corrects known typos in production dates', () => {
+    database.exec(`
+      INSERT INTO "Client" (id, updatedAt) VALUES (1, '2026-01-01');
+      INSERT INTO "Car" (id, carNumber, licensePlate, model, manufacturer, firstRegistration, updatedAt)
+        VALUES (1, 'A246', 'B-AB 123', 'AMAROK', 'VW', '20219-08-28', '2026-01-01'),
+               (2, 'A999', 'B-AB 999', 'AMAROK', 'VW', '20219-08-28', '2026-01-01');
+      INSERT INTO "Order" (id, orderNumber, title, orderDate, status, paymentDueDate, carId, clientId, createdAt, updatedAt)
+        VALUES (1, 'Auf204', 'Service', '0019-04-04', 'done', NULL, 1, 1, '0019-04-04T00:01:00.000Z', '2026-01-01'),
+               (2, 'Auf1130', 'Service', '2025-01-08', 'done', '12025-12-15', 1, 1, '2025-01-08T00:01:00.000Z', '2026-01-01'),
+               (3, 'Auf440', 'Service', '2020-09-21', 'done', NULL, 1, 1, '2020-09-21T00:01:00.000Z', '2026-01-01');
+      INSERT INTO "Document" (id, type, documentDate, orderId, paymentDueDate, carLicensePlate, carManufacturer, carModel, updatedAt)
+        VALUES (1, 'invoice', '2024-03-10', 2, '3202-02-26', 'B-AB 123', 'VW', 'AMAROK', '2026-01-01');
+    `);
+
+    applyMigration();
+
+    expect(
+      database
+        .prepare(
+          'SELECT orderNumber, orderDate, paymentDueDate, createdAt FROM "Order" ORDER BY id',
+        )
+        .all(),
+    ).toEqual([
+      {
+        orderNumber: 'Auf204',
+        orderDate: '2019-04-04',
+        paymentDueDate: null,
+        createdAt: '2019-04-04T00:01:00.000+00:00',
+      },
+      {
+        orderNumber: 'Auf1130',
+        orderDate: '2025-01-08',
+        paymentDueDate: '2025-01-15',
+        createdAt: '2025-01-08T00:01:00.000+00:00',
+      },
+      // a value that no longer matches the known typo stays untouched
+      {
+        orderNumber: 'Auf440',
+        orderDate: '2020-09-21',
+        paymentDueDate: null,
+        createdAt: '2020-09-21T00:01:00.000+00:00',
+      },
+    ]);
+    expect(
+      database
+        .prepare('SELECT carNumber, firstRegistration FROM "Car" ORDER BY id')
+        .all(),
+    ).toEqual([
+      { carNumber: 'A246', firstRegistration: '2019-08-28' },
+      { carNumber: 'A999', firstRegistration: '20219-08-28' },
+    ]);
+    // issued documents keep their snapshot values
+    expect(
+      database.prepare('SELECT paymentDueDate FROM "Document"').get(),
+    ).toEqual({ paymentDueDate: '3202-02-26' });
+  });
 });

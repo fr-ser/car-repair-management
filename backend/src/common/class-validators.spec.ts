@@ -59,12 +59,15 @@ describe('RequireOneOf', () => {
 });
 
 describe('isIsoDate', () => {
-  test.each(['2024-01-31', '2024-02-29', '1999-12-01'])(
-    'accepts the ISO date %s',
-    (value) => {
-      expect(isIsoDate(value)).toBe(true);
-    },
-  );
+  test.each([
+    '2024-01-31',
+    '2024-02-29',
+    '1999-12-01',
+    '1900-01-01',
+    '2100-12-31',
+  ])('accepts the ISO date %s', (value) => {
+    expect(isIsoDate(value)).toBe(true);
+  });
 
   test.each([
     '2024-1-31',
@@ -78,6 +81,10 @@ describe('isIsoDate', () => {
     '2024-01-31T00:00:00Z',
     '2024-01-31 10:00',
     '31.01.2024',
+    '1899-12-31',
+    '2101-01-01',
+    '0019-04-04',
+    '2222-12-19',
     '',
     20240131,
     null,
@@ -106,7 +113,8 @@ describe('IsIsoDate', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(1);
     expect(errors[0].constraints).toEqual({
-      isIsoDate: 'date must be a valid date in the format YYYY-MM-DD',
+      isIsoDate:
+        'date must be a valid date in the format YYYY-MM-DD between 1900 and 2100',
     });
   });
 });

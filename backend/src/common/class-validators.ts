@@ -49,14 +49,22 @@ export function RequireOneOf(
 }
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+// guards against typos like "0019-04-04" or "2222-12-19"
+export const MIN_DATE_YEAR = 1900;
+export const MAX_DATE_YEAR = 2100;
 
-/** Checks that a value is a valid calendar date in the format "YYYY-MM-DD". */
+/**
+ * Checks that a value is a valid calendar date in the format "YYYY-MM-DD"
+ * with a year between MIN_DATE_YEAR and MAX_DATE_YEAR.
+ */
 export function isIsoDate(value: unknown): boolean {
   if (typeof value !== 'string') return false;
   const match = ISO_DATE_PATTERN.exec(value);
   if (!match) return false;
 
   const [year, month, day] = match.slice(1).map(Number);
+  if (year < MIN_DATE_YEAR || year > MAX_DATE_YEAR) return false;
+
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
     date.getUTCFullYear() === year &&
@@ -65,7 +73,7 @@ export function isIsoDate(value: unknown): boolean {
   );
 }
 
-/** Validates that a property is a calendar date in the format "YYYY-MM-DD". */
+/** Validates that a property is a calendar date in the format "YYYY-MM-DD" (see isIsoDate). */
 export function IsIsoDate(validationOptions?: ValidationOptions) {
   return ValidateBy(
     {
@@ -74,7 +82,7 @@ export function IsIsoDate(validationOptions?: ValidationOptions) {
         validate: (value) => isIsoDate(value),
         defaultMessage: buildMessage(
           (eachPrefix) =>
-            `${eachPrefix}$property must be a valid date in the format YYYY-MM-DD`,
+            `${eachPrefix}$property must be a valid date in the format YYYY-MM-DD between ${MIN_DATE_YEAR} and ${MAX_DATE_YEAR}`,
           validationOptions,
         ),
       },
