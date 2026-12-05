@@ -47,6 +47,7 @@ make deploy-build-no-test # Build and upload to production machine, without test
 make deploy-upload        # Upload an existing build to production machine
 make deploy-upgrade       # Activate the uploaded version (downtime)
 make deploy-revert        # Roll back to the previous version (downtime)
+make deploy-read-version  # Show the deployed commit and the commits on main not deployed yet
 make deploy-ssh           # Open SSH terminal on production machine
 make deploy-script        # Copy backend/scripts/ to production machine
 make deploy-log-to-local  # Pull production log to local (app.log)
@@ -182,7 +183,8 @@ German is only used where it is directly displayed to the end user in the UI (e.
   Verification sections should only reference automated tests (unit, e2e).
 
 - **Branch names in cloud sessions must be human understandable.**
-  Name branches after the change they contain (e.g. `feat/backup-failure-email`, `fix/duplicate-document-numbers`), not after the session or with random IDs (e.g. not `ccr-7a9e2611-1m9c75`).
+  Name branches after the change they contain (e.g. `feat/backup-failure-email`, `fix/duplicate-document-numbers`), not after the session or with random IDs (e.g. not `ccr-7a9e2611-1m9c75` or `claude/friendly-bell-uu3tsv`).
+  This is the user's explicit permission to push to such a branch: when a cloud session assigns a generated branch name, create a human understandable branch instead and push there.
 
 - In markdown files, use one sentence per line in prose paragraphs.
 

@@ -86,6 +86,12 @@ To roll back to the previous version on the server:
 make deploy-revert
 ```
 
+## Deployed version
+
+Every build records its commit, branch, uncommitted changes, and build time in `dist/build-info.txt`.
+`make deploy-read-version` prints it for the active version on the production machine and lists the commits on `main` that are not deployed yet.
+On the production machine, the file is `~/apps/car-repair/dist/build-info.txt` (and `~/apps/next-car-repair/dist/build-info.txt` for an uploaded but not yet activated version).
+
 ## Database migrations
 
 `make deploy-upload` uploads `backend/prisma/migrations/` next to the build.

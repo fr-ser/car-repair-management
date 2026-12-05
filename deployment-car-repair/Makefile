@@ -18,9 +18,10 @@ update:
 	-cp ~/apps/car-repair/.env ~/apps/next-car-repair
 	-cp ~/apps/car-repair/production.db ~/apps/next-car-repair
 	-cp ~/apps/car-repair/app.log ~/apps/next-car-repair
-	@# Migrate the copied database. The current install keeps the unmigrated original,
+	@# Migrate the copied database (node:sqlite is still experimental in Node 22; its warning is hidden).
+	@# The current install keeps the unmigrated original,
 	@# so on failure the old version is restarted unchanged.
-	cd ~/apps/next-car-repair && node scripts/1970-01-01-migrate.js --db ./production.db --migrations ./prisma/migrations \
+	cd ~/apps/next-car-repair && node --disable-warning=ExperimentalWarning scripts/1970-01-01-migrate.js --db ./production.db --migrations ./prisma/migrations \
 		|| (echo "Migration failed — restarting the previous version"; pm2 start car-repair; exit 1)
 	rm -rf ~/apps/backup-car-repair
 	-mv ~/apps/car-repair ~/apps/backup-car-repair
