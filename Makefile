@@ -77,7 +77,8 @@ deploy-build-no-test: ## build and upload to production machine, without tests
 	$(MAKE) deploy-upload
 
 deploy-upload: ## upload an existing build (see build-all) to the production machine
-	$(SSH_CMD) $(SSH_HOST) 'mkdir -p ~/apps/next-car-repair/prisma'
+	@# Start from an empty folder, so nothing from an earlier upload or a reverted install is left behind.
+	$(SSH_CMD) $(SSH_HOST) 'rm -rf ~/apps/next-car-repair && mkdir -p ~/apps/next-car-repair/prisma'
 	rsync -az -e "$(SSH_CMD)" ./backend/dist/ $(SSH_HOST):~/apps/next-car-repair/dist
 	rsync -az -e "$(SSH_CMD)" ./backend/package.json ./backend/package-lock.json $(SSH_HOST):~/apps/next-car-repair/
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/next-car-repair/scripts
