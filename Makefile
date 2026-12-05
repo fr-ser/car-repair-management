@@ -59,14 +59,18 @@ build-all: ## build backend and frontend for production
 	mkdir -p backend/dist/static
 	cp -r frontend/dist/. backend/dist/static
 
-deploy-build: test-all build-all deploy-upload ## build, test, and upload to production machine
+deploy-build: test-all deploy-build-no-test ## build, test, and upload to production machine
 	@echo ""
 	@echo "To replace the old version run "
 	@echo ""
 	@echo "make deploy-upgrade"
 
+deploy-build-no-test: ## build and upload to production machine, without tests
+	$(MAKE) build-all
+	$(MAKE) deploy-upload
+
 deploy-upload: ## upload an existing build (see build-all) to the production machine
-	$(SSH_CMD) $(SSH_HOST) 'mkdir -p ~/apps/next-car-repair'
+	$(SSH_CMD) $(SSH_HOST) 'mkdir -p ~/apps/next-car-repair/prisma'
 	rsync -az -e "$(SSH_CMD)" ./backend/dist/ $(SSH_HOST):~/apps/next-car-repair/dist
 	rsync -az -e "$(SSH_CMD)" ./backend/package.json ./backend/package-lock.json $(SSH_HOST):~/apps/next-car-repair/
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/next-car-repair/scripts
