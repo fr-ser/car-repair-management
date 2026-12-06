@@ -61,3 +61,48 @@ describe('MenuBar debug trigger', () => {
     expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
   });
 });
+
+describe('MenuBar active item', () => {
+  function renderAt(path: string) {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <MenuBar />
+      </MemoryRouter>,
+    );
+  }
+
+  it('highlights the item of the current route', () => {
+    renderAt('/documents');
+
+    expect(screen.getByRole('button', { name: 'Dokumente' })).toHaveClass(
+      'MuiButton-contained',
+    );
+    expect(screen.getByRole('button', { name: 'Kunden' })).not.toHaveClass(
+      'MuiButton-contained',
+    );
+  });
+
+  it('highlights the list item on its detail routes', () => {
+    renderAt('/clients/5');
+
+    expect(screen.getByRole('button', { name: 'Kunden' })).toHaveClass(
+      'MuiButton-contained',
+    );
+  });
+
+  it('highlights nothing on a route without a navigation item', () => {
+    renderAt('/login');
+
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).not.toHaveClass('MuiButton-contained');
+    }
+  });
+
+  it('shows the debug item when the page is opened on /debug', () => {
+    renderAt('/debug');
+
+    expect(screen.getByRole('button', { name: 'Debug' })).toHaveClass(
+      'MuiButton-contained',
+    );
+  });
+});
