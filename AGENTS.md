@@ -208,3 +208,4 @@ German is only used where it is directly displayed to the end user in the UI (e.
 - **Native backend production dependencies need a prebuilt ARMv7 binary for Node 22.**
   The production machine runs `npm install --omit=dev` when `backend/package-lock.json` changes and cannot compile native addons.
   Before updating such a package (e.g. `better-sqlite3`), check that its release ships a `linux-arm` prebuild for Node ABI 127 (better-sqlite3 13 does not, so it stays on 12.x).
+  `backend/package.json` forces every copy of `better-sqlite3` onto the 12.x range with `overrides`, and `backend/src/prisma/better-sqlite3-version.spec.ts` fails if the lockfile resolves anything else.

@@ -53,6 +53,12 @@
   "optionalDependencies": {
     "@rollup/rollup-linux-x64-gnu": "^4.70.0"
   },
+  "_comment_overrides": {
+    "better-sqlite3": "better-sqlite3 13+ ships no prebuilt binary for 32-bit ARM (the production Raspberry Pi), which cannot compile native addons. Keep every copy, including the one @prisma/adapter-better-sqlite3 depends on, on the 12.x range of dependencies."
+  },
+  "overrides": {
+    "better-sqlite3": "$better-sqlite3"
+  },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
