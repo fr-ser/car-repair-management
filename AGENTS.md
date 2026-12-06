@@ -45,8 +45,8 @@ make test-e2e-dev         # Playwright e2e tests with UI
 ```bash
 make deploy-build-no-test # Build and upload to production machine, without tests
 make deploy-upload        # Upload an existing build to production machine
-make deploy-upgrade       # Activate the uploaded version (downtime)
-make deploy-revert        # Roll back to the previous version (downtime)
+make deploy-upgrade       # Back up the database, migrate a copy, then activate the uploaded version (downtime)
+make deploy-revert        # Roll back to the previous version, including its database (downtime)
 make deploy-read-version  # Show the deployed commit and the commits on main not deployed yet
 make deploy-ssh           # Open SSH terminal on production machine
 make deploy-script        # Copy backend/scripts/ to production machine
@@ -137,6 +137,7 @@ Schema changes go through `make db-create-migration` (Prisma migrate) and are co
 Never edit a migration that is already on `main`; add a new one instead.
 Data backfills that belong to a schema change go into the same `migration.sql`.
 Production applies migrations with `backend/scripts/1970-01-01-migrate.js` (Prisma-compatible, `node:sqlite` only) during `make deploy-upgrade`, because the Prisma CLI cannot run there.
+`make deploy-upgrade` first backs up the live database to `~/apps/database-backups/` and migrates a copy in the uploaded install; it only activates that install if the migrations and checks succeed (`deployment-car-repair/Makefile` and `database.js`).
 See `backend/README.md` for the full workflow.
 
 ### API conventions

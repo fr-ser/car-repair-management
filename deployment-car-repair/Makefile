@@ -1,42 +1,106 @@
+.PHONY: *
+
 export PATH := /home/pi/.nvm/versions/node/v22.22.2/bin:$(PATH)
 
-update:
+# Database copies taken on every deployment, kept outside the app folders so that
+# swapping or deleting those folders (activate-next, revert) never touches them.
+BACKUP_DIR := $(HOME)/apps/database-backups
+# Number of copies to keep: deploying several times in a row must not push out the copy from before a migration.
+BACKUP_KEEP := 10
+
+# Pending migrations run on the copied database in the next install, before it is activated.
+# Every step between stopping production and activate-next leaves the live install untouched,
+# so on failure the previous version is started again and production keeps its database.
+update: prepare-next stop-production
+	@$(MAKE) backup-database copy-production-state migrate-next || $(MAKE) restart-after-failure
+	$(MAKE) activate-next
+	$(MAKE) start-production
+
+start-production:
+	pm2 start pm2.config.js
+	pm2 save
+
+restart-after-failure:
+	@echo ""
+	@echo "Deployment failed before the new version was activated: restarting the previous version with its unchanged database."
+	@echo ""
+	$(MAKE) start-production
+	@exit 1
+
+prepare-next:
 	@# Hardlink node_modules from the current install instead of copying — near-instant, no extra disk usage.
-	@# Falls back silently (-) if car-repair does not exist yet (first deploy).
 	@# -P keeps symlinks (e.g. node_modules/.bin) as symlinks; plain -rl would hardlink their targets instead.
-	-cp -rlP ~/apps/car-repair/node_modules ~/apps/next-car-repair
+	cp -rlP ~/apps/car-repair/node_modules ~/apps/next-car-repair
 	@# Only run npm install when the lockfile changed; skips the slow linking step on code-only deploys.
-	@# A failed npm install aborts the deploy: the app is still running the current version at this point.
 	@# node_modules/.bin is removed first so npm recreates every command link; install scripts such as
 	@# better-sqlite3's run prebuild-install from there and fall back to a very slow compile if it is broken.
 	if ! diff -q ~/apps/car-repair/package-lock.json ~/apps/next-car-repair/package-lock.json > /dev/null 2>&1; then \
 		echo "package-lock.json changed — running npm install"; \
 		rm -rf ~/apps/next-car-repair/node_modules/.bin; \
-		cd ~/apps/next-car-repair && npm install --omit=dev; \
+		cd ~/apps/next-car-repair && npm install --omit=dev --no-audit; \
 	else \
 		echo "package-lock.json unchanged — skipping npm install"; \
 	fi
-	@# Stop the app so no writes happen between copying and migrating the database.
-	@# Falls back silently (-) if the app is not running yet (first deploy).
-	-pm2 stop car-repair
-	@# Carry over files from the current install.
-	-cp ~/apps/car-repair/.env ~/apps/next-car-repair
-	-cp ~/apps/car-repair/production.db ~/apps/next-car-repair
-	-cp ~/apps/car-repair/app.log ~/apps/next-car-repair
-	@# Migrate the copied database (node:sqlite is still experimental in Node 22; its warning is hidden).
-	@# The current install keeps the unmigrated original,
-	@# so on failure the old version is restarted unchanged.
-	cd ~/apps/next-car-repair && node --disable-warning=ExperimentalWarning scripts/1970-01-01-migrate.js --db ./production.db --migrations ./prisma/migrations \
-		|| (echo "Migration failed — restarting the previous version"; pm2 start car-repair; exit 1)
-	rm -rf ~/apps/backup-car-repair
-	-mv ~/apps/car-repair ~/apps/backup-car-repair
-	mv ~/apps/next-car-repair ~/apps/car-repair
-	pm2 startOrRestart ~/apps/deployment-car-repair/pm2.config.js
-	pm2 save
 
+stop-production:
+	pm2 delete car-repair || true
+
+copy-production-state:
+	@# copy over the production configuration
+	cp ~/apps/car-repair/.env ~/apps/next-car-repair
+	@# copy over the database
+	cp ~/apps/car-repair/*.db ~/apps/next-car-repair
+	@# keep logs across directory swaps
+	@if [ -f "$$HOME/apps/car-repair/app.log" ]; then cp -p "$$HOME/apps/car-repair/app.log" "$$HOME/apps/next-car-repair/app.log"; else touch "$$HOME/apps/next-car-repair/app.log"; fi
+
+activate-next:
+	rm -rf ~/apps/backup-car-repair
+	mv ~/apps/car-repair ~/apps/backup-car-repair
+	mv ~/apps/next-car-repair ~/apps/car-repair
+
+# Applies pending migrations to the database of the active install (node:sqlite is still experimental in Node 22; its warning is hidden).
+migrate:
+	cd ~/apps/car-repair && \
+		node --disable-warning=ExperimentalWarning scripts/1970-01-01-migrate.js \
+			--db "$$(node ../deployment-car-repair/database.js path)" --migrations ./prisma/migrations
+
+# The migration script does nothing without pending migrations; the database is only checked if it applied any.
+# The database must be the copy inside the next install: an absolute DATABASE_URL would migrate the live one.
+migrate-next:
+	cd ~/apps/next-car-repair && \
+		database=$$(node ../deployment-car-repair/database.js path) && \
+		case "$$database" in "$$PWD"/*) ;; *) echo "DATABASE_URL must point into the install, got $$database"; exit 1;; esac && \
+		before=$$(node ../deployment-car-repair/database.js migration-count) && \
+		node --disable-warning=ExperimentalWarning scripts/1970-01-01-migrate.js \
+			--db "$$database" --migrations ./prisma/migrations && \
+		after=$$(node ../deployment-car-repair/database.js migration-count) && \
+		if [ "$$before" = "$$after" ]; then \
+			echo "No pending migrations"; \
+		else \
+			echo "Applied $$((after - before)) migration(s), checking the database" && \
+			node ../deployment-car-repair/database.js check; \
+		fi
+
+# Copy name: <time>_<commit of the version that used this database>.db, so names sort chronologically.
+backup-database:
+	mkdir -p $(BACKUP_DIR)
+	cd ~/apps/car-repair && \
+		commit=$$(sed -n 's/^commit=//p' dist/build-info.txt 2>/dev/null | cut -c1-12) && \
+		node ../deployment-car-repair/database.js backup "$(BACKUP_DIR)/$$(date +%Y-%m-%dT%H-%M-%S)_$${commit:-unknown}.db"
+	ls -1 $(BACKUP_DIR)/*.db | sort -r | tail -n +$$(( $(BACKUP_KEEP) + 1 )) | xargs -r rm -v --
+
+list-database-backups:
+	@ls -1 $(BACKUP_DIR)/*.db 2>/dev/null | sort -r || echo "No database backups in $(BACKUP_DIR)"
+
+check-database:
+	cd ~/apps/car-repair && node ../deployment-car-repair/database.js check
+
+# Restores the previous install including its database: data written since the last deployment is lost.
 revert:
 	rm -rf ~/apps/next-car-repair
-	-mv ~/apps/car-repair ~/apps/next-car-repair
+	mv ~/apps/car-repair ~/apps/next-car-repair
 	mv ~/apps/backup-car-repair ~/apps/car-repair
-	pm2 startOrRestart ~/apps/deployment-car-repair/pm2.config.js
+
+	pm2 delete car-repair || true
+	pm2 start pm2.config.js
 	pm2 save
