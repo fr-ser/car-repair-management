@@ -8,8 +8,11 @@ help: ## Show help
 	@echo "Available npm commands:"
 	@npm run
 
-start: ## starts the BE server
-	npm run start:dev
+# Must match LOG_FILE_PATH in .env.development, so the debug page and /api/logs have logs to show locally
+DEV_LOG_FILE := /tmp/car-repair-dev.log
+
+start: ## starts the BE server (output is also appended to the dev log file)
+	npm run start:dev 2>&1 | tee -a $(DEV_LOG_FILE)
 
 setup-clean-test-database: ## (re)create a clean test database
 	rm -f test.db

@@ -292,3 +292,15 @@ export function logsUrl(filter: LogFilter) {
   const query = params.toString();
   return query ? `/api/logs?${query}` : '/api/logs';
 }
+
+export async function fetchLogs(filter: Omit<LogFilter, 'download'>) {
+  const response = await fetch(logsUrl({ ...filter, download: false }));
+  if (!response.ok) {
+    const contentType = response.headers.get('content-type') ?? '';
+    const data: unknown = contentType.includes('application/json')
+      ? await response.json()
+      : undefined;
+    handleErrorResponse(response, data);
+  }
+  return response.text();
+}

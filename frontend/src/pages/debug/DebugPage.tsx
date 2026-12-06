@@ -1,33 +1,80 @@
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
+import { FormEvent, useState } from 'react';
 
-import { LogFilter, logsUrl } from '@/src/services/backend-service';
+import { LogFilter, fetchLogs, logsUrl } from '@/src/services/backend-service';
 
-// Developer-facing page, reached by double-clicking the title in the menu bar
+type SearchFilter = Omit<LogFilter, 'download'>;
+
+// Developer-facing page, shown in the navigation after double-clicking the title in the menu bar
 export default function DebugPage() {
-  const [filter, setFilter] = useState<Omit<LogFilter, 'download'>>({
+  const [queryClient] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={queryClient}>
+      <LogSearch />
+    </QueryClientProvider>
+  );
+}
+
+function LogSearch() {
+  const [filter, setFilter] = useState<SearchFilter>({
     grep: '',
     exclude: '',
     ignoreCase: true,
     context: '',
     tail: '500',
   });
+  // the filter of the last search; typing in the form does not search by itself
+  const [searchedFilter, setSearchedFilter] = useState<SearchFilter | null>(
+    null,
+  );
 
-  const setField = (field: keyof typeof filter, value: string | boolean) =>
+  const logs = useQuery({
+    queryKey: ['logs', searchedFilter],
+    queryFn: () => fetchLogs(searchedFilter!),
+    enabled: searchedFilter !== null,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
+  const setField = (field: keyof SearchFilter, value: string | boolean) =>
     setFilter((current) => ({ ...current, [field]: value }));
+
+  const search = (event: FormEvent) => {
+    event.preventDefault();
+    // searching again with the same filter loads the latest log lines
+    if (JSON.stringify(filter) === JSON.stringify(searchedFilter)) {
+      void logs.refetch();
+    } else {
+      setSearchedFilter({ ...filter });
+    }
+  };
+
+  const lineCount = logs.data ? logs.data.split('\n').length - 1 : 0;
 
   return (
     <Box sx={{ p: 2 }}>
       <Typography variant="h6" gutterBottom>
         Debug: Logs
       </Typography>
-      <Stack spacing={2} sx={{ maxWidth: 500 }}>
+      <Stack
+        component="form"
+        onSubmit={search}
+        spacing={2}
+        sx={{ maxWidth: 500 }}
+      >
         <TextField
           label="Filter (Regex)"
           placeholder="error|warn"
@@ -65,13 +112,8 @@ export default function DebugPage() {
           label="Groß-/Kleinschreibung ignorieren"
         />
         <Stack direction="row" spacing={1}>
-          <Button
-            variant="contained"
-            href={logsUrl({ ...filter, download: false })}
-            target="_blank"
-            rel="noopener"
-          >
-            Anzeigen
+          <Button type="submit" variant="contained">
+            Suchen
           </Button>
           <Button
             variant="outlined"
@@ -81,6 +123,42 @@ export default function DebugPage() {
           </Button>
         </Stack>
       </Stack>
+
+      {logs.isFetching && <LinearProgress sx={{ mt: 2 }} />}
+      {logs.isError && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {logs.error.message}
+        </Alert>
+      )}
+      {logs.data !== undefined && !logs.isError && (
+        <Box sx={{ mt: 2 }}>
+          <Typography variant="body2" color="text.secondary" gutterBottom>
+            {lineCount === 0
+              ? 'Keine Treffer'
+              : lineCount === 1
+                ? '1 Zeile'
+                : `${lineCount} Zeilen`}
+          </Typography>
+          {lineCount > 0 && (
+            <Box
+              component="pre"
+              data-testid="log-output"
+              sx={{
+                m: 0,
+                p: 1,
+                maxHeight: '70vh',
+                overflow: 'auto',
+                bgcolor: 'grey.100',
+                fontSize: '0.75rem',
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-all',
+              }}
+            >
+              {logs.data}
+            </Box>
+          )}
+        </Box>
+      )}
     </Box>
   );
 }

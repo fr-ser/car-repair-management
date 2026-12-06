@@ -93,7 +93,7 @@ npm run format  # Auto-fix ESLint + Prettier
 Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each module follows NestJS convention (module, controller, service, DTOs).
 
 `app-logs/` exposes the application log at `GET /api/logs` (with grep-like filters) so it can be read without SSH; see `deployment-car-repair/README.md`.
-The frontend has a hidden debug page (`frontend/src/pages/debug/`) for it; double-clicking the title in the `MenuBar` shows or hides its "Debug" navigation item.
+The frontend has a hidden debug page (`frontend/src/pages/debug/`) for it, which shows the filtered logs inline or downloads them; double-clicking the title in the `MenuBar` shows or hides its "Debug" navigation item.
 
 Key cross-cutting concerns in `common/`:
 
@@ -158,6 +158,7 @@ The `deploy` job deliberately does not use it: production builds always start fr
 
 - Dev DB: `backend/dev.db`, Test DB: `backend/test.db`
 - Dev env file: `backend/.env.development`; test env: `backend/.env.test`
+- Dev log file: `make start-be` also appends the backend output to `/tmp/car-repair-dev.log` (`LOG_FILE_PATH` in `.env.development`), so `/api/logs` and the debug page work locally
 - Default local credentials: `admin` / `local`
 
 ### Import ordering (Prettier)
