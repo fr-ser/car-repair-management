@@ -142,7 +142,7 @@ See `backend/README.md` for the full workflow.
 ### API conventions
 
 - Base path: `/api/`
-- List endpoints support `page`, `pageSize`, and `search` query params
+- List endpoints support `page` (1-based), `limit` (default 10, max 100), and `search` query params
 - Auth via JWT cookie; sign-in at `POST /api/auth/sign-in`
 - The read-only user may only call `GET`/`HEAD` endpoints.
   A non-`GET` endpoint that changes nothing (e.g. `POST /api/documents/bulk-pdf`, which only sends ids in the body) needs `@AllowReadOnly()` from `backend/src/auth/auth.decorator.ts`.
