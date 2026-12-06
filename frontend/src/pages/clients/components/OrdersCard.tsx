@@ -34,8 +34,7 @@ function statusColor(
 }
 
 type OrdersCardProps =
-  | { clientId: number; carId?: never }
-  | { carId: number; clientId?: never };
+  { clientId: number; carId?: never } | { carId: number; clientId?: never };
 
 export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
   const { data, isLoading } = useQuery({

@@ -4,10 +4,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, '.'),
-      '@shared': path.resolve(__dirname, '../backend/src/common'),
+      '@': path.resolve(import.meta.dirname, '.'),
+      '@shared': path.resolve(import.meta.dirname, '../backend/src/common'),
       'decimal.js': path.resolve(
-        __dirname,
+        import.meta.dirname,
         'node_modules/decimal.js/decimal.mjs',
       ),
     },
