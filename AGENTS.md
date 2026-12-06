@@ -201,11 +201,12 @@ German is only used where it is directly displayed to the end user in the UI (e.
   Use plain alternatives instead (e.g. a module-level counter or `Math.random()`-based ID for local keys).
 
 - **Backend scripts (`backend/scripts/`) must be plain `.js` files using only Node.js built-ins.**
-  The production machine (Raspberry Pi ARMv7) cannot compile native addons and `prisma generate` fails there.
+  The production machine (Raspberry Pi ARMv7) compiles native addons only very slowly and `prisma generate` fails there.
   Use `node:sqlite` (built into Node.js ≥ 22.5) for database access.
   Run with `node scripts/foo.js`, not `yarn tsx`.
 
 - **Native backend production dependencies need a prebuilt ARMv7 binary for Node 22.**
-  The production machine runs `npm install --omit=dev` when `backend/package-lock.json` changes and cannot compile native addons.
+  The production machine runs `npm install --omit=dev` when `backend/package-lock.json` changes.
+  Without a usable prebuild it compiles the addon from source, which takes around 25 minutes for better-sqlite3.
   Before updating such a package (e.g. `better-sqlite3`), check that its release ships a `linux-arm` prebuild for Node ABI 127 (better-sqlite3 13 does not, so it stays on 12.x).
   `backend/package.json` forces every copy of `better-sqlite3` onto the 12.x range with `overrides`, and `backend/src/prisma/better-sqlite3-version.spec.ts` fails if the lockfile resolves anything else.

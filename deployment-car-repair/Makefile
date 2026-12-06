@@ -3,10 +3,15 @@ export PATH := /home/pi/.nvm/versions/node/v22.22.2/bin:$(PATH)
 update:
 	@# Hardlink node_modules from the current install instead of copying — near-instant, no extra disk usage.
 	@# Falls back silently (-) if car-repair does not exist yet (first deploy).
-	-cp -rl ~/apps/car-repair/node_modules ~/apps/next-car-repair
+	@# -P keeps symlinks (e.g. node_modules/.bin) as symlinks; plain -rl would hardlink their targets instead.
+	-cp -rlP ~/apps/car-repair/node_modules ~/apps/next-car-repair
 	@# Only run npm install when the lockfile changed; skips the slow linking step on code-only deploys.
-	-if ! diff -q ~/apps/car-repair/package-lock.json ~/apps/next-car-repair/package-lock.json > /dev/null 2>&1; then \
+	@# A failed npm install aborts the deploy: the app is still running the current version at this point.
+	@# node_modules/.bin is removed first so npm recreates every command link; install scripts such as
+	@# better-sqlite3's run prebuild-install from there and fall back to a very slow compile if it is broken.
+	if ! diff -q ~/apps/car-repair/package-lock.json ~/apps/next-car-repair/package-lock.json > /dev/null 2>&1; then \
 		echo "package-lock.json changed — running npm install"; \
+		rm -rf ~/apps/next-car-repair/node_modules/.bin; \
 		cd ~/apps/next-car-repair && npm install --omit=dev; \
 	else \
 		echo "package-lock.json unchanged — skipping npm install"; \
