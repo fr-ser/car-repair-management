@@ -204,3 +204,7 @@ German is only used where it is directly displayed to the end user in the UI (e.
   The production machine (Raspberry Pi ARMv7) cannot compile native addons and `prisma generate` fails there.
   Use `node:sqlite` (built into Node.js ≥ 22.5) for database access.
   Run with `node scripts/foo.js`, not `yarn tsx`.
+
+- **`better-sqlite3` must stay on 12.x.**
+  Version 13 and later ship no prebuilt binary for 32-bit ARM, and the production Raspberry Pi (ARMv7) can neither compile native addons nor be upgraded.
+  `backend/package.json` forces every copy onto the 12.x range with `overrides`, and `backend/src/prisma/better-sqlite3-version.spec.ts` fails if the lockfile resolves anything else.
