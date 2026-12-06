@@ -2,6 +2,7 @@ import {
   Article as ArticleIcon,
   Assignment as AssignmentIcon,
   BarChart as BarChartIcon,
+  BugReport as BugReportIcon,
   DirectionsCar as CarIcon,
   Description as DescriptionIcon,
   Menu as MenuIcon,
@@ -22,7 +23,7 @@ import Typography from '@mui/material/Typography';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 
-// Two clicks or taps on the title within this window open the hidden debug page.
+// Two clicks or taps on the title within this window show (or hide) the hidden debug page in the navigation.
 // Counted manually because mobile browsers do not reliably fire `dblclick` on a double tap.
 const DOUBLE_CLICK_MS = 500;
 
@@ -31,6 +32,9 @@ export default function MenuBar() {
 
   const [currentLink, setCurrentLink] = React.useState(location.pathname);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [showDebug, setShowDebug] = React.useState(
+    location.pathname === '/debug',
+  );
 
   const navigationItems = [
     { label: 'Kunden', icon: <PeopleIcon />, link: '/clients' },
@@ -55,6 +59,9 @@ export default function MenuBar() {
       icon: <ArticleIcon />,
       link: '/articles',
     },
+    ...(showDebug
+      ? [{ label: 'Debug', icon: <BugReportIcon />, link: '/debug' }]
+      : []),
   ];
 
   const navigate = (link: string) => {
@@ -68,7 +75,7 @@ export default function MenuBar() {
     const now = Date.now();
     if (now - lastTitleClickRef.current < DOUBLE_CLICK_MS) {
       lastTitleClickRef.current = -Infinity;
-      navigate('/debug');
+      setShowDebug((current) => !current);
     } else {
       lastTitleClickRef.current = now;
     }

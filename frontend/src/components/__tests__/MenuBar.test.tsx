@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,12 @@ vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => mockNavigate };
 });
+
+function doubleClick(element: HTMLElement) {
+  fireEvent.click(element);
+  vi.advanceTimersByTime(200);
+  fireEvent.click(element);
+}
 
 describe('MenuBar debug trigger', () => {
   beforeEach(() => {
@@ -24,12 +31,25 @@ describe('MenuBar debug trigger', () => {
     vi.useRealTimers();
   });
 
-  it('opens the debug page on a double click on the title', () => {
-    const title = screen.getByText('Web-Verwaltung v2');
-    fireEvent.click(title);
-    vi.advanceTimersByTime(200);
-    fireEvent.click(title);
+  it('hides the debug navigation item by default', () => {
+    expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
+  });
+
+  it('shows the debug navigation item on a double click on the title without navigating', () => {
+    doubleClick(screen.getByText('Web-Verwaltung v2'));
+
+    expect(mockNavigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Debug' }));
     expect(mockNavigate).toHaveBeenCalledWith('/debug');
+  });
+
+  it('hides the debug navigation item again on another double click', () => {
+    const title = screen.getByText('Web-Verwaltung v2');
+    doubleClick(title);
+    vi.advanceTimersByTime(1000);
+    doubleClick(title);
+
+    expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
   });
 
   it('ignores clicks on the title that are too far apart', () => {
@@ -37,6 +57,7 @@ describe('MenuBar debug trigger', () => {
     fireEvent.click(title);
     vi.advanceTimersByTime(1000);
     fireEvent.click(title);
-    expect(mockNavigate).not.toHaveBeenCalled();
+
+    expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
   });
 });
