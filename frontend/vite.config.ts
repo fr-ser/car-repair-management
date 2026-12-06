@@ -9,10 +9,10 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
-        '@shared': path.resolve(__dirname, '../backend/src/common'),
+        '@': path.resolve(import.meta.dirname, '.'),
+        '@shared': path.resolve(import.meta.dirname, '../backend/src/common'),
         'decimal.js': path.resolve(
-          __dirname,
+          import.meta.dirname,
           'node_modules/decimal.js/decimal.mjs',
         ),
       },
@@ -49,7 +49,10 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       fs: {
-        allow: [__dirname, path.resolve(__dirname, '../backend/src/common')],
+        allow: [
+          import.meta.dirname,
+          path.resolve(import.meta.dirname, '../backend/src/common'),
+        ],
       },
       // the server proxy allows us to avoid cross origin request (and cookie) issues
       proxy: {

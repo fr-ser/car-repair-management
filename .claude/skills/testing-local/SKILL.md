@@ -11,7 +11,7 @@ Use this when writing, updating, or reviewing tests in this project.
 
 Always read the relevant config before writing or modifying test files:
 
-- Backend unit/e2e: `backend/vitest.config.ts`
+- Backend unit/e2e: `backend/vitest.config.mts`
 - Frontend unit: `frontend/vitest.config.ts` + `frontend/test/vitest.setup.ts`
 - Playwright e2e: `playwright.config.ts`
 
@@ -23,7 +23,7 @@ This tells you what is already auto-configured so you don't add redundant boiler
 
 When you notice a difference between the current configurations and the summary below, update this file to reflect the new patterns.
 
-### Backend — `backend/vitest.config.ts`
+### Backend — `backend/vitest.config.mts`
 
 - **No `globals: true`** → must import everything from `'vitest'` explicitly:
   ```ts
@@ -37,7 +37,7 @@ When you notice a difference between the current configurations and the summary 
 
 - **`globals: true`** → do NOT import `describe`, `it`, `expect`, `vi`, `beforeEach` etc. — they are global
 - **No `clearMocks`/`restoreMocks`** → `vi.clearAllMocks()` still needs to be called manually in `beforeEach` when mocks are used
-- `setupFiles: './test/vitest.setup.ts'` auto-imports `@testing-library/jest-dom` matchers
+- `setupFiles: './test/vitest.setup.ts'` auto-imports `@testing-library/jest-dom/vitest` matchers
 - Test file pattern: `src/**/*.test.tsx`
 
 ### Playwright — `playwright.config.ts`

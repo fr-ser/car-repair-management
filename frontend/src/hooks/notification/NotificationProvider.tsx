@@ -33,7 +33,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
   );
 
   const handleClose = useCallback(
-    (_?: React.SyntheticEvent | Event, reason?: SnackbarCloseReason) => {
+    (_?: React.SyntheticEvent | Event | null, reason?: SnackbarCloseReason) => {
       if (reason === 'clickaway') {
         return;
       }
