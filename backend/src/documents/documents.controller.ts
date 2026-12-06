@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 
+import { AllowReadOnly } from '@/src/auth/auth.decorator';
 import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
 
 import { BulkPdfDto, CreateDocumentDto, DOCUMENT_TYPE } from './document.dto';
@@ -26,6 +27,7 @@ export class DocumentsController {
   }
 
   @Post('bulk-pdf')
+  @AllowReadOnly() // POST only to send the list of ids; it changes nothing
   async getBulkPdf(@Body() dto: BulkPdfDto, @Res() res: Response) {
     const buffer = await this.documentsService.getBulkPdf(dto.ids);
     res.set({

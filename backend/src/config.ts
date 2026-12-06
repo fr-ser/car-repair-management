@@ -40,6 +40,17 @@ class EnvironmentVariables {
   @IsString()
   declare LOG_FILE_PATH: string;
 
+  // Optional second login that may only read data (see READ_ONLY_ROLE)
+  @IsOptional()
+  @IsNotEmpty()
+  @IsString()
+  declare READONLY_USERNAME?: string;
+
+  @IsOptional()
+  @IsNotEmpty()
+  @IsString()
+  declare READONLY_PASSWORD?: string;
+
   @IsOptional()
   @IsBoolean()
   declare BLOCK_NON_BROWSERS: boolean;
@@ -136,6 +147,16 @@ export function validate(config: Record<string, unknown>) {
 
   if (errors.length > 0) {
     throw new Error(errors.toString());
+  }
+  if (
+    !validatedConfig.READONLY_USERNAME !== !validatedConfig.READONLY_PASSWORD
+  ) {
+    throw new Error(
+      'READONLY_USERNAME and READONLY_PASSWORD must be set together',
+    );
+  }
+  if (validatedConfig.READONLY_USERNAME === validatedConfig.USERNAME) {
+    throw new Error('READONLY_USERNAME must differ from USERNAME');
   }
   return validatedConfig;
 }

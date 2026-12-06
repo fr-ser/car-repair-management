@@ -12,6 +12,7 @@ When the environment files need to be updated it has to be done in two places:
 - `.env` - remote
   - This needs to be done on the remote before restarting the backend.
   - Make sure `STATIC_FILE_ROOT=dist/static` is set in the remote `.env`.
+  - `READONLY_USERNAME` and `READONLY_PASSWORD` are optional and add a [read-only user](#read-only-api-access).
   - Each upgrade carries it over from the previous install.
 
 ## Release via CI
@@ -162,4 +163,22 @@ Examples (URL-encode special characters such as `|` as `%7C`):
 /api/logs?tail=200
 /api/logs?grep=ERROR&context=10&download=true
 /api/logs?grep=error%7Cwarn&ignoreCase=true&exclude=non-browser%7Cscanner
+```
+
+## Read-only API access
+
+Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a second login that can read all data but change nothing.
+It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
+Restart the backend after changing the `.env`.
+
+The login works like the normal one: sign in once, then send the returned cookie with every request.
+Because production rejects requests that do not look like a browser, `curl` needs an `Accept-Language` header:
+
+```bash
+BASE=http://<address-of-the-app>
+curl -c cookies.txt -H 'Accept-Language: de' -H 'Content-Type: application/json' \
+  -d '{"userName": "<READONLY_USERNAME>", "password": "<READONLY_PASSWORD>"}' \
+  "$BASE/api/auth/sign-in"
+curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
+curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?grep=ERROR&context=10"
 ```
