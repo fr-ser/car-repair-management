@@ -1,11 +1,10 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import nodemailer from 'nodemailer';
-import Mail from 'nodemailer/lib/mailer';
+import nodemailer, { SendMailOptions, Transporter } from 'nodemailer';
 
 @Injectable()
 export class EmailService implements OnModuleInit {
-  private transporter!: nodemailer.Transporter;
+  private transporter!: Transporter;
   private from!: string;
 
   constructor(private configService: ConfigService) {}
@@ -31,7 +30,7 @@ export class EmailService implements OnModuleInit {
     });
   }
 
-  async send(options: Mail.Options): Promise<void> {
+  async send(options: SendMailOptions): Promise<void> {
     await this.transporter.sendMail({ from: this.from, ...options });
   }
 }
