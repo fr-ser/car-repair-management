@@ -22,6 +22,10 @@ import Typography from '@mui/material/Typography';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 
+// Two clicks or taps on the title within this window open the hidden debug page.
+// Counted manually because mobile browsers do not reliably fire `dblclick` on a double tap.
+const DOUBLE_CLICK_MS = 500;
+
 export default function MenuBar() {
   const redirect = useNavigate();
 
@@ -59,6 +63,17 @@ export default function MenuBar() {
     setDrawerOpen(false);
   };
 
+  const lastTitleClickRef = React.useRef(-Infinity);
+  const onTitleClick = () => {
+    const now = Date.now();
+    if (now - lastTitleClickRef.current < DOUBLE_CLICK_MS) {
+      lastTitleClickRef.current = -Infinity;
+      navigate('/debug');
+    } else {
+      lastTitleClickRef.current = now;
+    }
+  };
+
   return (
     <>
       <AppBar
@@ -74,7 +89,14 @@ export default function MenuBar() {
             >
               <MenuIcon />
             </IconButton>
-            <Typography variant="h6">Web-Verwaltung v2</Typography>
+            <Typography
+              variant="h6"
+              onClick={onTitleClick}
+              // prevent double-tap zoom and text selection on the hidden debug trigger
+              sx={{ userSelect: 'none', touchAction: 'manipulation' }}
+            >
+              Web-Verwaltung v2
+            </Typography>
           </Box>
           <Box sx={{ flexGrow: 1 }} />
 

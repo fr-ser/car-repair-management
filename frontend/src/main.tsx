@@ -21,6 +21,7 @@ import ArticleListPage from './pages/articles/ArticleListPage.tsx';
 import LoginPage from './pages/auth/LoginPage.tsx';
 import CarListPage from './pages/cars/CarListPage.tsx';
 import ClientListPage from './pages/clients/ClientListPage.tsx';
+import DebugPage from './pages/debug/DebugPage.tsx';
 import DocumentDetailPage from './pages/documents/DocumentDetailPage.tsx';
 import DocumentListPage from './pages/documents/DocumentListPage.tsx';
 import OrderListPage from './pages/orders/OrderListPage.tsx';
@@ -44,6 +45,7 @@ const router = createBrowserRouter([
       { path: '/documents/:id', element: <DocumentDetailPage /> },
       { path: '/articles', element: <ArticleListPage /> },
       { path: '/login', element: <LoginPage /> },
+      { path: '/debug', element: <DebugPage /> },
     ],
   },
 ]);

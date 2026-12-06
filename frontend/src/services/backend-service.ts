@@ -271,3 +271,24 @@ function handleErrorResponse(response: Response, responseData: unknown) {
   }
   throw new Errors.RequestError(`Error! ${errorMessage}`);
 }
+
+export type LogFilter = {
+  grep: string;
+  exclude: string;
+  ignoreCase: boolean;
+  context: string;
+  tail: string;
+  download: boolean;
+};
+
+export function logsUrl(filter: LogFilter) {
+  const params = new URLSearchParams();
+  if (filter.grep) params.append('grep', filter.grep);
+  if (filter.exclude) params.append('exclude', filter.exclude);
+  if (filter.ignoreCase) params.append('ignoreCase', 'true');
+  if (filter.context) params.append('context', filter.context);
+  if (filter.tail) params.append('tail', filter.tail);
+  if (filter.download) params.append('download', 'true');
+  const query = params.toString();
+  return query ? `/api/logs?${query}` : '/api/logs';
+}

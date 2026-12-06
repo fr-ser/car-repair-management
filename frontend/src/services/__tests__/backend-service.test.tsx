@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RequestError } from '@/src/types/errors';
 
-import { downloadDocumentPdf, downloadDocumentsPdf } from '../backend-service';
+import {
+  downloadDocumentPdf,
+  downloadDocumentsPdf,
+  logsUrl,
+} from '../backend-service';
 
 describe('PDF downloads', () => {
   const invoice = { id: 1, type: 'invoice', documentNumber: 'invoice' };
@@ -99,5 +103,43 @@ describe('PDF downloads', () => {
     expect(createObjectURL).toHaveBeenCalledWith(blob);
     expect(click).toHaveBeenCalledOnce();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:invoice');
+  });
+});
+
+describe('logsUrl', () => {
+  const empty = {
+    grep: '',
+    exclude: '',
+    ignoreCase: false,
+    context: '',
+    tail: '',
+    download: false,
+  };
+
+  it('omits empty filters', () => {
+    expect(logsUrl(empty)).toBe('/api/logs');
+  });
+
+  it('encodes every filter as a query param', () => {
+    const url = new URL(
+      logsUrl({
+        grep: 'error|warn',
+        exclude: 'scanner',
+        ignoreCase: true,
+        context: '5',
+        tail: '100',
+        download: true,
+      }),
+      'http://localhost',
+    );
+    expect(url.pathname).toBe('/api/logs');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      grep: 'error|warn',
+      exclude: 'scanner',
+      ignoreCase: 'true',
+      context: '5',
+      tail: '100',
+      download: 'true',
+    });
   });
 });

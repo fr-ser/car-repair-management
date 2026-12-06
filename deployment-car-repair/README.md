@@ -143,6 +143,7 @@ Backup and notification jobs run inside the NestJS process via `@nestjs/schedule
 The application log (`app.log`, trimmed daily to the most recent ~670 KB) can be read through `GET /api/logs`.
 It is a developer-facing endpoint without a page in the UI.
 It uses the normal login, so the easiest way is to open the URL in a browser that is logged in to the app, e.g. on a phone.
+The app has a hidden debug page (`/debug`) with a form for the filters below: double-click or double-tap the title "Web-Verwaltung v2" in the menu bar to open it.
 
 The endpoint returns plain text with color codes removed, and accepts these optional query params:
 

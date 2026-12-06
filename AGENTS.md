@@ -93,6 +93,7 @@ npm run format  # Auto-fix ESLint + Prettier
 Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each module follows NestJS convention (module, controller, service, DTOs).
 
 `app-logs/` exposes the application log at `GET /api/logs` (with grep-like filters) so it can be read without SSH; see `deployment-car-repair/README.md`.
+The frontend has a hidden debug page (`frontend/src/pages/debug/`) for it, opened by double-clicking the title in the `MenuBar`.
 
 Key cross-cutting concerns in `common/`:
 
