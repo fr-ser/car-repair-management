@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 import { PASS_WORD, USER_NAME } from './config';
 
@@ -67,6 +68,20 @@ test('create-view-delete-document', async ({ page }) => {
   await expect(
     page.getByText('TEST-PW', { exact: false }).first(),
   ).toBeVisible();
+
+  // Download the PDF: this runs against the built backend (dist), so it also
+  // catches build assets like the PDF fonts going missing
+  const pdfResponsePromise = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === `/api/documents/${documentId}/pdf`,
+  );
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByTestId('button-document-download-pdf').click();
+  expect((await pdfResponsePromise).status()).toBe(200);
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/_ZUGFeRD\.pdf$/);
+  const pdf = await readFile(await download.path());
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
 
   // Navigate to documents list
   await page.goto('documents');
