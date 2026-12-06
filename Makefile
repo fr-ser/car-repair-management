@@ -93,10 +93,10 @@ deploy-read-version: ## read the deployed version from the production machine an
 		echo "Commits on main that are not deployed:" && \
 		git --no-pager log --oneline "$$(echo "$$info" | sed -n 's/^commit=//p')..origin/main"
 
-deploy-upgrade: ## update the application on the production machine (causes downtime)
+deploy-upgrade: ## update the application and run pending database migrations on the production machine (causes downtime)
 	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/deployment-car-repair && make update'
 
-deploy-revert: ## roll back to the previous version on the production machine (causes downtime)
+deploy-revert: ## roll back to the previous version, including its database, on the production machine (causes downtime)
 	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/deployment-car-repair && make revert'
 
 deploy-ssh: ## open SSH terminal on production machine

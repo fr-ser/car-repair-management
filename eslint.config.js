@@ -14,4 +14,10 @@ export default tseslint.config([
   eslint.configs.recommended,
   tseslint.configs.recommended,
   eslintPluginPrettierRecommended,
+  {
+    // Runs directly with Node.js on the production machine, as CommonJS outside any package.
+    files: ['deployment-car-repair/**/*.js'],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 ]);

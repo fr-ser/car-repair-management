@@ -18,10 +18,10 @@ on:
     inputs:
       action:
         description: |
-          deploy = test, build, upload and activate (downtime);
+          deploy = test, build, upload and activate, running pending migrations (downtime);
           upload = test, build and upload only;
-          upgrade = activate the uploaded version (downtime);
-          revert = roll back to the previous version (downtime)
+          upgrade = activate the uploaded version, running pending migrations (downtime);
+          revert = roll back to the previous version including its database (downtime)
         type: choice
         default: deploy
         options:

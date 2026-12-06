@@ -23,7 +23,9 @@ Choose one of these actions:
 - `deploy` - run all tests, build, upload, and activate the new version (causes brief downtime)
 - `upload` - run all tests, build, and upload without activating
 - `upgrade` - activate the previously uploaded version (causes brief downtime)
-- `revert` - roll back to the previous version (causes brief downtime)
+- `revert` - roll back to the previous version, including its database (causes brief downtime, see below)
+
+Every upgrade backs up the database on the server first and runs pending migrations (see [Database Migrations](#database-migrations)).
 
 Restrict the `production` environment's deployment branches to `main`, so its secrets are only available to runs from `main`.
 
@@ -69,23 +71,11 @@ To revoke the deploy key, remove its line from `~/.ssh/authorized_keys` on the p
 
 ## Release from a local machine
 
-To build, test, and upload a new version to the server:
+This needs SSH access to the server and the `SSH_USER`, `SSH_ADDRESS`, and `SSH_PORT` environment variables.
 
-```bash
-make deploy-build
-```
-
-To activate the uploaded version on the server (causes brief downtime):
-
-```bash
-make deploy-upgrade
-```
-
-To roll back to the previous version on the server:
-
-```bash
-make deploy-revert
-```
+- `make deploy-build` runs all tests, builds, and uploads the new version
+- `make deploy-upgrade` activates it and runs pending migrations (causes brief downtime)
+- `make deploy-revert` rolls back to the previous version
 
 ## Deployed version
 
@@ -93,25 +83,49 @@ Every build records its commit, branch, uncommitted changes, and build time in `
 `make deploy-read-version` prints it for the active version on the production machine and lists the commits on `main` that are not deployed yet.
 On the production machine, the file is `~/apps/car-repair/dist/build-info.txt` (and `~/apps/next-car-repair/dist/build-info.txt` for an uploaded but not yet activated version).
 
-## Database migrations
+## Database Migrations
 
+Migrations never run on application startup, but every upgrade runs the pending ones, so there is no separate release variant for them.
 `make deploy-upload` uploads `backend/prisma/migrations/` next to the build.
-`make deploy-upgrade` then applies them before the new version starts:
+An upgrade stops production, backs up the database (see below), and copies it into the uploaded version in `~/apps/next-car-repair`.
+It then runs the pending migrations on that copy with `scripts/1970-01-01-migrate.js`, which does nothing if there are none.
+If it applied any, it checks the result with SQLite's integrity and foreign key checks.
+Only if all of that succeeds does it activate the new version and start the app again.
 
-1. The running app is stopped, and `.env`, `production.db`, and `app.log` are copied into the new install.
-2. `scripts/1970-01-01-migrate.js` applies all pending migrations to the copied `production.db`.
-3. If a migration fails, the previous version is restarted with its untouched database and the upgrade aborts.
-4. Otherwise the new install replaces the current one and is started.
-
-The previous install, including its unmigrated `production.db`, is kept as `~/apps/backup-car-repair`.
-`make deploy-revert` switches back to it, so data written after the upgrade is lost on revert.
+If any step after stopping production fails, the new version is not activated: the previous version is started again with its untouched database, and the deployment reports the failure.
+The uploaded version stays in `~/apps/next-car-repair` for investigation.
 
 The migration script refuses to run when:
 
 - a migration applied to the database is missing from the new version (the database is newer than the code),
 - an applied migration was modified after it was applied,
-- a previous migration failed (restore the database from the backup first), or
+- a previous migration failed (restore the database from a backup first), or
 - the database has tables but no migration history (it must be baselined manually).
+
+On the server, `cd ~/apps/deployment-car-repair && make backup-database`, `make check-database`, or `make migrate` run a single step against the active install.
+They use the uploaded migrations and the Node.js-only migration script, as the server cannot run the Prisma CLI (see `backend/README.md`): never use the backend development migration command on deployed data.
+
+## Database Backups on the Server
+
+Every upgrade (with or without migrations) copies the database to `~/apps/database-backups/` while production is stopped.
+The copies are named `<time>_<commit>.db`, where the commit is the version that used the database until then.
+The 10 newest copies are kept, so deploying several times in a row does not lose the copy from before a migration.
+These copies are in addition to the nightly Dropbox backup (see [Scheduled tasks](#scheduled-tasks)).
+
+`make list-database-backups` lists them, newest first.
+To restore one, stop the app, copy it over the live database (`DATABASE_URL` in `~/apps/car-repair/.env`), and start the app again:
+
+```bash
+cd ~/apps/deployment-car-repair
+pm2 stop car-repair
+cp ~/apps/database-backups/<time>_<commit>.db ~/apps/car-repair/production.db
+pm2 start car-repair
+```
+
+Make sure the restored database matches the schema of the running version: the commit in the file name tells which version it belongs to.
+
+`revert` swaps back the whole previous install including its database, so data entered since the last upgrade is lost.
+Before reverting, take a copy with `make backup-database` if that data might be needed.
 
 ## Running scripts remotely
 
