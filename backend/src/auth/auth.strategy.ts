@@ -31,7 +31,10 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 
     if (timeUntilExpiry > JWT_RENEW_THRESHOLD_S) return payload;
 
-    const newToken = await this.authService.getSignedToken(payload.userName);
+    const newToken = await this.authService.getSignedToken(
+      payload.userName,
+      payload.role,
+    );
 
     this.authService.setAuthCookie(req.res as Response, newToken);
 

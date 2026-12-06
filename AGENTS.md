@@ -84,13 +84,16 @@ npm run format  # Auto-fix ESLint + Prettier
 
 - **Backend**: NestJS 11, TypeScript, Prisma ORM, SQLite
 - **Frontend**: React 18, React Router v7, TanStack Query v5, MUI v7, Vite
-- **Auth**: JWT in cookies (argon2 password hashing), global `JwtAuthGuard` on all routes
+- **Auth**: JWT in cookies (argon2 password hashing), global `JwtAuthGuard` on all routes, plus an optional read-only login (`READONLY_USERNAME`/`READONLY_PASSWORD`) enforced by the global `ReadOnlyGuard`
 - **Testing**: Vitest (unit + backend e2e), Playwright (full e2e)
 - **Package manager**: npm
 
 ### Backend structure (`backend/src/`)
 
 Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each module follows NestJS convention (module, controller, service, DTOs).
+
+`app-logs/` exposes the application log at `GET /api/logs` (with grep-like filters) so it can be read without SSH; see `deployment-car-repair/README.md`.
+The frontend has a hidden debug page (`frontend/src/pages/debug/`) for it, which shows the filtered logs inline or downloads them; double-clicking the title in the `MenuBar` shows or hides its "Debug" navigation item.
 
 Key cross-cutting concerns in `common/`:
 
@@ -141,6 +144,9 @@ See `backend/README.md` for the full workflow.
 - Base path: `/api/`
 - List endpoints support `page`, `pageSize`, and `search` query params
 - Auth via JWT cookie; sign-in at `POST /api/auth/sign-in`
+- The read-only user may only call `GET`/`HEAD` endpoints.
+  A non-`GET` endpoint that changes nothing (e.g. `POST /api/documents/bulk-pdf`, which only sends ids in the body) needs `@AllowReadOnly()` from `backend/src/auth/auth.decorator.ts`.
+  Never let a `GET` endpoint change data, because the read-only user can call it.
 
 ### CI (GitHub Actions)
 
@@ -152,6 +158,7 @@ The `deploy` job deliberately does not use it: production builds always start fr
 
 - Dev DB: `backend/dev.db`, Test DB: `backend/test.db`
 - Dev env file: `backend/.env.development`; test env: `backend/.env.test`
+- Dev log file: `make start-be` also appends the backend output to `/tmp/car-repair-dev.log` (`LOG_FILE_PATH` in `.env.development`), so `/api/logs` and the debug page work locally
 - Default local credentials: `admin` / `local`
 
 ### Import ordering (Prettier)

@@ -12,6 +12,7 @@ When the environment files need to be updated it has to be done in two places:
 - `.env` - remote
   - This needs to be done on the remote before restarting the backend.
   - Make sure `STATIC_FILE_ROOT=dist/static` is set in the remote `.env`.
+  - `READONLY_USERNAME` and `READONLY_PASSWORD` are optional and add a [read-only user](#read-only-api-access).
   - Each upgrade carries it over from the previous install.
 
 ## Release via CI
@@ -137,3 +138,46 @@ cd ~/apps/car-repair && yarn tsx scripts/fix-document-timestamps.ts --db ./produ
 ## Scheduled tasks
 
 Backup and notification jobs run inside the NestJS process via `@nestjs/schedule` — no external cron jobs are needed for application tasks.
+
+## Reading logs without SSH
+
+The application log (`app.log`, trimmed daily to the most recent ~670 KB) can be read through `GET /api/logs`.
+It uses the normal login, so the easiest way is to open the URL in a browser that is logged in to the app, e.g. on a phone.
+The app has a hidden debug page (`/debug`) that shows the logs filtered with the options below, or downloads them: double-click or double-tap the title "Web-Verwaltung v2" in the menu bar to show a "Debug" item in the navigation (do it again to hide it).
+
+The endpoint returns plain text with color codes removed, and accepts these optional query params:
+
+| Param        | Meaning                                                | Like         |
+| ------------ | ------------------------------------------------------ | ------------ |
+| `grep`       | only keep lines matching this regular expression       | `grep -E`    |
+| `exclude`    | drop lines matching this regular expression            | `grep -v -E` |
+| `ignoreCase` | `true` to match `grep` and `exclude` case-insensitively | `grep -i`    |
+| `context`    | also keep this many lines before and after every match | `grep -C`    |
+| `tail`       | only return the last N lines after filtering           | `tail -n`    |
+| `download`   | `true` to save the result as a `.log` file             |              |
+
+Examples (URL-encode special characters such as `|` as `%7C`):
+
+```text
+/api/logs?tail=200
+/api/logs?grep=ERROR&context=10&download=true
+/api/logs?grep=error%7Cwarn&ignoreCase=true&exclude=non-browser%7Cscanner
+```
+
+## Read-only API access
+
+Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a second login that can read all data but change nothing.
+It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
+Restart the backend after changing the `.env`.
+
+The login works like the normal one: sign in once, then send the returned cookie with every request.
+Because production rejects requests that do not look like a browser, `curl` needs an `Accept-Language` header:
+
+```bash
+BASE=http://<address-of-the-app>
+curl -c cookies.txt -H 'Accept-Language: de' -H 'Content-Type: application/json' \
+  -d '{"userName": "<READONLY_USERNAME>", "password": "<READONLY_PASSWORD>"}' \
+  "$BASE/api/auth/sign-in"
+curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
+curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?grep=ERROR&context=10"
+```

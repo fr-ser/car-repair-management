@@ -1,0 +1,90 @@
+import '@testing-library/jest-dom/vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { fetchLogs } from '@/src/services/backend-service';
+import { RequestError } from '@/src/types/errors';
+
+import DebugPage from '../DebugPage';
+
+vi.mock('@/src/services/backend-service', async () => {
+  const actual = await vi.importActual('@/src/services/backend-service');
+  return { ...actual, fetchLogs: vi.fn() };
+});
+
+function fillForm() {
+  fireEvent.change(screen.getByLabelText('Filter (Regex)'), {
+    target: { value: 'error|warn' },
+  });
+  fireEvent.change(screen.getByLabelText('Ausschließen (Regex)'), {
+    target: { value: 'scanner' },
+  });
+  fireEvent.change(screen.getByLabelText('Kontextzeilen'), {
+    target: { value: '5' },
+  });
+}
+
+describe('DebugPage', () => {
+  beforeEach(() => {
+    render(<DebugPage />);
+  });
+
+  it('links to the filtered logs for downloading', () => {
+    fillForm();
+
+    expect(screen.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute(
+      'href',
+      '/api/logs?grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=500&download=true',
+    );
+  });
+
+  it('shows the filtered logs on the page after searching', async () => {
+    vi.mocked(fetchLogs).mockResolvedValue('ERROR one\nWARN two\n');
+    fillForm();
+
+    expect(fetchLogs).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
+
+    expect(await screen.findByTestId('log-output')).toHaveTextContent(
+      'ERROR one WARN two',
+    );
+    expect(screen.getByText('2 Zeilen')).toBeInTheDocument();
+    expect(fetchLogs).toHaveBeenCalledWith({
+      grep: 'error|warn',
+      exclude: 'scanner',
+      ignoreCase: true,
+      context: '5',
+      tail: '500',
+    });
+  });
+
+  it('reports when nothing matches', async () => {
+    vi.mocked(fetchLogs).mockResolvedValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
+
+    expect(await screen.findByText('Keine Treffer')).toBeInTheDocument();
+  });
+
+  it('shows the error of a failed search', async () => {
+    vi.mocked(fetchLogs).mockRejectedValue(
+      new RequestError("Error! Invalid regular expression in 'grep'"),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
+
+    expect(
+      await screen.findByText("Error! Invalid regular expression in 'grep'"),
+    ).toBeInTheDocument();
+  });
+
+  it('searches again with the same filter to load new log lines', async () => {
+    vi.mocked(fetchLogs).mockResolvedValue('LOG one\n');
+    fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
+    await screen.findByText('1 Zeile');
+
+    vi.mocked(fetchLogs).mockResolvedValue('LOG one\nLOG two\n');
+    fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
+
+    expect(await screen.findByText('2 Zeilen')).toBeInTheDocument();
+    expect(fetchLogs).toHaveBeenCalledTimes(2);
+  });
+});
