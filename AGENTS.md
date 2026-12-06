@@ -92,6 +92,8 @@ npm run format  # Auto-fix ESLint + Prettier
 
 Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each module follows NestJS convention (module, controller, service, DTOs).
 
+`app-logs/` exposes the application log at `GET /api/logs` (with grep-like filters) so it can be read without SSH; see `deployment-car-repair/README.md`.
+
 Key cross-cutting concerns in `common/`:
 
 - Global JWT auth guard applied to all endpoints

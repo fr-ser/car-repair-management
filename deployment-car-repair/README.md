@@ -137,3 +137,28 @@ cd ~/apps/car-repair && yarn tsx scripts/fix-document-timestamps.ts --db ./produ
 ## Scheduled tasks
 
 Backup and notification jobs run inside the NestJS process via `@nestjs/schedule` — no external cron jobs are needed for application tasks.
+
+## Reading logs without SSH
+
+The application log (`app.log`, trimmed daily to the most recent ~670 KB) can be read through `GET /api/logs`.
+It is a developer-facing endpoint without a page in the UI.
+It uses the normal login, so the easiest way is to open the URL in a browser that is logged in to the app, e.g. on a phone.
+
+The endpoint returns plain text with color codes removed, and accepts these optional query params:
+
+| Param        | Meaning                                                | Like         |
+| ------------ | ------------------------------------------------------ | ------------ |
+| `grep`       | only keep lines matching this regular expression       | `grep -E`    |
+| `exclude`    | drop lines matching this regular expression            | `grep -v -E` |
+| `ignoreCase` | `true` to match `grep` and `exclude` case-insensitively | `grep -i`    |
+| `context`    | also keep this many lines before and after every match | `grep -C`    |
+| `tail`       | only return the last N lines after filtering           | `tail -n`    |
+| `download`   | `true` to save the result as a `.log` file             |              |
+
+Examples (URL-encode special characters such as `|` as `%7C`):
+
+```text
+/api/logs?tail=200
+/api/logs?grep=ERROR&context=10&download=true
+/api/logs?grep=error%7Cwarn&ignoreCase=true&exclude=non-browser%7Cscanner
+```

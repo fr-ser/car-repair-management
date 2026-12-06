@@ -6,6 +6,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { join } from 'path';
 import { cwd } from 'process';
 
+import { LogsModule } from './app-logs/logs.module';
 import { ArticlesModule } from './articles/articles.module';
 import { JwtAuthGuard } from './auth/auth.guard';
 import { AuthModule } from './auth/auth.module';
@@ -57,6 +58,7 @@ import { PrismaModule } from './prisma/prisma.module';
     OrdersModule,
     DocumentsModule,
     DailyTasksModule,
+    LogsModule,
   ],
   providers: [
     {
