@@ -6,7 +6,7 @@ import { Response } from 'express';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
-import { LoginDto } from './auth.dto';
+import { ADMIN_ROLE, LoginDto, READ_ONLY_ROLE, Role } from './auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -16,23 +16,39 @@ export class AuthService {
   ) {}
 
   async signIn(dto: LoginDto) {
-    const validUserName = this.config.getOrThrow<string>('USERNAME');
-    const validPassword = this.config.getOrThrow<string>('PASSWORD');
+    const users: { userName?: string; password?: string; role: Role }[] = [
+      {
+        userName: this.config.getOrThrow<string>('USERNAME'),
+        password: this.config.getOrThrow<string>('PASSWORD'),
+        role: ADMIN_ROLE,
+      },
+      {
+        userName: this.config.get<string>('READONLY_USERNAME'),
+        password: this.config.get<string>('READONLY_PASSWORD'),
+        role: READ_ONLY_ROLE,
+      },
+    ];
 
-    const userNameMatches = safeCompare(dto.userName, validUserName);
-    const passwordMatches = safeCompare(dto.password, validPassword);
-
-    if (!userNameMatches || !passwordMatches) {
-      throw new ForbiddenException('Credentials incorrect');
+    for (const user of users) {
+      if (!user.userName || !user.password) continue;
+      const userNameMatches = safeCompare(dto.userName, user.userName);
+      const passwordMatches = safeCompare(dto.password, user.password);
+      if (userNameMatches && passwordMatches) {
+        return this.getSignedToken(user.userName, user.role);
+      }
     }
 
-    return this.getSignedToken(validUserName);
+    throw new ForbiddenException('Credentials incorrect');
   }
 
-  async getSignedToken(userName: string): Promise<string> {
+  async getSignedToken(
+    userName: string,
+    role: Role = ADMIN_ROLE,
+  ): Promise<string> {
     const payload = {
       sub: 0,
       userName,
+      role,
     };
     const secret: string | undefined = this.config.get('JWT_SECRET');
 
