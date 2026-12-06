@@ -25,7 +25,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-imask": "^7.6.1",
-    "react-router-dom": "7.18.7"
+    "react-router-dom": "^7.18.7"
   },
   "_comment_optionalDependencies": {
     "@rollup/rollup-linux-x64-gnu": "npm has a but about lockfiles generated on macos being used on linux. Without this the tests in the CI fail"
