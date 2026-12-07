@@ -93,7 +93,7 @@ npm run format  # Auto-fix ESLint + Prettier
 Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each module follows NestJS convention (module, controller, service, DTOs).
 
 `app-logs/` exposes the application log at `GET /api/logs` (with grep-like filters) so it can be read without SSH; see `deployment-car-repair/README.md`.
-`sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`; the read-only user may not call it.
+`sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`, so the read-only user may call it too.
 The frontend has a hidden debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads them, and an "SQL" tab for `/api/sql`; double-clicking the title in the `MenuBar` shows or hides its "Debug" navigation item.
 
 Key cross-cutting concerns in `common/`:

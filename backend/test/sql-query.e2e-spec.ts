@@ -49,7 +49,7 @@ describe('SQL query e2e', () => {
       .expectStatus(401);
   });
 
-  it('is not available to the read-only user', async () => {
+  it('is available to the read-only user', async () => {
     const config = app.get(ConfigService);
     const readOnlyJwt = await app
       .get(AuthService)
@@ -59,8 +59,9 @@ describe('SQL query e2e', () => {
       .spec()
       .post('/api/sql')
       .withCookies(AUTH_JWT_COOKIE_KEY, readOnlyJwt)
-      .withBody({ sql: 'SELECT 1' })
-      .expectStatus(403);
+      .withBody({ sql: 'SELECT 1 AS one' })
+      .expectStatus(200)
+      .expectJsonLike({ rows: [[1]] });
   });
 
   it('returns the columns and rows of a query', async () => {
