@@ -118,7 +118,7 @@ describe('MenuBar sign out', () => {
         <MenuBar />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getAllByRole('button', { name: 'Abmelden' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Abmelden' }));
     expect(signOut).toHaveBeenCalledOnce();
   });
 });

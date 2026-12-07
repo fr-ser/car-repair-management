@@ -20,6 +20,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Toolbar from '@mui/material/Toolbar';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import * as React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -132,15 +133,18 @@ export default function MenuBar() {
                 {item.label}
               </Button>
             ))}
-            <Button
-              startIcon={<LogoutIcon />}
+          </Box>
+          {/* Signing out is rare, so it is only a small, faded icon at the far end (on all screen sizes) */}
+          <Tooltip title="Abmelden">
+            <IconButton
+              aria-label="Abmelden"
               size="small"
               onClick={signOut}
-              sx={{ color: 'text.secondary' }}
+              sx={{ ml: 1, color: 'text.disabled' }}
             >
-              Abmelden
-            </Button>
-          </Box>
+              <LogoutIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Toolbar>
       </AppBar>
 
@@ -161,14 +165,6 @@ export default function MenuBar() {
               </ListItemButton>
             </ListItem>
           ))}
-          <ListItem disablePadding>
-            <ListItemButton onClick={signOut}>
-              <ListItemIcon>
-                <LogoutIcon />
-              </ListItemIcon>
-              <ListItemText primary="Abmelden" />
-            </ListItemButton>
-          </ListItem>
         </List>
       </Drawer>
     </>
