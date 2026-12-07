@@ -1,10 +1,10 @@
-import { ConsoleLogger, Logger, ValidationPipe } from '@nestjs/common';
+import { ConsoleLogger, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
-import cookieParser from 'cookie-parser';
 import express from 'express';
 
+import { configureApp } from './app-setup';
 import { AppModule } from './app.module';
 import {
   blockNonBrowserMiddleware,
@@ -14,7 +14,6 @@ import {
   initRequestLogger,
   requestLogger,
 } from './common/middleware/request-logger';
-import { GLOBAL_API_PREFIX } from './config';
 
 class TimezoneLogger extends ConsoleLogger {
   protected getTimestamp(): string {
@@ -75,20 +74,7 @@ async function bootstrap() {
 
   initRequestLogger(new Logger('HTTP'));
 
-  app.use(cookieParser());
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true, // strips properties not in DTO
-      forbidNonWhitelisted: true, // throws error for unknown props
-      transform: true, // auto-transforms payloads to DTO class
-      transformOptions: {
-        enableImplicitConversion: true, // allows type coercion
-      },
-    }),
-  );
-
-  app.setGlobalPrefix(GLOBAL_API_PREFIX);
+  configureApp(app);
 
   const configService = app.get(ConfigService);
   await app.listen(configService.getOrThrow<number>('PORT'));

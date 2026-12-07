@@ -1,6 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Prisma } from '@/src/generated/prisma/client';
+
 import { DocumentsService } from './documents.service';
 
 const mockPrisma = {
@@ -165,6 +167,42 @@ describe('DocumentsService', () => {
               create: [mockOrder.positions[0], mockOrder.positions[1]],
             },
           }),
+        }),
+      );
+    });
+
+    it('retries with the next number when another document took it meanwhile', async () => {
+      mockPrisma.order.findUnique.mockResolvedValue(mockOrder);
+      const takenNumbers: { documentNumber: string }[] = [];
+      mockPrisma.document.findMany.mockImplementation(() =>
+        Promise.resolve([...takenNumbers]),
+      );
+      mockPrisma.document.create
+        .mockImplementationOnce(() => {
+          // a concurrent request saved 26-03-001 after this one read the numbers
+          takenNumbers.push({ documentNumber: '26-03-001' });
+          return Promise.reject(
+            new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+              code: 'P2002',
+              clientVersion: 'test',
+            }),
+          );
+        })
+        .mockResolvedValueOnce({ id: 2, documentNumber: '26-03-002-K' });
+      mockPrisma.$transaction.mockImplementation(
+        (fn: (tx: typeof mockPrisma) => Promise<unknown>) => fn(mockPrisma),
+      );
+
+      await service.create({
+        orderId: 1,
+        type: 'offer',
+        documentDate: '2026-03-17',
+      });
+
+      expect(mockPrisma.document.create).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          data: expect.objectContaining({ documentNumber: '26-03-002-K' }),
         }),
       );
     });

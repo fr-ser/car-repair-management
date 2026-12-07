@@ -89,4 +89,31 @@ describe('Articles e2e', () => {
       .expectStatus(200)
       .expectJsonLike({ ...previousArticle, ...newFields });
   });
+
+  it('cannot change the id of an article', async () => {
+    await prisma.article.create({
+      data: { id: 'A/1', description: 'Oil', price: '10' },
+    });
+
+    await pactum
+      .spec()
+      .patch(`/api/articles/${encodeURIComponent('A/1')}`)
+      .withCookies(AUTH_JWT_COOKIE_KEY, await getValidJwt(app))
+      .withBody({ id: 'A/2' })
+      .expectStatus(400);
+  });
+
+  it('clears the amount set to null', async () => {
+    await prisma.article.create({
+      data: { id: 'A/1', description: 'Oil', price: '10', amount: '5' },
+    });
+
+    await pactum
+      .spec()
+      .patch(`/api/articles/${encodeURIComponent('A/1')}`)
+      .withCookies(AUTH_JWT_COOKIE_KEY, await getValidJwt(app))
+      .withBody({ amount: null })
+      .expectStatus(200)
+      .expectJsonLike({ id: 'A/1', amount: null });
+  });
 });

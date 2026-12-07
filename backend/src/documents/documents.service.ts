@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import dayjs from 'dayjs';
 
+import { Prisma } from '@/src/generated/prisma/client';
+
 import {
   PaginatedResponseDto,
   SearchPaginationQueryDto,
@@ -10,6 +12,17 @@ import { PrismaService } from '@/src/prisma/prisma.service';
 import { CreateDocumentDto, DOCUMENT_TYPE } from './document.dto';
 import { renderMultiplePDF, renderPDF } from './renderPDF';
 import { buildZugferdInvoiceData, embedZugferd } from './zugferd';
+
+const MAX_NUMBER_ATTEMPTS = 3;
+
+const orderForDocumentInclude = {
+  positions: { orderBy: { sortOrder: 'asc' as const } },
+  car: true,
+  client: true,
+};
+type OrderForDocument = Prisma.OrderGetPayload<{
+  include: typeof orderForDocumentInclude;
+}>;
 
 const documentInclude = {
   positions: { orderBy: { sortOrder: 'asc' as const } },
@@ -22,11 +35,7 @@ export class DocumentsService {
   async create(dto: CreateDocumentDto) {
     const order = await this.prisma.order.findUnique({
       where: { id: dto.orderId },
-      include: {
-        positions: { orderBy: { sortOrder: 'asc' } },
-        car: true,
-        client: true,
-      },
+      include: orderForDocumentInclude,
     });
 
     if (!order) {
@@ -36,6 +45,25 @@ export class DocumentsService {
     // local calendar date: toISOString() would give yesterday's date shortly after midnight
     const documentDate = dto.documentDate ?? dayjs().format('YYYY-MM-DD');
 
+    // Two documents created at the same time can pick the same number; the unique index
+    // rejects the second one, which then retries with the next free number.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.createWithNextNumber(dto, order, documentDate);
+      } catch (error) {
+        const isNumberTaken =
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002';
+        if (!isNumberTaken || attempt >= MAX_NUMBER_ATTEMPTS) throw error;
+      }
+    }
+  }
+
+  private async createWithNextNumber(
+    dto: CreateDocumentDto,
+    order: OrderForDocument,
+    documentDate: string,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       // Generate document number: YY-MM-### (offer gets -K suffix)
       const yy = documentDate.slice(2, 4);

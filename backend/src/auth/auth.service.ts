@@ -2,11 +2,17 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { timingSafeEqual } from 'crypto';
-import { Response } from 'express';
+import { CookieOptions, Response } from 'express';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
 import { ADMIN_ROLE, LoginDto, READ_ONLY_ROLE, Role } from './auth.dto';
+
+// sameSite 'strict' keeps other sites from sending requests with the login cookie (CSRF)
+const AUTH_COOKIE_OPTIONS: CookieOptions = {
+  httpOnly: true,
+  sameSite: 'strict',
+};
 
 @Injectable()
 export class AuthService {
@@ -59,7 +65,11 @@ export class AuthService {
   }
 
   setAuthCookie(response: Response, token: string) {
-    response.cookie(AUTH_JWT_COOKIE_KEY, token, { httpOnly: true });
+    response.cookie(AUTH_JWT_COOKIE_KEY, token, AUTH_COOKIE_OPTIONS);
+  }
+
+  clearAuthCookie(response: Response) {
+    response.clearCookie(AUTH_JWT_COOKIE_KEY, AUTH_COOKIE_OPTIONS);
   }
 }
 

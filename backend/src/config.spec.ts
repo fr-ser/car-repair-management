@@ -28,4 +28,20 @@ describe('validate config', () => {
       'must differ from USERNAME',
     );
   });
+
+  it.each(['DATABASE_URL', 'APP_MAIL_HOST', 'DROPBOX_REFRESH_TOKEN'])(
+    'requires %s at startup',
+    (name) => {
+      expect(() => validate({ ...env, [name]: undefined })).toThrow(name);
+    },
+  );
+
+  it('rejects an invalid mail port or login throttle limit', () => {
+    expect(() => validate({ ...env, APP_MAIL_PORT: 'smtp' })).toThrow(
+      'APP_MAIL_PORT',
+    );
+    expect(() =>
+      validate({ ...env, LOGIN_THROTTLE_LIMIT_PER_MINUTE: '0' }),
+    ).toThrow('LOGIN_THROTTLE_LIMIT_PER_MINUTE');
+  });
 });

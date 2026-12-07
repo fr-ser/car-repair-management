@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import {
   IsBoolean,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -19,6 +20,33 @@ class EnvironmentVariables {
   @IsNumber()
   @Min(1000)
   declare PORT: number;
+
+  @IsNotEmpty()
+  @IsString()
+  declare DATABASE_URL: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  declare LOGIN_THROTTLE_LIMIT_PER_MINUTE?: number;
+
+  // Mail and Dropbox are needed by the daily tasks (reminders and backups)
+  @IsNotEmpty() @IsString() declare APP_MAIL_HOST: string;
+  @IsInt() @Min(1) declare APP_MAIL_PORT: number;
+  @IsNotEmpty() @IsString() declare APP_MAIL_USER: string;
+  @IsNotEmpty() @IsString() declare APP_MAIL_PASSWORD: string;
+  @IsNotEmpty() @IsString() declare APP_MAIL_FROM: string;
+  // Optional so the app still starts without them; sending that email then fails and is logged
+  @IsOptional()
+  @IsNotEmpty()
+  @IsString()
+  declare APP_MAIL_NOTIFICATION_TO?: string;
+  @IsOptional() @IsNotEmpty() @IsString() declare APP_MAIL_ADMIN_TO?: string;
+
+  @IsNotEmpty() @IsString() declare DROPBOX_CLIENT_ID: string;
+  @IsNotEmpty() @IsString() declare DROPBOX_CLIENT_SECRET: string;
+  @IsNotEmpty() @IsString() declare DROPBOX_REFRESH_TOKEN: string;
+  @IsOptional() @IsString() declare DROPBOX_PATH_PREFIX?: string;
 
   @IsNotEmpty()
   @IsString()

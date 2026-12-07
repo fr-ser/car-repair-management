@@ -1,4 +1,4 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ServeStaticModule } from '@nestjs/serve-static';
@@ -13,7 +13,6 @@ import { AuthModule } from './auth/auth.module';
 import { ReadOnlyGuard } from './auth/read-only.guard';
 import { CarsModule } from './cars/cars.module';
 import { ClientsModule } from './clients/clients.module';
-import { BlockScannersMiddleware } from './common/middleware/block-scanners.middleware';
 import { ENV_FILE_PATH, validate } from './config';
 import { DailyTasksModule } from './daily-tasks/daily-tasks.module';
 import { DocumentsModule } from './documents/documents.module';
@@ -73,8 +72,6 @@ import { PrismaModule } from './prisma/prisma.module';
     },
   ],
 })
-export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer) {
-    consumer.apply(BlockScannersMiddleware).forRoutes('{*path}');
-  }
-}
+// Scanner and non-browser requests are blocked by Express middlewares in main.ts,
+// which run before Nest and also cover the static files.
+export class AppModule {}

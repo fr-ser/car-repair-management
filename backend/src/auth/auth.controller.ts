@@ -1,4 +1,11 @@
-import { Body, Controller, Post, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 
@@ -19,5 +26,13 @@ export class AuthController {
   ) {
     const token = await this.authService.signIn(dto);
     this.authService.setAuthCookie(response, token);
+  }
+
+  // Public, so signing out also works with an expired token
+  @Public()
+  @HttpCode(204)
+  @Post('sign-out')
+  signOut(@Res({ passthrough: true }) response: Response) {
+    this.authService.clearAuthCookie(response);
   }
 }

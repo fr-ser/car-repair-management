@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import {
   IsNotEmpty,
   IsNumberString,
@@ -23,4 +23,7 @@ export class CreateArticleDto {
   amount?: string;
 }
 
-export class UpdateArticleDto extends PartialType(CreateArticleDto) {}
+// The id is the primary key that order positions refer to by value, so it cannot change
+export class UpdateArticleDto extends PartialType(
+  OmitType(CreateArticleDto, ['id'] as const),
+) {}

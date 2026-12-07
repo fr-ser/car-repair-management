@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import Database from 'better-sqlite3';
 import dayjs from 'dayjs';
 import fs from 'fs';
 import path from 'path';
@@ -72,7 +73,17 @@ export class BackupService {
       throw new Error(`DB backup failed — file not found: ${absolutePath}`);
     }
 
-    const content = fs.readFileSync(absolutePath);
+    // Copying the file directly could catch a write half-way; serialize() reads a consistent snapshot
+    const database = new Database(absolutePath, {
+      readonly: true,
+      fileMustExist: true,
+    });
+    let content: Buffer;
+    try {
+      content = database.serialize();
+    } finally {
+      database.close();
+    }
     const filename = `${today.format('YYYY-MM-DD')}.db`;
 
     await this.dropbox.uploadFile(`${DB_BACKUP_FOLDER}/${filename}`, content);
@@ -139,7 +150,6 @@ export class BackupService {
 
     if (documents.length === 0) {
       this.logger.log('Document backup: no new documents since last run');
-      await this.writeLastRunTimestamp();
       return;
     }
 
@@ -174,7 +184,9 @@ export class BackupService {
       throw new AggregateError(failures, 'Document backup failed');
     }
 
-    await this.writeLastRunTimestamp();
+    // The checkpoint is the newest backed up document rather than the current time,
+    // so documents created while this run was uploading are picked up by the next run.
+    await this.writeCheckpoint(documents[documents.length - 1].createdAt);
     this.logger.log(
       `Document backup complete — ${documents.length} file(s) uploaded`,
     );
@@ -188,8 +200,8 @@ export class BackupService {
     return isNaN(date.getTime()) ? null : date;
   }
 
-  private async writeLastRunTimestamp(): Promise<void> {
-    await this.dropbox.uploadFile(STATUS_FILE, new Date().toISOString());
+  private async writeCheckpoint(lastBackedUpAt: Date): Promise<void> {
+    await this.dropbox.uploadFile(STATUS_FILE, lastBackedUpAt.toISOString());
   }
 }
 

@@ -125,4 +125,37 @@ describe('Clients e2e', () => {
       .expectStatus(200)
       .expectJsonLike({ ...previousClient, ...newFields });
   });
+
+  it('clears fields set to null on edit', async () => {
+    const createdClient = await prisma.client.create({
+      data: { firstName: 'Test', email: 'test@example.com', city: 'Berlin' },
+    });
+
+    await pactum
+      .spec()
+      .patch(`/api/clients/${createdClient.id}`)
+      .withCookies(AUTH_JWT_COOKIE_KEY, await getValidJwt(app))
+      .withBody({ city: null, phoneNumber: '0123', email: null })
+      .expectStatus(200)
+      .expectJsonLike({ city: null, email: null, phoneNumber: '0123' });
+  });
+
+  it('rejects an edit that leaves the client without a name or contact', async () => {
+    const createdClient = await prisma.client.create({
+      data: { firstName: 'Test', email: 'test@example.com' },
+    });
+
+    await pactum
+      .spec()
+      .patch(`/api/clients/${createdClient.id}`)
+      .withCookies(AUTH_JWT_COOKIE_KEY, await getValidJwt(app))
+      .withBody({ firstName: null })
+      .expectStatus(400);
+    await pactum
+      .spec()
+      .patch(`/api/clients/${createdClient.id}`)
+      .withCookies(AUTH_JWT_COOKIE_KEY, await getValidJwt(app))
+      .withBody({ email: null })
+      .expectStatus(400);
+  });
 });

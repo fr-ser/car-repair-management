@@ -1,6 +1,16 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Dropbox } from 'dropbox';
+import { Dropbox, DropboxResponseError } from 'dropbox';
+
+/** Only a missing file or folder is an expected outcome; every other error (e.g. network) must surface */
+function isNotFound(error: unknown): boolean {
+  if (!(error instanceof DropboxResponseError) || error.status !== 409) {
+    return false;
+  }
+  const summary = (error.error as { error_summary?: unknown } | undefined)
+    ?.error_summary;
+  return typeof summary === 'string' && summary.startsWith('path/not_found');
+}
 
 @Injectable()
 export class DropboxService implements OnModuleInit {
@@ -46,8 +56,9 @@ export class DropboxService implements OnModuleInit {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
       const fileBlob = (response.result as any).fileBinary as Buffer;
       return fileBlob;
-    } catch {
-      return null;
+    } catch (error) {
+      if (isNotFound(error)) return null;
+      throw error;
     }
   }
 
@@ -58,8 +69,9 @@ export class DropboxService implements OnModuleInit {
       return response.result.entries
         .filter((e) => e['.tag'] === 'file')
         .map((e) => e.name);
-    } catch {
-      return [];
+    } catch (error) {
+      if (isNotFound(error)) return [];
+      throw error;
     }
   }
 
