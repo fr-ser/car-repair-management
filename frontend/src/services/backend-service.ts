@@ -304,3 +304,16 @@ export async function fetchLogs(filter: Omit<LogFilter, 'download'>) {
   }
   return response.text();
 }
+
+export type SqlQueryResult = {
+  columns: string[];
+  rows: unknown[][];
+  truncated: boolean;
+};
+
+export function runSqlQuery(sql: string) {
+  return apiFetch<SqlQueryResult>('/api/sql', {
+    method: 'POST',
+    body: JSON.stringify({ sql }),
+  });
+}

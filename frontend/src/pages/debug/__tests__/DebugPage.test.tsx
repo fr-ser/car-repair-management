@@ -88,3 +88,13 @@ describe('DebugPage', () => {
     expect(fetchLogs).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('DebugPage tabs', () => {
+  it('switches to the SQL query', () => {
+    render(<DebugPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'SQL' }));
+
+    expect(screen.getByLabelText('SQL (nur lesend)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Filter (Regex)')).toBeNull();
+  });
+});
