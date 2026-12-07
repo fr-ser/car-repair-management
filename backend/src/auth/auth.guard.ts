@@ -10,8 +10,9 @@ import { Request } from 'express';
 
 import { GLOBAL_API_PREFIX } from '@/src/config';
 
-import { API_TOKEN_USER, getBearerToken, isValidApiToken } from './api-token';
-import { ALLOW_API_TOKEN_KEY, IS_PUBLIC_KEY } from './auth.decorator';
+import { ALLOW_BASIC_AUTH_KEY, IS_PUBLIC_KEY } from './auth.decorator';
+import { READ_ONLY_ROLE, TokenDto } from './auth.dto';
+import { getBasicCredentials, isReadOnlyUser } from './basic-auth';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
@@ -35,18 +36,26 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     const request = context.switchToHttp().getRequest<Request>();
     if (!request.path.startsWith(`/${GLOBAL_API_PREFIX}`)) return true;
 
-    // A bearer token replaces the cookie: it must be the API token, and the route must allow it
-    const bearerToken = getBearerToken(request);
-    if (bearerToken !== undefined) {
-      const allowApiToken = this.reflector.getAllAndOverride<boolean>(
-        ALLOW_API_TOKEN_KEY,
+    // Basic auth replaces the cookie: it must be the read-only user, and the route must allow it
+    const credentials = getBasicCredentials(request);
+    if (credentials !== undefined) {
+      const allowBasicAuth = this.reflector.getAllAndOverride<boolean>(
+        ALLOW_BASIC_AUTH_KEY,
         [context.getHandler(), context.getClass()],
       );
-      const expected = this.config.get<string>('READONLY_API_TOKEN');
-      if (!allowApiToken || !isValidApiToken(bearerToken, expected)) {
+      const userName = this.config.get<string>('READONLY_USERNAME');
+      const password = this.config.get<string>('READONLY_PASSWORD');
+      if (!allowBasicAuth || !isReadOnlyUser(credentials, userName, password)) {
         throw new UnauthorizedException();
       }
-      request.user = API_TOKEN_USER;
+      const user: TokenDto = {
+        sub: 0,
+        userName: credentials.userName,
+        role: READ_ONLY_ROLE,
+        iat: 0,
+        exp: 0,
+      };
+      request.user = user;
       return true;
     }
 

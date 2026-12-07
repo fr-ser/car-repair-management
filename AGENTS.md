@@ -84,7 +84,7 @@ npm run format  # Auto-fix ESLint + Prettier
 
 - **Backend**: NestJS 11, TypeScript, Prisma ORM, SQLite
 - **Frontend**: React 18, React Router v7, TanStack Query v5, MUI v7, Vite
-- **Auth**: JWT in cookies (argon2 password hashing), global `JwtAuthGuard` on all routes, plus an optional read-only login (`READONLY_USERNAME`/`READONLY_PASSWORD`) enforced by the global `ReadOnlyGuard`, and an optional `READONLY_API_TOKEN` (`Authorization: Bearer`) that acts as the read-only user on routes marked `@AllowApiToken()` (the debug endpoints `/api/sql` and `/api/logs`)
+- **Auth**: JWT in cookies (argon2 password hashing), global `JwtAuthGuard` on all routes, plus an optional read-only login (`READONLY_USERNAME`/`READONLY_PASSWORD`) enforced by the global `ReadOnlyGuard`; on routes marked `@AllowBasicAuth()` (the debug endpoints `/api/sql` and `/api/logs`) the read-only user may also send HTTP Basic auth instead of the cookie
 - **Testing**: Vitest (unit + backend e2e), Playwright (full e2e)
 - **Package manager**: npm
 

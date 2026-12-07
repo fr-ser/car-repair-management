@@ -7,16 +7,23 @@ import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { createTestClientApp } from './helpers';
 
-describe('Read-only API token e2e', () => {
+describe('Read-only user Basic auth e2e', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  let token: string;
+  let config: ConfigService;
+  let basic: (userName: string, password: string) => string;
+  let readOnly: string;
 
   beforeAll(async () => {
     [, app] = await createTestClientApp();
     prisma = app.get(PrismaService);
-    const config = app.get(ConfigService);
-    token = config.getOrThrow<string>('READONLY_API_TOKEN');
+    config = app.get(ConfigService);
+    basic = (userName, password) =>
+      `Basic ${Buffer.from(`${userName}:${password}`).toString('base64')}`;
+    readOnly = basic(
+      config.getOrThrow<string>('READONLY_USERNAME'),
+      config.getOrThrow<string>('READONLY_PASSWORD'),
+    );
     pactum.request.setBaseUrl(`http://localhost:${config.get('PORT')}`);
   });
 
@@ -25,29 +32,44 @@ describe('Read-only API token e2e', () => {
     await prisma.$disconnect();
   });
 
-  it('runs SQL queries with the token', async () => {
+  it('runs SQL queries with Basic auth', async () => {
     await pactum
       .spec()
       .post('/api/sql')
-      .withHeaders('Authorization', `Bearer ${token}`)
+      .withHeaders('Authorization', readOnly)
       .withBody({ sql: 'SELECT 1 AS one' })
       .expectStatus(200)
       .expectJsonLike({ rows: [[1]] });
   });
 
-  it('reads the logs with the token', async () => {
+  it('reads the logs with Basic auth', async () => {
     await pactum
       .spec()
       .get('/api/logs')
-      .withHeaders('Authorization', `Bearer ${token}`)
+      .withHeaders('Authorization', readOnly)
       .expectStatus(200);
   });
 
-  it('rejects a wrong token', async () => {
+  it('rejects a wrong password', async () => {
     await pactum
       .spec()
       .post('/api/sql')
-      .withHeaders('Authorization', `Bearer ${token}-wrong`)
+      .withHeaders(
+        'Authorization',
+        basic(config.getOrThrow('READONLY_USERNAME'), 'wrong'),
+      )
+      .withBody({ sql: 'SELECT 1' })
+      .expectStatus(401);
+  });
+
+  it('does not accept the admin credentials', async () => {
+    await pactum
+      .spec()
+      .post('/api/sql')
+      .withHeaders(
+        'Authorization',
+        basic(config.getOrThrow('USERNAME'), config.getOrThrow('PASSWORD')),
+      )
       .withBody({ sql: 'SELECT 1' })
       .expectStatus(401);
   });
@@ -56,7 +78,7 @@ describe('Read-only API token e2e', () => {
     await pactum
       .spec()
       .get('/api/clients')
-      .withHeaders('Authorization', `Bearer ${token}`)
+      .withHeaders('Authorization', readOnly)
       .expectStatus(401);
   });
 });

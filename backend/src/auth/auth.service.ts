@@ -5,8 +5,8 @@ import { Response } from 'express';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
-import { safeCompare } from './api-token';
 import { ADMIN_ROLE, LoginDto, READ_ONLY_ROLE, Role } from './auth.dto';
+import { safeCompare } from './basic-auth';
 
 @Injectable()
 export class AuthService {

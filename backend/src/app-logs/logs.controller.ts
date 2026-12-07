@@ -1,7 +1,7 @@
 import { Controller, Get, Header, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 
-import { AllowApiToken } from '@/src/auth/auth.decorator';
+import { AllowBasicAuth } from '@/src/auth/auth.decorator';
 
 import { LogsQueryDto } from './logs.dto';
 import { LogsService } from './logs.service';
@@ -11,7 +11,7 @@ import { LogsService } from './logs.service';
  * Open e.g. `/api/logs?grep=error&ignoreCase=true&context=5` in a logged-in browser.
  */
 @Controller('logs')
-@AllowApiToken()
+@AllowBasicAuth()
 export class LogsController {
   constructor(private logsService: LogsService) {}
 

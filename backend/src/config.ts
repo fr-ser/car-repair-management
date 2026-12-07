@@ -6,7 +6,6 @@ import {
   IsOptional,
   IsString,
   Min,
-  MinLength,
   validateSync,
 } from 'class-validator';
 
@@ -52,12 +51,6 @@ class EnvironmentVariables {
   @IsString()
   declare READONLY_PASSWORD?: string;
 
-  // Optional token for `Authorization: Bearer <token>`: read-only access to the debug endpoints (see AllowApiToken)
-  @IsOptional()
-  @IsString()
-  @MinLength(32)
-  declare READONLY_API_TOKEN?: string;
-
   @IsOptional()
   @IsBoolean()
   declare BLOCK_NON_BROWSERS: boolean;
@@ -96,7 +89,8 @@ export type AppConfig = {
   USERNAME: string;
   PASSWORD: string;
   LOG_FILE_PATH: string;
-  READONLY_API_TOKEN: string | undefined;
+  READONLY_USERNAME: string | undefined;
+  READONLY_PASSWORD: string | undefined;
   BLOCK_NON_BROWSERS: boolean;
   DISABLE_REQUEST_LOGGING: boolean;
   LOG_ASSET_REQUESTS: boolean;
@@ -125,7 +119,8 @@ export function getConfig(): AppConfig {
       USERNAME: process.env.USERNAME!,
       PASSWORD: process.env.PASSWORD!,
       LOG_FILE_PATH: process.env.LOG_FILE_PATH!,
-      READONLY_API_TOKEN: process.env.READONLY_API_TOKEN || undefined,
+      READONLY_USERNAME: process.env.READONLY_USERNAME || undefined,
+      READONLY_PASSWORD: process.env.READONLY_PASSWORD || undefined,
       BLOCK_NON_BROWSERS: process.env.BLOCK_NON_BROWSERS === 'true',
       DISABLE_REQUEST_LOGGING: process.env.DISABLE_REQUEST_LOGGING === 'true',
       LOG_ASSET_REQUESTS: process.env.LOG_ASSET_REQUESTS === 'true',

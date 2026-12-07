@@ -1,7 +1,7 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
-import { getBearerToken, isValidApiToken } from '@/src/auth/api-token';
+import { getBasicCredentials, isReadOnlyUser } from '@/src/auth/basic-auth';
 import { getConfig } from '@/src/config';
 
 function isBrowserRequest(req: Request): boolean {
@@ -12,9 +12,14 @@ function isBrowserRequest(req: Request): boolean {
   return false;
 }
 
-/** Tools that send the API token are let through; the auth guard decides which routes accept it */
-function hasValidApiToken(req: Request): boolean {
-  return isValidApiToken(getBearerToken(req), getConfig().READONLY_API_TOKEN);
+/** Tools that send the read-only user's Basic auth are let through; the auth guard decides which routes accept it */
+function hasReadOnlyBasicAuth(req: Request): boolean {
+  const { READONLY_USERNAME, READONLY_PASSWORD } = getConfig();
+  return isReadOnlyUser(
+    getBasicCredentials(req),
+    READONLY_USERNAME,
+    READONLY_PASSWORD,
+  );
 }
 
 export function blockNonBrowserMiddleware(
@@ -22,7 +27,7 @@ export function blockNonBrowserMiddleware(
   res: Response,
   next: NextFunction,
 ) {
-  if (!isBrowserRequest(req) && !hasValidApiToken(req)) {
+  if (!isBrowserRequest(req) && !hasReadOnlyBasicAuth(req)) {
     res.locals['requestType'] = 'non-browser';
     if (getConfig().BLOCK_NON_BROWSERS) {
       res.status(401).end();

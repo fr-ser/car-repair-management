@@ -13,7 +13,6 @@ When the environment files need to be updated it has to be done in two places:
   - This needs to be done on the remote before restarting the backend.
   - Make sure `STATIC_FILE_ROOT=dist/static` is set in the remote `.env`.
   - `READONLY_USERNAME` and `READONLY_PASSWORD` are optional and add a [read-only user](#read-only-api-access).
-  - `READONLY_API_TOKEN` is optional and adds a [token for the debug endpoints](#api-token-for-the-debug-endpoints).
   - Each upgrade carries it over from the previous install.
 
 ## Release via CI
@@ -191,6 +190,7 @@ The read-only login may use it too, which means it can also read tables the API 
 Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a second login that can read all data but change nothing.
 It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
 It may also run read-only SQL through `POST /api/sql`.
+For these two debug endpoints it may also skip the sign-in and send HTTP Basic auth (`curl -u`) with every request instead (see below).
 Restart the backend after changing the `.env`.
 
 The login works like the normal one: sign in once, then send the returned cookie with every request.
@@ -205,18 +205,14 @@ curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?grep=ERROR&context=10"
 ```
 
-### API token for the debug endpoints
-
-Setting `READONLY_API_TOKEN` (at least 32 characters, e.g. from `openssl rand -hex 32`) in the remote `.env` lets tools call `POST /api/sql` and `GET /api/logs` without signing in.
-They send the token as `Authorization: Bearer <READONLY_API_TOKEN>` and get the rights of the read-only user.
-All other endpoints reject the token with `401`.
-Requests with a valid token pass the browser check, so they need no `Accept-Language` header.
+The debug endpoints `POST /api/sql` and `GET /api/logs` also accept the read-only credentials as HTTP Basic auth.
+All other endpoints reject Basic auth with `401`, as do the admin credentials.
+Requests with valid read-only Basic auth pass the browser check, so they need no `Accept-Language` header:
 
 ```bash
-curl -H "Authorization: Bearer $READONLY_API_TOKEN" -H 'Content-Type: application/json' \
+curl -u '<READONLY_USERNAME>:<READONLY_PASSWORD>' -H 'Content-Type: application/json' \
   -d '{"sql": "SELECT COUNT(*) FROM \"Order\""}' "$BASE/api/sql"
 ```
 
-The header format is the one Claude network secrets inject, so a Claude cloud environment can hold the token as a network secret for the app's host.
-The proxy only adds network secrets to HTTPS requests, so this needs the app reachable over HTTPS; over plain HTTP, give the token to the session as an environment variable instead.
-
+This is the format of a Claude network secret of type "username and password", so a Claude cloud environment can hold the read-only credentials as a network secret for the app's host.
+The proxy only adds network secrets to HTTPS requests, so this needs the app reachable over HTTPS; over plain HTTP, give the credentials to the session as environment variables instead.

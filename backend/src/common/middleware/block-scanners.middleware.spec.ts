@@ -3,10 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { blockNonBrowserMiddleware } from './block-scanners.middleware';
 
-const TOKEN = 'a-read-only-api-token-of-at-least-32-chars';
+const BASIC = (userName: string, password: string) =>
+  `Basic ${Buffer.from(`${userName}:${password}`).toString('base64')}`;
 
 vi.mock('@/src/config', () => ({
-  getConfig: () => ({ BLOCK_NON_BROWSERS: true, READONLY_API_TOKEN: TOKEN }),
+  getConfig: () => ({
+    BLOCK_NON_BROWSERS: true,
+    READONLY_USERNAME: 'reader',
+    READONLY_PASSWORD: 'secret:with-colon',
+  }),
 }));
 
 describe('blockNonBrowserMiddleware', () => {
@@ -34,13 +39,13 @@ describe('blockNonBrowserMiddleware', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('lets requests with the API token through', () => {
-    run({ authorization: `Bearer ${TOKEN}` });
+  it('lets requests with Basic auth of the read-only user through', () => {
+    run({ authorization: BASIC('reader', 'secret:with-colon') });
     expect(next).toHaveBeenCalled();
   });
 
-  it('blocks requests with a wrong API token', () => {
-    run({ authorization: `Bearer ${TOKEN}x` });
+  it('blocks requests with a wrong password', () => {
+    run({ authorization: BASIC('reader', 'wrong') });
     expect(status).toHaveBeenCalledWith(401);
     expect(next).not.toHaveBeenCalled();
   });
