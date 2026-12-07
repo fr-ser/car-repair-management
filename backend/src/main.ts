@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import express from 'express';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:https';
 
 import { configureApp } from './app-setup';
 import { AppModule } from './app.module';
@@ -11,9 +13,15 @@ import {
   blockScannersMiddleware,
 } from './common/middleware/block-scanners.middleware';
 import {
+  ACME_CHALLENGE_PATH,
+  acmeChallengeMiddleware,
+  httpsRedirectMiddleware,
+} from './common/middleware/https.middleware';
+import {
   initRequestLogger,
   requestLogger,
 } from './common/middleware/request-logger';
+import { getConfig } from './config';
 
 class TimezoneLogger extends ConsoleLogger {
   protected getTimestamp(): string {
@@ -46,6 +54,9 @@ async function bootstrap() {
   // as otherwise the static file server logs are not present
   const server = express();
   server.use(requestLogger);
+  // before the HTTPS redirect and the browser check: Let's Encrypt validates over plain HTTP
+  server.use(ACME_CHALLENGE_PATH, acmeChallengeMiddleware);
+  server.use(httpsRedirectMiddleware);
   server.use(blockNonBrowserMiddleware);
   server.use(blockScannersMiddleware);
 
@@ -79,6 +90,21 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   await app.listen(configService.getOrThrow<number>('PORT'));
   logger.log(`Server is running on: ${await app.getUrl()}`);
+
+  // HTTPS runs next to plain HTTP on the same Express app, so the app stays reachable by IP address over HTTP
+  const config = getConfig();
+  if (config.USE_HTTPS) {
+    // the certificate is read once: the certbot deploy hook restarts the app after a renewal
+    createServer(
+      {
+        key: readFileSync(config.HTTPS_KEY_PATH),
+        cert: readFileSync(config.HTTPS_CERT_PATH),
+      },
+      server,
+    ).listen(config.HTTPS_PORT, () => {
+      logger.log(`HTTPS server is running on port ${config.HTTPS_PORT}`);
+    });
+  }
 }
 
 bootstrap().catch((err) => {
