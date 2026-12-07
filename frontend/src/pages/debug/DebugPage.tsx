@@ -5,6 +5,8 @@ import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import {
@@ -16,14 +18,28 @@ import { FormEvent, useState } from 'react';
 
 import { LogFilter, fetchLogs, logsUrl } from '@/src/services/backend-service';
 
+import SqlQuery from './SqlQuery';
+
 type SearchFilter = Omit<LogFilter, 'download'>;
 
 // Developer-facing page, shown in the navigation after double-clicking the title in the menu bar
 export default function DebugPage() {
   const [queryClient] = useState(() => new QueryClient());
+  const [tab, setTab] = useState<'logs' | 'sql'>('logs');
   return (
     <QueryClientProvider client={queryClient}>
-      <LogSearch />
+      <Box sx={{ p: 2 }}>
+        <Typography variant="h6">Debug</Typography>
+        <Tabs
+          value={tab}
+          onChange={(_, value: 'logs' | 'sql') => setTab(value)}
+          sx={{ mb: 2 }}
+        >
+          <Tab label="Logs" value="logs" />
+          <Tab label="SQL" value="sql" />
+        </Tabs>
+        {tab === 'logs' ? <LogSearch /> : <SqlQuery />}
+      </Box>
     </QueryClientProvider>
   );
 }
@@ -65,10 +81,7 @@ function LogSearch() {
   const lineCount = logs.data ? logs.data.split('\n').length - 1 : 0;
 
   return (
-    <Box sx={{ p: 2 }}>
-      <Typography variant="h6" gutterBottom>
-        Debug: Logs
-      </Typography>
+    <Box>
       <Stack
         component="form"
         onSubmit={search}

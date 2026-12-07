@@ -178,10 +178,17 @@ Examples (URL-encode special characters such as `|` as `%7C`):
 /api/logs?grep=error%7Cwarn&ignoreCase=true&exclude=non-browser%7Cscanner
 ```
 
+## Querying the database without SSH
+
+The "SQL" tab of the debug page runs one SQL statement against the live database through `POST /api/sql` (body `{"sql": "SELECT ..."}`).
+It opens a separate read-only SQLite connection, so anything that would change the database fails, and it only accepts statements that return rows.
+The response holds the column names and at most 1000 rows; `truncated` is `true` if more were dropped.
+Only the normal login may use it, not the read-only one, because it can also read tables the API never exposes, such as the password hashes.
+
 ## Read-only API access
 
 Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a second login that can read all data but change nothing.
-It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
+It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data, and for `POST /api/sql`.
 Restart the backend after changing the `.env`.
 
 The login works like the normal one: sign in once, then send the returned cookie with every request.
