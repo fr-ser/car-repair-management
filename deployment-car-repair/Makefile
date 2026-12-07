@@ -1,6 +1,8 @@
 .PHONY: *
 
-export PATH := /home/pi/.nvm/versions/node/v22.22.2/bin:$(PATH)
+# keep in step with the Node.js path in pm2.config.js and certbot-deploy-hook.sh
+NODE_BIN := /home/pi/.nvm/versions/node/v22.22.2/bin
+export PATH := $(NODE_BIN):$(PATH)
 
 # Database copies taken on every deployment, kept outside the app folders so that
 # swapping or deleting those folders (activate-next, revert) never touches them.
@@ -15,10 +17,30 @@ update: prepare-next stop-production
 	@$(MAKE) backup-database copy-production-state migrate-next || $(MAKE) restart-after-failure
 	$(MAKE) activate-next
 	$(MAKE) start-production
+	$(MAKE) ensure-boot-startup
 
 start-production:
 	pm2 start pm2.config.js
 	pm2 save
+
+# After a reboot, the systemd unit created by `pm2 startup` restores the processes stored by `pm2 save`.
+# The unit holds the absolute path of pm2 from when it was created, so it is rewritten when that path changed
+# (e.g. after a Node.js update). It runs after the app is up again: a failure only affects the next reboot.
+ensure-boot-startup:
+	@user=$$(id -un) && \
+		pm2=$$(realpath "$(NODE_BIN)/pm2") && \
+		if grep -qxF "ExecStart=$$pm2 resurrect" "/etc/systemd/system/pm2-$$user.service" 2>/dev/null && \
+			systemctl is-enabled --quiet "pm2-$$user"; then \
+			echo "pm2 boot unit is up to date ($$pm2)"; \
+		else \
+			echo "pm2 boot unit is missing or uses another pm2 than $$pm2: rewriting it"; \
+			sudo -n env "PATH=$(NODE_BIN):$$PATH" "$$pm2" startup systemd -u "$$user" --hp "$$HOME" || { \
+				echo ""; \
+				echo "Could not rewrite the pm2 boot unit, so the app may not start after a reboot."; \
+				echo "Run on the server: sudo env PATH=$(NODE_BIN):\$$PATH $$pm2 startup systemd -u $$user --hp $$HOME"; \
+				exit 1; \
+			}; \
+		fi
 
 restart-after-failure:
 	@echo ""
@@ -104,3 +126,4 @@ revert:
 	pm2 delete car-repair || true
 	pm2 start pm2.config.js
 	pm2 save
+	$(MAKE) ensure-boot-startup
