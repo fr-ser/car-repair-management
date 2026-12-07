@@ -222,7 +222,8 @@ German is only used where it is directly displayed to the end user in the UI (e.
 
 - **Node.js stays on version 22.**
   The production machine is a Raspberry Pi 2 (ARMv7, 32-bit only) that cannot be replaced, and Node.js 24 and later have no official ARMv7 builds.
-  Do not raise `node-version` in CI, the Node.js paths in `deployment-car-repair/`, or use language or API features that need Node.js newer than 22.
+  `.tool-versions` holds the exact version (also used by CI), and `engines.node` with `engine-strict=true` in each package's `.npmrc` makes npm refuse other versions.
+  Do not raise these or the Node.js paths in `deployment-car-repair/`, and do not use language or API features that need Node.js newer than 22.
   See `deployment-car-repair/README.md` for what an update would require.
 
 - **Native backend production dependencies need a prebuilt ARMv7 binary for Node 22.**
