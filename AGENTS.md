@@ -82,9 +82,10 @@ npm run format  # Auto-fix ESLint + Prettier
 
 ### Tech Stack
 
-- **Backend**: NestJS 11, TypeScript, Prisma ORM, SQLite
-- **Frontend**: React 18, React Router v7, TanStack Query v5, MUI v7, Vite
-- **Auth**: JWT in cookies (argon2 password hashing), global `JwtAuthGuard` on all routes, plus an optional read-only login (`READONLY_USERNAME`/`READONLY_PASSWORD`) enforced by the global `ReadOnlyGuard`
+- **Backend**: NestJS 12, TypeScript, Prisma ORM, SQLite
+- **Frontend**: React 19, React Router v7, TanStack Query v5, MUI v7, Vite 8
+- **Auth**: credentials come from the environment (`USERNAME`/`PASSWORD`, compared in constant time; there is no user table), JWT in an `httpOnly`, `SameSite=Strict` cookie, global `JwtAuthGuard` on all routes, plus an optional read-only login (`READONLY_USERNAME`/`READONLY_PASSWORD`) enforced by the global `ReadOnlyGuard`.
+  `POST /api/auth/sign-out` clears the cookie ("Abmelden" in the `MenuBar`)
 - **Testing**: Vitest (unit + backend e2e), Playwright (full e2e)
 - **Package manager**: npm
 
@@ -99,6 +100,7 @@ Key cross-cutting concerns in `common/`:
 
 - Global JWT auth guard applied to all endpoints
 - Global validation pipe with `transform: true`
+- `src/app-setup.ts` (`configureApp`) holds the setup shared by `main.ts` and the backend e2e tests (`test/helpers.ts`); add app-wide setup there so tests run the same app
 - Request logging via morgan middleware
 
 The backend also serves the compiled frontend as static files.
@@ -113,6 +115,7 @@ The backend also serves the compiled frontend as static files.
 - `theme.ts` — MUI theme
 
 State management uses TanStack Query for all server state.
+Render query results directly (`data`, `error`); do not copy them into `useState`, which lets a late response overwrite newer data.
 The app uses German locale (dayjs, date formats).
 
 ### Data model
@@ -123,7 +126,7 @@ The app uses German locale (dayjs, date formats).
 **Order** (Auftrag) — belongs to one **Car** and one **Client**.
 Has many **OrderPositions** (headings or items).
 Items can reference an **Article** (adjusts article inventory on save/update/delete).
-**User** stores hashed credentials only.
+**Document** (invoice or offer) is a snapshot of an order with its own **DocumentPositions**, numbered `YY-MM-###` (offers `-K`); it keeps only the order id, without a foreign key.
 
 Dates are stored as strings in SQLite (no native Date type).
 Calendar dates (e.g. `orderDate`, `birthday`) are ISO dates (`YYYY-MM-DD`) with a year between 1900 and 2100, validated with `@IsIsoDate()` from `backend/src/common/class-validators.ts`.
@@ -145,6 +148,9 @@ See `backend/README.md` for the full workflow.
 - Base path: `/api/`
 - List endpoints support `page` (1-based), `limit` (default 10, max 100), and `search` query params
 - Auth via JWT cookie; sign-in at `POST /api/auth/sign-in`
+- Updates are `PATCH` requests: a missing field stays unchanged, `null` clears it.
+  Frontend forms therefore send an emptied optional field as `null`, never leave it out.
+- Article ids are user-defined (part numbers may contain `/`), so encode them with `encodeURIComponent` in URLs; they cannot change after creation, because order positions refer to them by value.
 - The read-only user may only call `GET`/`HEAD` endpoints.
   A non-`GET` endpoint that changes nothing (e.g. `POST /api/documents/bulk-pdf`, which only sends ids in the body) needs `@AllowReadOnly()` from `backend/src/auth/auth.decorator.ts`.
   Never let a `GET` endpoint change data, because the read-only user can call it.
