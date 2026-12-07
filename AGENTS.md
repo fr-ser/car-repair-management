@@ -213,7 +213,9 @@ German is only used where it is directly displayed to the end user in the UI (e.
   This includes local configuration and environment files (`.env`, `deployment/production/`, `.envrc`) and any other file listed in `.gitignore`.
   These may contain secrets or configuration that must not be accessed or modified by an agent unless the user explicitly approved it.
 
-- **The app must keep working over plain HTTP** — users open it directly via the Raspberry Pi's local IP address.
+- **The app must keep working over plain HTTP** — it is reachable from the internet, not only in the local network.
+  The router forwards port 80 to the app, so it is opened by domain name, by the router's public IP address, and sometimes by the Raspberry Pi's local IP address.
+  Treat every endpoint as exposed to the internet: scanners hit it constantly (see `blockScannersMiddleware` and `BLOCK_NON_BROWSERS`).
   HTTPS for the domain is optional (`USE_HTTPS`, see `deployment-car-repair/README.md`): plain HTTP requests by IP address are never redirected, only those by host name.
   Do not use browser APIs that require a secure context (e.g. `crypto.randomUUID`, `navigator.clipboard`, Web Bluetooth, etc.).
   Use plain alternatives instead (e.g. a module-level counter or `Math.random()`-based ID for local keys).
