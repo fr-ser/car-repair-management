@@ -15,6 +15,24 @@ When the environment files need to be updated it has to be done in two places:
   - `READONLY_USERNAME` and `READONLY_PASSWORD` are optional and add a [read-only user](#read-only-api-access).
   - Each upgrade carries it over from the previous install.
 
+## Node.js version
+
+The production machine is a Raspberry Pi 2 Model B Rev 1.1 (Cortex-A7, ARMv7), which can only run a 32-bit OS.
+Node.js 22 is the last release line with official `linux-armv7l` builds; Node.js 24 and later only ship 64-bit ARM builds.
+So the application stays on Node.js 22, both on the server and in CI, and replacing the Pi is not an option.
+`.tool-versions` holds the exact version for development and CI.
+It may be newer than the one on the server (see the paths in `Makefile` and `pm2.config.js`), because development tools can require a newer Node.js 22 release than the server needs.
+`engine-strict` makes npm check the `engines` of every dependency too, so a new dependency version can require raising `.tool-versions` within Node.js 22.
+Production dependencies must keep working with the Node.js version on the server; the server has no `.npmrc` and only warns about mismatches.
+
+Node.js 22 receives security fixes until 30 April 2027.
+Updating to a newer major version would need the community builds of `unofficial-builds.nodejs.org`, if they publish one for ARMv7, and these changes:
+
+- the Node.js paths in `Makefile` (`PATH`) and `pm2.config.js` (`interpreter`), `.tool-versions`, and `engines.node` in the three `package.json` and `package-lock.json` files
+- a reinstall of `pm2` under the new Node.js version on the server
+- a forced `npm rebuild better-sqlite3` on the first deployment, because `prepare-next` reuses the `node_modules` of the current install, built for the old version
+- a plan for `revert`, whose previous install still has native addons for the old version
+
 ## Release via CI
 
 The `deploy` workflow (`.github/workflows/deploy.yml`) is started manually from the GitHub Actions tab and only runs on `main`.
