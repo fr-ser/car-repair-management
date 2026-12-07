@@ -32,10 +32,10 @@ export type CreateOrderRequest = {
   carId: number;
   clientId: number;
   status?: OrderStatus;
-  description?: string;
-  kmStand?: string;
-  paymentMethod?: PaymentMethod;
-  paymentDueDate?: string;
+  description?: string | null;
+  kmStand?: string | null;
+  paymentMethod?: PaymentMethod | null;
+  paymentDueDate?: string | null;
   positions?: CreateOrderPositionRequest[];
 };
 

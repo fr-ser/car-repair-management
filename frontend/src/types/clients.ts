@@ -1,17 +1,17 @@
 import dayjs from 'dayjs';
 
 export interface CreateClientRequest {
-  firstName?: string;
-  lastName?: string;
-  company?: string;
-  street?: string;
-  postalCode?: string;
-  city?: string;
-  landline?: string;
-  phoneNumber?: string;
-  email?: string;
-  birthday?: Date;
-  comment?: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  company?: string | null;
+  street?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  landline?: string | null;
+  phoneNumber?: string | null;
+  email?: string | null;
+  birthday?: string | null;
+  comment?: string | null;
 }
 
 type ClientFormField<V = string | dayjs.Dayjs | null> = {

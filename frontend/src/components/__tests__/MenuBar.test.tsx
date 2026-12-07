@@ -3,7 +3,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { signOut } from '@/src/services/backend-service';
+
 import MenuBar from '../MenuBar';
+
+vi.mock('@/src/services/backend-service', () => ({ signOut: vi.fn() }));
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -104,5 +108,17 @@ describe('MenuBar active item', () => {
     expect(screen.getByRole('button', { name: 'Debug' })).toHaveClass(
       'MuiButton-contained',
     );
+  });
+});
+
+describe('MenuBar sign out', () => {
+  it('signs out when clicking "Abmelden"', () => {
+    render(
+      <MemoryRouter>
+        <MenuBar />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Abmelden' })[0]);
+    expect(signOut).toHaveBeenCalledOnce();
   });
 });

@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequestError } from '@/src/types/errors';
 
 import {
+  deleteArticle,
   downloadDocumentPdf,
   downloadDocumentsPdf,
+  fetchClients,
   logsUrl,
 } from '../backend-service';
 
@@ -98,11 +100,16 @@ describe('PDF downloads', () => {
       vi.fn().mockResolvedValue({ ok: true, blob: async () => blob }),
     );
 
+    vi.useFakeTimers();
     await downloadDocumentPdf(invoice);
 
     expect(createObjectURL).toHaveBeenCalledWith(blob);
     expect(click).toHaveBeenCalledOnce();
+    // revoked later, as revoking right away can cancel the download in some browsers
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.runAllTimers();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:invoice');
+    vi.useRealTimers();
   });
 });
 
@@ -141,5 +148,64 @@ describe('logsUrl', () => {
       tail: '100',
       download: 'true',
     });
+  });
+});
+
+describe('apiFetch', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('reports an error response without a JSON body as an error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        json: async () => {
+          throw new SyntaxError('Unexpected token <');
+        },
+      }),
+    );
+
+    await expect(fetchClients()).rejects.toThrowError(
+      new RequestError('Error! Unknown error'),
+    );
+  });
+
+  it('redirects to login on a 401 without a body', async () => {
+    const location = { href: '' };
+    vi.stubGlobal('window', { location });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => {
+          throw new SyntaxError('Unexpected end of JSON input');
+        },
+      }),
+    );
+
+    await fetchClients();
+
+    expect(location.href).toBe('/login');
+  });
+
+  it('encodes article ids in the URL', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await deleteArticle('A/12?#%');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/articles/A%2F12%3F%23%25',
+      expect.anything(),
+    );
   });
 });

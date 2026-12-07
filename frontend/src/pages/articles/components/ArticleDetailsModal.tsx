@@ -22,6 +22,7 @@ import DecimalTextField from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
 import { useArticleForm } from '@/src/pages/articles/useArticleForm.hook';
 import * as apiService from '@/src/services/backend-service';
+import { UpdateArticleRequest } from '@/src/types/articles';
 import { BackendArticle } from '@/src/types/backend-contracts';
 
 type ArticleDetailsModalProps = {
@@ -44,7 +45,10 @@ export default function ArticleDetailsModal({
 
   async function handleSubmit() {
     if (selectedArticle !== undefined) {
-      await apiService.updateArticle(selectedArticle.id, getPayload());
+      // The id is the primary key that order positions refer to, so it cannot change
+      const payload: UpdateArticleRequest = getPayload();
+      delete payload.id;
+      await apiService.updateArticle(selectedArticle.id, payload);
     } else {
       await apiService.createArticle(getPayload());
     }
@@ -112,6 +116,7 @@ export default function ArticleDetailsModal({
                       fullWidth
                       label="Artikel-Nr"
                       required
+                      disabled={selectedArticle !== undefined}
                       value={formData.id.value}
                       onChange={(e) => onFormInputChange('id', e.target.value)}
                       error={!!formData.id.errorMessage}

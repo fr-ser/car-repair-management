@@ -75,6 +75,7 @@ export default function ClientDetailsModal({
             : 'Kunde erstellt',
       });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client', selectedClientId] });
     },
     onError: (error: unknown) => {
       showNotification({

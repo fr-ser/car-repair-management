@@ -143,23 +143,25 @@ export function useCarForm(data?: BackendCar) {
       manufacturer: formData.manufacturer.value as string,
     };
 
+    // Empty fields are sent as null, so clearing a field also clears it on update
     Object.entries(formData).forEach(([key, field]) => {
       if (key === 'clientId') {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (result as any)[key] = field.value as number | null;
         return;
       }
-      if (field.value) {
-        if (dateFields.includes(key)) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (result as any)[key] = field.value.format('YYYY-MM-DD');
-        } else if (numberFields.includes(key)) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (result as any)[key] = parseNumber(field.value);
-        } else {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (result as any)[key] = field.value;
-        }
+      if (!field.value) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (result as any)[key] = null;
+      } else if (dateFields.includes(key)) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (result as any)[key] = field.value.format('YYYY-MM-DD');
+      } else if (numberFields.includes(key)) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (result as any)[key] = parseNumber(field.value);
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (result as any)[key] = field.value;
       }
     });
 

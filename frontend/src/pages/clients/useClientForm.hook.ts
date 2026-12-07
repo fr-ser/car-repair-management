@@ -97,14 +97,15 @@ export function useClientForm(data?: BackendClient) {
 
     const result: CreateClientRequest = {};
 
+    // Empty fields are sent as null, so clearing a field also clears it on update
     Object.entries(formData).forEach(([key, field]) => {
-      if (field.value) {
-        if (key === 'birthday') {
-          result[key as keyof CreateClientRequest] =
-            field.value.format('YYYY-MM-DD');
-        } else {
-          result[key as keyof CreateClientRequest] = field.value;
-        }
+      const name = key as keyof CreateClientRequest;
+      if (!field.value) {
+        result[name] = null;
+      } else if (key === 'birthday') {
+        result[name] = field.value.format('YYYY-MM-DD');
+      } else {
+        result[name] = field.value;
       }
     });
 

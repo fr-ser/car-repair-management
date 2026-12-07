@@ -5,6 +5,7 @@ import {
   BugReport as BugReportIcon,
   DirectionsCar as CarIcon,
   Description as DescriptionIcon,
+  Logout as LogoutIcon,
   Menu as MenuIcon,
   People as PeopleIcon,
 } from '@mui/icons-material';
@@ -22,6 +23,8 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import * as React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+
+import { signOut } from '@/src/services/backend-service';
 
 // Two clicks or taps on the title within this window show (or hide) the hidden debug page in the navigation.
 // Counted manually because mobile browsers do not reliably fire `dblclick` on a double tap.
@@ -129,6 +132,14 @@ export default function MenuBar() {
                 {item.label}
               </Button>
             ))}
+            <Button
+              startIcon={<LogoutIcon />}
+              size="small"
+              onClick={signOut}
+              sx={{ color: 'text.secondary' }}
+            >
+              Abmelden
+            </Button>
           </Box>
         </Toolbar>
       </AppBar>
@@ -150,6 +161,14 @@ export default function MenuBar() {
               </ListItemButton>
             </ListItem>
           ))}
+          <ListItem disablePadding>
+            <ListItemButton onClick={signOut}>
+              <ListItemIcon>
+                <LogoutIcon />
+              </ListItemIcon>
+              <ListItemText primary="Abmelden" />
+            </ListItemButton>
+          </ListItem>
         </List>
       </Drawer>
     </>
