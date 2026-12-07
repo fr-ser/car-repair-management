@@ -28,4 +28,10 @@ describe('validate config', () => {
       'must differ from USERNAME',
     );
   });
+
+  it('rejects a short read-only API token', () => {
+    expect(() => validate({ ...env, READONLY_API_TOKEN: 'too-short' })).toThrow(
+      'READONLY_API_TOKEN',
+    );
+  });
 });

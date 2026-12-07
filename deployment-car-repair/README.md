@@ -13,6 +13,7 @@ When the environment files need to be updated it has to be done in two places:
   - This needs to be done on the remote before restarting the backend.
   - Make sure `STATIC_FILE_ROOT=dist/static` is set in the remote `.env`.
   - `READONLY_USERNAME` and `READONLY_PASSWORD` are optional and add a [read-only user](#read-only-api-access).
+  - `READONLY_API_TOKEN` is optional and adds a [token for the debug endpoints](#api-token-for-the-debug-endpoints).
   - Each upgrade carries it over from the previous install.
 
 ## Release via CI
@@ -203,3 +204,19 @@ curl -c cookies.txt -H 'Accept-Language: de' -H 'Content-Type: application/json'
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?grep=ERROR&context=10"
 ```
+
+### API token for the debug endpoints
+
+Setting `READONLY_API_TOKEN` (at least 32 characters, e.g. from `openssl rand -hex 32`) in the remote `.env` lets tools call `POST /api/sql` and `GET /api/logs` without signing in.
+They send the token as `Authorization: Bearer <READONLY_API_TOKEN>` and get the rights of the read-only user.
+All other endpoints reject the token with `401`.
+Requests with a valid token pass the browser check, so they need no `Accept-Language` header.
+
+```bash
+curl -H "Authorization: Bearer $READONLY_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"sql": "SELECT COUNT(*) FROM \"Order\""}' "$BASE/api/sql"
+```
+
+The header format is the one Claude network secrets inject, so a Claude cloud environment can hold the token as a network secret for the app's host.
+The proxy only adds network secrets to HTTPS requests, so this needs the app reachable over HTTPS; over plain HTTP, give the token to the session as an environment variable instead.
+
