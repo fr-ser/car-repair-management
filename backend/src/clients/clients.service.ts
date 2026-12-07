@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { Client } from '@/src/generated/prisma/client';
 
@@ -8,7 +8,11 @@ import {
 } from '@/src/common/dto/pagination.dto';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
-import { CreateClientDto, UpdateClientDto } from './client.dto';
+import {
+  CLIENT_REQUIRED_ONE_OF,
+  CreateClientDto,
+  UpdateClientDto,
+} from './client.dto';
 
 @Injectable()
 export class ClientsService {
@@ -66,9 +70,21 @@ export class ClientsService {
   }
 
   update(id: number, updateClientDto: UpdateClientDto) {
-    return this.prisma.client.update({
-      where: { id },
-      data: updateClientDto,
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.client.findUniqueOrThrow({ where: { id } });
+      // A partial update may not clear every field of a required group
+      const merged: Record<string, unknown> = {
+        ...existing,
+        ...updateClientDto,
+      };
+      for (const fields of CLIENT_REQUIRED_ONE_OF) {
+        if (!fields.some((field) => merged[field])) {
+          throw new BadRequestException(
+            `At least one of these fields (${fields.join(', ')}) must be provided`,
+          );
+        }
+      }
+      return tx.client.update({ where: { id }, data: updateClientDto });
     });
   }
 

@@ -1,11 +1,10 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
-import cookieParser from 'cookie-parser';
 
+import { configureApp } from '@/src/app-setup';
 import { AppModule } from '@/src/app.module';
-import { GLOBAL_API_PREFIX } from '@/src/config';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 export async function resetDatabase(prisma: PrismaService) {
@@ -26,20 +25,7 @@ export async function createTestClientApp(): Promise<
 
   const app: INestApplication = moduleRef.createNestApplication();
 
-  app.use(cookieParser());
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true, // strips properties not in DTO
-      forbidNonWhitelisted: true, // throws error for unknown props
-      transform: true, // auto-transforms payloads to DTO class
-      transformOptions: {
-        enableImplicitConversion: true, // allows type coercion
-      },
-    }),
-  );
-
-  app.setGlobalPrefix(GLOBAL_API_PREFIX);
+  configureApp(app);
 
   const configService = app.get(ConfigService);
   await app.init();

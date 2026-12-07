@@ -54,6 +54,19 @@ describe('Auth e2e', () => {
       expect(cookies).toHaveLength(1);
       expect(cookies![0]).toContain(`${AUTH_JWT_COOKIE_KEY}=`);
       expect(cookies![0]).toContain('HttpOnly');
+      expect(cookies![0]).toContain('SameSite=Strict');
+    });
+
+    it('should clear the JWT cookie on sign out, even without a valid token', async () => {
+      const response = (await pactum
+        .spec()
+        .post('/api/auth/sign-out')
+        .expectStatus(204)) as IncomingMessage;
+
+      const cookies = response.headers['set-cookie'];
+      expect(cookies).toHaveLength(1);
+      expect(cookies![0]).toContain(`${AUTH_JWT_COOKIE_KEY}=;`);
+      expect(cookies![0]).toContain('Expires=Thu, 01 Jan 1970');
     });
 
     it('should not sign in with wrong credentials', async () => {

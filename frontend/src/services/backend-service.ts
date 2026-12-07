@@ -24,7 +24,8 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     ...init,
   });
-  const data = await response.json();
+  // Error responses may have no or a non-JSON body (e.g. a proxy error page)
+  const data: unknown = await response.json().catch(() => undefined);
   handleErrorResponse(response, data);
   return data as T;
 }
@@ -52,6 +53,12 @@ export async function signIn(userName: string, password: string) {
   if (!response.ok) {
     throw new Error('login failed');
   }
+}
+
+export async function signOut() {
+  await fetch(`/api/auth/sign-out`, { method: 'POST' });
+  // a full page load also drops all cached data of the previous user
+  window.location.href = '/login';
 }
 
 export function createClient(client: CreateClientRequest) {
@@ -132,14 +139,19 @@ export function updateArticle(
   articleId: string,
   article: UpdateArticleRequest,
 ) {
-  return apiFetch<BackendArticle>(`/api/articles/${articleId}`, {
-    method: 'PATCH',
-    body: JSON.stringify(article),
-  });
+  return apiFetch<BackendArticle>(
+    `/api/articles/${encodeURIComponent(articleId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(article),
+    },
+  );
 }
 
 export function deleteArticle(articleId: string) {
-  return apiFetch<object>(`/api/articles/${articleId}`, { method: 'DELETE' });
+  return apiFetch<object>(`/api/articles/${encodeURIComponent(articleId)}`, {
+    method: 'DELETE',
+  });
 }
 
 export function fetchOrders(
@@ -245,7 +257,8 @@ async function downloadPdf(url: string, filename: string, init?: RequestInit) {
   a.href = blobUrl;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(blobUrl);
+  // Revoking right away can cancel the download in Firefox and Safari
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
 }
 
 function handleErrorResponse(response: Response, responseData: unknown) {

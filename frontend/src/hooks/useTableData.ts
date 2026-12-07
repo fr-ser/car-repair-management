@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 
 import useNotification from '@/src/hooks/notification/useNotification';
@@ -17,52 +17,38 @@ export default function useTableData<T>(
 ) {
   const [page, setPage] = React.useState(0);
   const [rowsPerPage, setRowsPerPage] = React.useState(10);
-  const [items, setItems] = React.useState<T[]>([]);
-  const [totalItems, setTotalItems] = React.useState(0);
   const [searchTerm, setSearchTerm] = React.useState(initialSearch);
 
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
   const { showNotification } = useNotification();
 
-  async function fetchData(
-    _page: number,
-    _limit: number,
-    _search: string,
-  ): Promise<T[]> {
-    try {
-      const response = await fetchFn(_page, _limit, _search);
-      setItems(response.data);
-      setTotalItems(response.meta.totalItems);
-      return response.data;
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        showNotification({ message: err.message, level: 'error' });
-      } else {
-        showNotification({
-          message: 'An unknown error occurred',
-          level: 'error',
-        });
-      }
-    }
-    return [];
-  }
-
+  // The rows always come from the query for the current page and search,
+  // so a slow response for an older page or search can never overwrite them.
   const queryResult = useQuery({
     queryKey: [queryKey, page, rowsPerPage, debouncedSearchTerm],
-    queryFn: () => fetchData(page, rowsPerPage, debouncedSearchTerm),
+    queryFn: () => fetchFn(page, rowsPerPage, debouncedSearchTerm),
+    placeholderData: keepPreviousData,
   });
 
-  const handleChangePage = async (_: unknown, newPage: number) => {
+  const { error } = queryResult;
+  React.useEffect(() => {
+    if (!error) return;
+    showNotification({
+      message:
+        error instanceof Error ? error.message : 'Ein Fehler ist aufgetreten',
+      level: 'error',
+    });
+  }, [error, showNotification]);
+
+  const handleChangePage = (_: unknown, newPage: number) => {
     setPage(newPage);
-    await fetchData(newPage, rowsPerPage, debouncedSearchTerm);
   };
 
-  const handleChangeRowsPerPage = async (
+  const handleChangeRowsPerPage = (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     setRowsPerPage(+event.target.value);
     setPage(0);
-    await fetchData(0, +event.target.value, debouncedSearchTerm);
   };
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,11 +56,14 @@ export default function useTableData<T>(
     setPage(0);
   };
 
-  const refetch = () => fetchData(page, rowsPerPage, debouncedSearchTerm);
+  const { refetch: refetchQuery } = queryResult;
+  const refetch = React.useCallback(async () => {
+    await refetchQuery();
+  }, [refetchQuery]);
 
   return {
-    items,
-    totalItems,
+    items: queryResult.data?.data ?? [],
+    totalItems: queryResult.data?.meta.totalItems ?? 0,
     isPending: queryResult.isPending,
     page,
     rowsPerPage,

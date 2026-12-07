@@ -1,5 +1,9 @@
 import { Logger } from '@nestjs/common';
+import Database from 'better-sqlite3';
 import dayjs from 'dayjs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderPDF } from '@/src/documents/renderPDF';
@@ -18,12 +22,14 @@ describe('BackupService.backupDocuments', () => {
         type: 'invoice',
         documentDate: '2026-01-01',
         documentNumber: '1',
+        createdAt: new Date('2026-01-01T10:00:00Z'),
       },
       {
         id: 2,
         type: 'invoice',
         documentDate: '2026-01-02',
         documentNumber: '2',
+        createdAt: new Date('2026-01-02T10:00:00Z'),
       },
     ];
     const prisma = { document: { findMany: vi.fn().mockResolvedValue(docs) } };
@@ -66,11 +72,87 @@ describe('BackupService.backupDocuments', () => {
       '/backups/dokumente/2026/1.pdf',
       pdf,
     );
+    // the checkpoint is the newest document, not the time of the run
     expect(dropbox.uploadFile).toHaveBeenCalledWith(
       '/backups/dokumente/.status.txt',
-      expect.any(String),
+      '2026-01-02T10:00:00.000Z',
     );
     logger.mockRestore();
+  });
+
+  it('keeps the checkpoint when there are no new documents', async () => {
+    const prisma = { document: { findMany: vi.fn().mockResolvedValue([]) } };
+    const dropbox = {
+      downloadFile: vi
+        .fn()
+        .mockResolvedValue(Buffer.from('2025-01-01T00:00:00Z')),
+      uploadFile: vi.fn(),
+    };
+    const service = new BackupService(
+      prisma as never,
+      dropbox as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.backupDocuments();
+
+    expect(prisma.document.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { createdAt: { gt: new Date('2025-01-01T00:00:00Z') } },
+      }),
+    );
+    expect(dropbox.uploadFile).not.toHaveBeenCalled();
+  });
+
+  it('fails instead of backing up every document when the checkpoint cannot be read', async () => {
+    const prisma = { document: { findMany: vi.fn() } };
+    const dropbox = {
+      downloadFile: vi.fn().mockRejectedValue(new Error('network down')),
+    };
+    const service = new BackupService(
+      prisma as never,
+      dropbox as never,
+      {} as never,
+      {} as never,
+    );
+
+    await expect(service.backupDocuments()).rejects.toThrow('network down');
+    expect(prisma.document.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('BackupService.backupDatabase', () => {
+  it('uploads a consistent copy of the database', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'backup-test-'));
+    const dbPath = join(directory, 'source.db');
+    const source = new Database(dbPath);
+    source.exec("CREATE TABLE t (v TEXT); INSERT INTO t VALUES ('kept');");
+    source.close();
+
+    const dropbox = {
+      uploadFile: vi.fn().mockResolvedValue(undefined),
+      listFiles: vi.fn().mockResolvedValue([]),
+    };
+    const configService = { get: vi.fn().mockReturnValue(`file:${dbPath}`) };
+    const service = new BackupService(
+      {} as never,
+      dropbox as never,
+      configService as never,
+      {} as never,
+    );
+
+    await service.backupDatabase(dayjs('2026-03-15'));
+
+    const [path, content] = dropbox.uploadFile.mock.calls[0] as [
+      string,
+      Buffer,
+    ];
+    expect(path).toBe('/backups/db/2026-03-15.db');
+    const copy = new Database(content);
+    expect(copy.prepare('SELECT v FROM t').get()).toEqual({ v: 'kept' });
+    copy.close();
+    rmSync(directory, { recursive: true });
   });
 });
 

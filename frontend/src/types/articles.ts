@@ -2,7 +2,7 @@ export type CreateArticleRequest = {
   id: string;
   description: string;
   price: string;
-  amount?: string;
+  amount?: string | null;
 };
 
 export type UpdateArticleRequest = Partial<CreateArticleRequest>;

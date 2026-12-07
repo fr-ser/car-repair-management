@@ -4,8 +4,14 @@ import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { IsIsoDate } from '@/src/common/class-validators';
 import { RequireOneOf } from '@/src/common/class-validators';
 
-@RequireOneOf(['firstName', 'lastName', 'company'])
-@RequireOneOf(['email', 'landline', 'phoneNumber'])
+// A client needs a name and a way to contact them; UpdateClientDto is checked in ClientsService.update
+export const CLIENT_REQUIRED_ONE_OF: string[][] = [
+  ['firstName', 'lastName', 'company'],
+  ['email', 'landline', 'phoneNumber'],
+];
+
+@RequireOneOf(CLIENT_REQUIRED_ONE_OF[0])
+@RequireOneOf(CLIENT_REQUIRED_ONE_OF[1])
 export class CreateClientDto {
   @IsOptional()
   @IsNotEmpty()

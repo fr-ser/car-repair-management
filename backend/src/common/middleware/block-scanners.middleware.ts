@@ -1,4 +1,3 @@
-import { Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
 import { getBasicCredentials, isReadOnlyUser } from '@/src/auth/basic-auth';
@@ -59,11 +58,4 @@ export function blockScannersMiddleware(
     return;
   }
   next();
-}
-
-@Injectable()
-export class BlockScannersMiddleware implements NestMiddleware {
-  use(req: Request, res: Response, next: NextFunction) {
-    blockScannersMiddleware(req, res, next);
-  }
 }

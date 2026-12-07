@@ -41,7 +41,7 @@ import { DOCUMENT_TYPE } from '@/src/types/documents';
 import { ORDER_STATUS, PAYMENT_METHOD } from '@/src/types/orders';
 import { clientOptionLabel } from '@/src/utils/clients';
 import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
-import { getVatRate } from '@/src/utils/helpers';
+import { getVatRate, invoiceTotals } from '@/src/utils/helpers';
 import { formatNumber } from '@/src/utils/numbers';
 
 import OrderPositionsEditor from './OrderPositionsEditor';
@@ -346,6 +346,7 @@ export default function OrderDetailsModal({
             : 'Auftrag erstellt',
       });
       queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['order', selectedOrderId] });
     },
     onError: (error: unknown) => {
       showNotification({
@@ -357,12 +358,22 @@ export default function OrderDetailsModal({
   });
 
   const saveAsDocumentMutation = useMutation({
-    mutationFn: (type: (typeof DOCUMENT_TYPE)[keyof typeof DOCUMENT_TYPE]) =>
-      apiService.createDocument({
+    // The document is created from the stored order, so unsaved changes in the form are saved first
+    mutationFn: async (
+      type: (typeof DOCUMENT_TYPE)[keyof typeof DOCUMENT_TYPE],
+    ) => {
+      const payload = getPayload();
+      await apiService.updateOrder(selectedOrderId!, payload);
+      return apiService.createDocument({
         orderId: selectedOrderId!,
         type,
-        documentDate: formData.orderDate.value!.format('YYYY-MM-DD'),
-      }),
+        documentDate: payload.orderDate,
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['order', selectedOrderId] });
+    },
     onSuccess: (doc) => {
       showNotification({ level: 'success', message: 'Dokument erstellt' });
       onClose();
@@ -404,8 +415,10 @@ export default function OrderDetailsModal({
   const vatRate = getVatRate(
     formData.orderDate.value?.format('YYYY-MM-DD') ?? undefined,
   );
-  const vatAmount = netTotal * vatRate;
-  const grossTotal = netTotal + vatAmount;
+  // rounded like on the invoice, so both show the same totals
+  const totals = invoiceTotals(netTotal, vatRate);
+  const vatAmount = totals.vat;
+  const grossTotal = totals.gross;
 
   return (
     <Dialog open={isOpen} onClose={onCleanAndClose} maxWidth="xl" fullWidth>
@@ -725,7 +738,7 @@ export default function OrderDetailsModal({
                     }}
                   >
                     <Typography variant="body2">
-                      Netto: {formatNumber(netTotal, { currency: true })}
+                      Netto: {formatNumber(totals.net, { currency: true })}
                     </Typography>
                     <Typography variant="body2">
                       MwSt ({Math.round(vatRate * 100)}%):{' '}

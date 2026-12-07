@@ -82,6 +82,8 @@ export function useArticleForm(data?: BackendArticle) {
         priceNumber != null ? priceNumber.toString() : formData.price.value,
     };
 
+    // An empty amount is sent as null, so clearing it also clears it on update
+    payload.amount = null;
     if (formData.amount.value) {
       const amountNumber = parseNumber(formData.amount.value);
       payload.amount =

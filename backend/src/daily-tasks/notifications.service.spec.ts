@@ -67,6 +67,21 @@ describe('NotificationsService.sendBirthdayReminder', () => {
     expect(mockEmailService.send).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['2025-02-28', true],
+    ['2024-02-28', false],
+    ['2024-02-29', true],
+    ['2025-03-01', false],
+  ])('reminds of a 29 February birthday on %s: %s', async (date, expected) => {
+    mockPrisma.client.findMany.mockResolvedValue([
+      { id: 1, firstName: 'Leap', lastName: null, birthday: '1996-02-29' },
+    ]);
+
+    await makeService().sendBirthdayReminder(dayjs(date));
+
+    expect(mockEmailService.send).toHaveBeenCalledTimes(expected ? 1 : 0);
+  });
+
   it('matches birthday by day and month regardless of year', async () => {
     const today = dayjs('2024-03-15');
     mockPrisma.client.findMany.mockResolvedValue([

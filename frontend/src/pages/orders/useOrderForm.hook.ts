@@ -12,6 +12,7 @@ import {
   PositionFormRow,
   PositionType,
 } from '@/src/types/orders';
+import { invoiceLineNet } from '@/src/utils/helpers';
 import { formatNumber, parseNumber } from '@/src/utils/numbers';
 
 function computeNetSum(row: PositionFormRow): number {
@@ -19,7 +20,10 @@ function computeNetSum(row: PositionFormRow): number {
   const price = parseNumber(row.pricePerUnit.value) ?? 0;
   const amount = parseNumber(row.amount.value) ?? 0;
   const discount = parseNumber(row.discount.value || '0') ?? 0;
-  return price * amount * (1 - discount / 100);
+  // the same rounding per line as on the invoice
+  return [price, amount, discount].every(Number.isFinite)
+    ? invoiceLineNet(price, amount, discount)
+    : 0;
 }
 
 // crypto.randomUUID() requires a secure context (HTTPS) — unavailable when accessing via plain HTTP on the local network
@@ -303,20 +307,18 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
     if (formData.status.value) {
       payload.status = formData.status.value;
     }
-    if (formData.description.value) {
-      payload.description = formData.description.value;
-    }
+    // Empty fields are sent as null, so clearing a field also clears it on update
+    payload.description = formData.description.value || null;
+    payload.kmStand = null;
     if (formData.kmStand.value) {
       const n = parseNumber(formData.kmStand.value);
       payload.kmStand = n != null ? n.toString() : formData.kmStand.value;
     }
-    if (formData.paymentMethod.value) {
-      payload.paymentMethod = formData.paymentMethod.value as PaymentMethod;
-    }
-    if (formData.paymentDueDate.value?.isValid()) {
-      payload.paymentDueDate =
-        formData.paymentDueDate.value.format('YYYY-MM-DD');
-    }
+    payload.paymentMethod =
+      (formData.paymentMethod.value as PaymentMethod) || null;
+    payload.paymentDueDate = formData.paymentDueDate.value?.isValid()
+      ? formData.paymentDueDate.value.format('YYYY-MM-DD')
+      : null;
 
     return payload;
   }, [formData, validate]);

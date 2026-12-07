@@ -4,21 +4,21 @@ export interface CreateCarRequest {
   licensePlate: string;
   model: string;
   manufacturer: string;
-  firstRegistration?: string;
-  color?: string;
-  engineCapacity?: string;
-  comment?: string;
-  fuelType?: string;
-  enginePower?: string;
-  oilChangeDate?: string;
-  oilChangeKm?: number;
-  tires?: string;
-  inspectionDate?: string;
-  vin?: string;
-  timingBeltKm?: number;
-  timingBeltDate?: string;
-  documentField2?: string;
-  documentField3?: string;
+  firstRegistration?: string | null;
+  color?: string | null;
+  engineCapacity?: string | null;
+  comment?: string | null;
+  fuelType?: string | null;
+  enginePower?: string | null;
+  oilChangeDate?: string | null;
+  oilChangeKm?: number | null;
+  tires?: string | null;
+  inspectionDate?: string | null;
+  vin?: string | null;
+  timingBeltKm?: number | null;
+  timingBeltDate?: string | null;
+  documentField2?: string | null;
+  documentField3?: string | null;
   clientId?: number | null;
 }
 
