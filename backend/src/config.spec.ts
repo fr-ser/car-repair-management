@@ -44,4 +44,20 @@ describe('validate config', () => {
       validate({ ...env, LOGIN_THROTTLE_LIMIT_PER_MINUTE: '0' }),
     ).toThrow('LOGIN_THROTTLE_LIMIT_PER_MINUTE');
   });
+
+  it('requires the HTTPS port and certificate paths only with USE_HTTPS', () => {
+    const https = {
+      USE_HTTPS: 'true',
+      HTTPS_PORT: '8443',
+      HTTPS_KEY_PATH: '/certificates/privkey.pem',
+      HTTPS_CERT_PATH: '/certificates/fullchain.pem',
+    };
+    expect(() => validate({ ...env, USE_HTTPS: 'false' })).not.toThrow();
+    expect(() => validate({ ...env, ...https })).not.toThrow();
+    for (const name of ['HTTPS_PORT', 'HTTPS_KEY_PATH', 'HTTPS_CERT_PATH']) {
+      expect(() => validate({ ...env, ...https, [name]: undefined })).toThrow(
+        name,
+      );
+    }
+  });
 });

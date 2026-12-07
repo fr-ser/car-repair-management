@@ -14,6 +14,11 @@ const AUTH_COOKIE_OPTIONS: CookieOptions = {
   sameSite: 'strict',
 };
 
+/** Over HTTPS the cookie is marked secure; plain HTTP (access by IP address) must keep working without it */
+function cookieOptions(response: Response): CookieOptions {
+  return { ...AUTH_COOKIE_OPTIONS, secure: response.req.secure };
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -65,10 +70,10 @@ export class AuthService {
   }
 
   setAuthCookie(response: Response, token: string) {
-    response.cookie(AUTH_JWT_COOKIE_KEY, token, AUTH_COOKIE_OPTIONS);
+    response.cookie(AUTH_JWT_COOKIE_KEY, token, cookieOptions(response));
   }
 
   clearAuthCookie(response: Response) {
-    response.clearCookie(AUTH_JWT_COOKIE_KEY, AUTH_COOKIE_OPTIONS);
+    response.clearCookie(AUTH_JWT_COOKIE_KEY, cookieOptions(response));
   }
 }

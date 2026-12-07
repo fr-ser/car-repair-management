@@ -99,6 +99,8 @@ The frontend has a hidden debug page (`frontend/src/pages/debug/`) with a "Logs"
 
 Key cross-cutting concerns in `common/`:
 
+- `common/middleware/https.middleware.ts`: with `USE_HTTPS`, `main.ts` also starts an HTTPS server on the same Express app; plain HTTP requests by host name are redirected to HTTPS, those by IP address stay on HTTP, and `/.well-known/acme-challenge/` is served for certbot before the redirect and the browser check
+
 - Global JWT auth guard applied to all endpoints
 - Global validation pipe with `transform: true`
 - `src/app-setup.ts` (`configureApp`) holds the setup shared by `main.ts` and the backend e2e tests (`test/helpers.ts`); add app-wide setup there so tests run the same app
@@ -211,7 +213,8 @@ German is only used where it is directly displayed to the end user in the UI (e.
   This includes local configuration and environment files (`.env`, `deployment/production/`, `.envrc`) and any other file listed in `.gitignore`.
   These may contain secrets or configuration that must not be accessed or modified by an agent unless the user explicitly approved it.
 
-- **The app is accessed over plain HTTP (no HTTPS) in production** — users open it directly via the Raspberry Pi's local IP address.
+- **The app must keep working over plain HTTP** — users open it directly via the Raspberry Pi's local IP address.
+  HTTPS for the domain is optional (`USE_HTTPS`, see `deployment-car-repair/README.md`): plain HTTP requests by IP address are never redirected, only those by host name.
   Do not use browser APIs that require a secure context (e.g. `crypto.randomUUID`, `navigator.clipboard`, Web Bluetooth, etc.).
   Use plain alternatives instead (e.g. a module-level counter or `Math.random()`-based ID for local keys).
 

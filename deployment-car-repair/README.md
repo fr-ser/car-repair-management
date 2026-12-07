@@ -28,10 +28,60 @@ Production dependencies must keep working with the Node.js version on the server
 Node.js 22 receives security fixes until 30 April 2027.
 Updating to a newer major version would need the community builds of `unofficial-builds.nodejs.org`, if they publish one for ARMv7, and these changes:
 
-- the Node.js paths in `Makefile` (`PATH`) and `pm2.config.js` (`interpreter`), `.tool-versions`, and `engines.node` in the three `package.json` and `package-lock.json` files
+- the Node.js paths in `Makefile` (`PATH`), `pm2.config.js` (`interpreter`) and `certbot-deploy-hook.sh` (`NODE_BIN`), `.tool-versions`, and `engines.node` in the three `package.json` and `package-lock.json` files
 - a reinstall of `pm2` under the new Node.js version on the server
 - a forced `npm rebuild better-sqlite3` on the first deployment, because `prepare-next` reuses the `node_modules` of the current install, built for the old version
 - a plan for `revert`, whose previous install still has native addons for the old version
+
+## HTTPS
+
+The app can serve HTTPS with a Let's Encrypt certificate for a domain, next to plain HTTP.
+Plain HTTP always stays on, so the app can still be opened by IP address in the local network (e.g. `http://192.168.178.20:8080`), also when the domain or the certificate does not work.
+
+- Requests over plain HTTP for a host name (the domain) are redirected to HTTPS, so the login is never sent unencrypted over the internet.
+- Requests over plain HTTP for an IP address are not redirected, because the certificate does not cover the IP address.
+- The login cookie is marked `Secure` when it is set over HTTPS.
+- `/.well-known/acme-challenge/` is served from `STATIC_FILE_ROOT` over plain HTTP, without login and without the browser check, so Let's Encrypt can validate the domain.
+
+The remote `.env` settings (all except `USE_HTTPS` only needed with `USE_HTTPS=true`):
+
+| Variable            | Content                                                                       |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `USE_HTTPS`         | `true` to start the HTTPS server and the redirect (default `false`)           |
+| `HTTPS_PORT`        | Port the HTTPS server listens on, e.g. `8443` (the app user cannot bind 443)  |
+| `HTTPS_PUBLIC_PORT` | Port browsers use for HTTPS, which the router forwards to `HTTPS_PORT` (default `443`) |
+| `HTTPS_KEY_PATH`    | `/home/pi/apps/certificates/privkey.pem`                                      |
+| `HTTPS_CERT_PATH`   | `/home/pi/apps/certificates/fullchain.pem`                                    |
+
+### One-time setup
+
+1. Point the domain to the router's public address (e.g. with MyFRITZ! or another dynamic DNS service).
+2. In the router, forward the external port 80 to the app's `PORT` (Let's Encrypt only validates over port 80) and the external port 443 to `HTTPS_PORT`.
+3. Install certbot on the server (`sudo apt install certbot`) and request the certificate with the deploy hook, which copies it to `~/apps/certificates` (readable by the app user) and restarts the app:
+
+   ```bash
+   sudo certbot certonly --webroot -w /home/pi/apps/car-repair/dist/static -d <domain> \
+     --deploy-hook /home/pi/apps/deployment-car-repair/certbot-deploy-hook.sh
+   ```
+
+4. Add the variables above to `~/apps/car-repair/.env`, with `USE_HTTPS=true`, and restart the app with `pm2 restart car-repair`.
+
+Certbot stores the webroot and the hook in `/etc/letsencrypt/renewal/<domain>.conf`, and the certbot package renews the certificate automatically (systemd timer or cron).
+The app reads the certificate only at startup, so the hook restarts it after every renewal; it only runs when a certificate was actually renewed.
+The hook script is part of this folder, which every upload of a new version copies to `~/apps/deployment-car-repair` on the server.
+
+To check the setup:
+
+```bash
+# the certificates and their expiry dates
+sudo certbot certificates
+# whether a renewal would succeed (renews nothing and does not run the hook)
+sudo certbot renew --dry-run
+# past hook runs and their errors
+sudo grep -i -A3 "hook" /var/log/letsencrypt/letsencrypt.log | tail -n 30
+```
+
+To turn HTTPS off, set `USE_HTTPS=false` and restart the app; plain HTTP then works for the domain too.
 
 ## Release via CI
 
@@ -215,7 +265,7 @@ The login works like the normal one: sign in once, then send the returned cookie
 Because production rejects requests that do not look like a browser, `curl` needs an `Accept-Language` header:
 
 ```bash
-BASE=http://<address-of-the-app>
+BASE=https://<domain>  # or http://<ip-address>:<port> in the local network
 curl -c cookies.txt -H 'Accept-Language: de' -H 'Content-Type: application/json' \
   -d '{"userName": "<READONLY_USERNAME>", "password": "<READONLY_PASSWORD>"}' \
   "$BASE/api/auth/sign-in"
@@ -233,4 +283,4 @@ curl -u '<READONLY_USERNAME>:<READONLY_PASSWORD>' -H 'Content-Type: application/
 ```
 
 This is the format of a Claude network secret of type "username and password", so a Claude cloud environment can hold the read-only credentials as a network secret for the app's host.
-The proxy only adds network secrets to HTTPS requests, so this needs the app reachable over HTTPS; over plain HTTP, give the credentials to the session as environment variables instead.
+The proxy only adds network secrets to HTTPS requests, so this needs the app reachable over [HTTPS](#https) by its domain; over plain HTTP, give the credentials to the session as environment variables instead.

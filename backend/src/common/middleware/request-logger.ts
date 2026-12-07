@@ -39,6 +39,8 @@ morgan.token('req-tags', (_req: Request, res: Response) => {
   if (type === 'static') return '[static]     ';
   if (type === 'spa') return '[spa]        ';
   if (type === 'api') return '[api]        ';
+  if (type === 'https-redirect') return '[redirect]   ';
+  if (type === 'acme-challenge') return '[acme]       ';
   return '             ';
 });
 
@@ -55,6 +57,7 @@ morgan.token('res-size', (_req: Request, res: Response) => {
 // [Nest] 19607  - …    WARN [HTTP] [non-browser] ::1 localhost GET /api/orders - status:401 …
 // [Nest] 19607  - …     LOG [HTTP] [api]         ::1 localhost GET /api/orders - status:200 …
 // [Nest] 19607  - …     LOG [HTTP] [spa]         ::1 localhost GET / - status:200 …
+// [Nest] 19607  - …     LOG [HTTP] [redirect]    ::1 example.com GET /orders - status:301 …
 // [Nest] 19607  - …     LOG [HTTP] [static]      ::1 localhost GET /assets/index-abc.js - status:200 …
 export const requestLogger = morgan(
   ':req-tags:remote-addr :req[Host] :method :url - status::status size::res-size time::response-time[0]ms',

@@ -1,12 +1,14 @@
 import { plainToInstance } from 'class-transformer';
 import {
   IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
   Min,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -83,6 +85,33 @@ class EnvironmentVariables {
   @IsBoolean()
   declare BLOCK_NON_BROWSERS: boolean;
 
+  // HTTPS next to the plain HTTP port (see deployment-car-repair/README.md)
+  // kept as a string: the implicit conversion would turn 'false' into true
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  declare USE_HTTPS?: string;
+
+  @ValidateIf((env: EnvironmentVariables) => env.USE_HTTPS === 'true')
+  @IsInt()
+  @Min(1000)
+  declare HTTPS_PORT?: number;
+
+  // The port browsers reach HTTPS on, which the router forwards to HTTPS_PORT (default 443)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  declare HTTPS_PUBLIC_PORT?: number;
+
+  @ValidateIf((env: EnvironmentVariables) => env.USE_HTTPS === 'true')
+  @IsNotEmpty()
+  @IsString()
+  declare HTTPS_KEY_PATH?: string;
+
+  @ValidateIf((env: EnvironmentVariables) => env.USE_HTTPS === 'true')
+  @IsNotEmpty()
+  @IsString()
+  declare HTTPS_CERT_PATH?: string;
+
   @IsOptional()
   @IsBoolean()
   declare DISABLE_REQUEST_LOGGING: boolean;
@@ -120,6 +149,11 @@ export type AppConfig = {
   READONLY_USERNAME: string | undefined;
   READONLY_PASSWORD: string | undefined;
   BLOCK_NON_BROWSERS: boolean;
+  USE_HTTPS: boolean;
+  HTTPS_PORT: number;
+  HTTPS_PUBLIC_PORT: number;
+  HTTPS_KEY_PATH: string;
+  HTTPS_CERT_PATH: string;
   DISABLE_REQUEST_LOGGING: boolean;
   LOG_ASSET_REQUESTS: boolean;
   DOC_COMPANY_TITLE: string;
@@ -150,6 +184,11 @@ export function getConfig(): AppConfig {
       READONLY_USERNAME: process.env.READONLY_USERNAME || undefined,
       READONLY_PASSWORD: process.env.READONLY_PASSWORD || undefined,
       BLOCK_NON_BROWSERS: process.env.BLOCK_NON_BROWSERS === 'true',
+      USE_HTTPS: process.env.USE_HTTPS === 'true',
+      HTTPS_PORT: Number(process.env.HTTPS_PORT),
+      HTTPS_PUBLIC_PORT: Number(process.env.HTTPS_PUBLIC_PORT || 443),
+      HTTPS_KEY_PATH: process.env.HTTPS_KEY_PATH!,
+      HTTPS_CERT_PATH: process.env.HTTPS_CERT_PATH!,
       DISABLE_REQUEST_LOGGING: process.env.DISABLE_REQUEST_LOGGING === 'true',
       LOG_ASSET_REQUESTS: process.env.LOG_ASSET_REQUESTS === 'true',
       DOC_COMPANY_TITLE: process.env.DOC_COMPANY_TITLE!,
