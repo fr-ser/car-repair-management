@@ -1,15 +1,25 @@
-import { ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import { Request } from 'express';
 
 import { GLOBAL_API_PREFIX } from '@/src/config';
 
-import { IS_PUBLIC_KEY } from './auth.decorator';
+import { ALLOW_BASIC_AUTH_KEY, IS_PUBLIC_KEY } from './auth.decorator';
+import { READ_ONLY_ROLE, TokenDto } from './auth.dto';
+import { getBasicCredentials, isReadOnlyUser } from './basic-auth';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
-  constructor(private reflector: Reflector) {
+  constructor(
+    private reflector: Reflector,
+    private config: ConfigService,
+  ) {
     super();
   }
 
@@ -25,6 +35,29 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     // Assuming static files don't start with /api
     const request = context.switchToHttp().getRequest<Request>();
     if (!request.path.startsWith(`/${GLOBAL_API_PREFIX}`)) return true;
+
+    // Basic auth replaces the cookie: it must be the read-only user, and the route must allow it
+    const credentials = getBasicCredentials(request);
+    if (credentials !== undefined) {
+      const allowBasicAuth = this.reflector.getAllAndOverride<boolean>(
+        ALLOW_BASIC_AUTH_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+      const userName = this.config.get<string>('READONLY_USERNAME');
+      const password = this.config.get<string>('READONLY_PASSWORD');
+      if (!allowBasicAuth || !isReadOnlyUser(credentials, userName, password)) {
+        throw new UnauthorizedException();
+      }
+      const user: TokenDto = {
+        sub: 0,
+        userName: credentials.userName,
+        role: READ_ONLY_ROLE,
+        iat: 0,
+        exp: 0,
+      };
+      request.user = user;
+      return true;
+    }
 
     // For all other routes, apply JWT authentication
     return super.canActivate(context);

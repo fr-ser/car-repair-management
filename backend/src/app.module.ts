@@ -18,6 +18,7 @@ import { DailyTasksModule } from './daily-tasks/daily-tasks.module';
 import { DocumentsModule } from './documents/documents.module';
 import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { SqlQueryModule } from './sql-query/sql-query.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { PrismaModule } from './prisma/prisma.module';
     DocumentsModule,
     DailyTasksModule,
     LogsModule,
+    SqlQueryModule,
   ],
   providers: [
     {

@@ -1,12 +1,12 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { timingSafeEqual } from 'crypto';
 import { CookieOptions, Response } from 'express';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
 import { ADMIN_ROLE, LoginDto, READ_ONLY_ROLE, Role } from './auth.dto';
+import { safeCompare } from './basic-auth';
 
 // sameSite 'strict' keeps other sites from sending requests with the login cookie (CSRF)
 const AUTH_COOKIE_OPTIONS: CookieOptions = {
@@ -71,11 +71,4 @@ export class AuthService {
   clearAuthCookie(response: Response) {
     response.clearCookie(AUTH_JWT_COOKIE_KEY, AUTH_COOKIE_OPTIONS);
   }
-}
-
-function safeCompare(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
 }

@@ -84,7 +84,7 @@ npm run format  # Auto-fix ESLint + Prettier
 
 - **Backend**: NestJS 12, TypeScript, Prisma ORM, SQLite
 - **Frontend**: React 19, React Router v7, TanStack Query v5, MUI v7, Vite 8
-- **Auth**: credentials come from the environment (`USERNAME`/`PASSWORD`, compared in constant time; there is no user table), JWT in an `httpOnly`, `SameSite=Strict` cookie, global `JwtAuthGuard` on all routes, plus an optional read-only login (`READONLY_USERNAME`/`READONLY_PASSWORD`) enforced by the global `ReadOnlyGuard`.
+- **Auth**: credentials come from the environment (`USERNAME`/`PASSWORD`, compared in constant time; there is no user table), JWT in an `httpOnly`, `SameSite=Strict` cookie, global `JwtAuthGuard` on all routes, plus an optional read-only login (`READONLY_USERNAME`/`READONLY_PASSWORD`) enforced by the global `ReadOnlyGuard`; on routes marked `@AllowBasicAuth()` (the debug endpoints `/api/sql` and `/api/logs`) the read-only user may also send HTTP Basic auth instead of the cookie.
   `POST /api/auth/sign-out` clears the cookie ("Abmelden" in the `MenuBar`)
 - **Testing**: Vitest (unit + backend e2e), Playwright (full e2e)
 - **Package manager**: npm
@@ -94,7 +94,8 @@ npm run format  # Auto-fix ESLint + Prettier
 Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each module follows NestJS convention (module, controller, service, DTOs).
 
 `app-logs/` exposes the application log at `GET /api/logs` (with grep-like filters) so it can be read without SSH; see `deployment-car-repair/README.md`.
-The frontend has a hidden debug page (`frontend/src/pages/debug/`) for it, which shows the filtered logs inline or downloads them; double-clicking the title in the `MenuBar` shows or hides its "Debug" navigation item.
+`sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`, so the read-only user may call it too.
+The frontend has a hidden debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads them, and an "SQL" tab for `/api/sql`; double-clicking the title in the `MenuBar` shows or hides its "Debug" navigation item.
 
 Key cross-cutting concerns in `common/`:
 

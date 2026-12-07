@@ -35,7 +35,7 @@ When you notice a difference between the current configurations and the summary 
 
 ### Frontend — `frontend/vitest.config.ts`
 
-- **`globals: true`** → do NOT import `describe`, `it`, `expect`, `vi`, `beforeEach` etc. — they are global
+- **`globals: true`**, but the type check in `npm run build` (`tsc -b`) does not know the globals → always import `describe`, `it`, `expect`, `vi`, `beforeEach` etc. from `'vitest'`, like the existing tests
 - **No `clearMocks`/`restoreMocks`** → `vi.clearAllMocks()` still needs to be called manually in `beforeEach` when mocks are used
 - `setupFiles: './test/vitest.setup.ts'` auto-imports `@testing-library/jest-dom/vitest` matchers
 - Test file pattern: `src/**/*.test.tsx`
