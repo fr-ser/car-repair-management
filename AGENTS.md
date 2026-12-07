@@ -220,6 +220,11 @@ German is only used where it is directly displayed to the end user in the UI (e.
   Use `node:sqlite` (built into Node.js ≥ 22.5) for database access.
   Run with `node scripts/foo.js`, not `yarn tsx`.
 
+- **Node.js stays on version 22.**
+  The production machine is a Raspberry Pi 2 (ARMv7, 32-bit only) that cannot be replaced, and Node.js 24 and later have no official ARMv7 builds.
+  Do not raise `node-version` in CI, the Node.js paths in `deployment-car-repair/`, or use language or API features that need Node.js newer than 22.
+  See `deployment-car-repair/README.md` for what an update would require.
+
 - **Native backend production dependencies need a prebuilt ARMv7 binary for Node 22.**
   The production machine runs `npm install --omit=dev` when `backend/package-lock.json` changes.
   Without a usable prebuild it compiles the addon from source, which takes around 25 minutes for better-sqlite3.

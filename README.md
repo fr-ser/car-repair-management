@@ -6,7 +6,7 @@ This is an application to manage a small car repair shop.
 
 Make sure you have the following installed:
 
-- [Node.js](https://nodejs.org/) (recommended via [asdf](https://asdf-vm.com))
+- [Node.js](https://nodejs.org/) 22 (recommended via [asdf](https://asdf-vm.com)); newer major versions are not supported, because the production machine cannot run them (see [`deployment-car-repair/README.md`](deployment-car-repair/README.md#nodejs-version))
 - [Make](https://www.gnu.org/software/make/)
 
 You can run the following command `./check-prereqs.sh` to check the requirements or simply run `make install-all`, requirements will be checked before trying to install the env!
