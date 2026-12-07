@@ -222,7 +222,9 @@ German is only used where it is directly displayed to the end user in the UI (e.
 
 - **Node.js stays on version 22.**
   The production machine is a Raspberry Pi 2 (ARMv7, 32-bit only) that cannot be replaced, and Node.js 24 and later have no official ARMv7 builds.
-  `.tool-versions` holds the exact version (also used by CI), and `engines.node` with `engine-strict=true` in each package's `.npmrc` makes npm refuse other versions.
+  `.tool-versions` holds the exact version for development and CI, and `engines.node` with `engine-strict=true` in each package's `.npmrc` makes npm refuse other versions.
+  `engine-strict` also checks the `engines` of dependencies: if one needs a newer Node.js 22 release, raise `.tool-versions` within 22.
+  The server may run an older Node.js 22 release (the paths in `deployment-car-repair/`), so production dependencies must still support it.
   Do not raise these or the Node.js paths in `deployment-car-repair/`, and do not use language or API features that need Node.js newer than 22.
   See `deployment-car-repair/README.md` for what an update would require.
 
