@@ -28,8 +28,8 @@ Production dependencies must keep working with the Node.js version on the server
 Node.js 22 receives security fixes until 30 April 2027.
 Updating to a newer major version would need the community builds of `unofficial-builds.nodejs.org`, if they publish one for ARMv7, and these changes:
 
-- the Node.js paths in `Makefile` (`PATH`), `pm2.config.js` (`interpreter`) and `certbot-deploy-hook.sh` (`NODE_BIN`), `.tool-versions`, and `engines.node` in the three `package.json` and `package-lock.json` files
-- a reinstall of `pm2` under the new Node.js version on the server
+- the Node.js paths in `Makefile` (`NODE_BIN`), `pm2.config.js` (`interpreter`) and `certbot-deploy-hook.sh` (`NODE_BIN`), `.tool-versions`, and `engines.node` in the three `package.json` and `package-lock.json` files
+- a reinstall of `pm2` under the new Node.js version on the server (the next upgrade then rewrites the pm2 boot unit, see [Restart after a reboot](#restart-after-a-reboot))
 - a forced `npm rebuild better-sqlite3` on the first deployment, because `prepare-next` reuses the `node_modules` of the current install, built for the old version
 - a plan for `revert`, whose previous install still has native addons for the old version
 
@@ -194,6 +194,22 @@ Make sure the restored database matches the schema of the running version: the c
 
 `revert` swaps back the whole previous install including its database, so data entered since the last upgrade is lost.
 Before reverting, take a copy with `make backup-database` if that data might be needed.
+
+## Restart after a reboot
+
+pm2 restarts the app when it crashes.
+After a reboot of the server, the systemd unit `pm2-pi` created by `pm2 startup` starts pm2 again, which restores the processes stored by `pm2 save` (every upgrade and revert runs it).
+The unit holds the absolute path of pm2 under nvm, so it breaks silently when the Node.js version changes.
+
+Every upgrade and revert therefore runs `make ensure-boot-startup`, which checks that the unit is enabled and uses the pm2 of the Node.js version in `Makefile`, and rewrites it with `pm2 startup` otherwise.
+Rewriting needs `sudo` without a password; if that fails, the deployment fails after the app is running again and prints the command to run by hand on the server.
+
+To check it after a reboot:
+
+```bash
+pm2 list
+journalctl -u pm2-pi -b --no-pager
+```
 
 ## Running scripts remotely
 
