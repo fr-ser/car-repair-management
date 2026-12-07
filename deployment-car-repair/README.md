@@ -190,6 +190,7 @@ The read-only login may use it too, which means it can also read tables the API 
 Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a second login that can read all data but change nothing.
 It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
 It may also run read-only SQL through `POST /api/sql`.
+For these two debug endpoints it may also skip the sign-in and send HTTP Basic auth (`curl -u`) with every request instead (see below).
 Restart the backend after changing the `.env`.
 
 The login works like the normal one: sign in once, then send the returned cookie with every request.
@@ -203,3 +204,15 @@ curl -c cookies.txt -H 'Accept-Language: de' -H 'Content-Type: application/json'
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?grep=ERROR&context=10"
 ```
+
+The debug endpoints `POST /api/sql` and `GET /api/logs` also accept the read-only credentials as HTTP Basic auth.
+All other endpoints reject Basic auth with `401`, as do the admin credentials.
+Requests with valid read-only Basic auth pass the browser check, so they need no `Accept-Language` header:
+
+```bash
+curl -u '<READONLY_USERNAME>:<READONLY_PASSWORD>' -H 'Content-Type: application/json' \
+  -d '{"sql": "SELECT COUNT(*) FROM \"Order\""}' "$BASE/api/sql"
+```
+
+This is the format of a Claude network secret of type "username and password", so a Claude cloud environment can hold the read-only credentials as a network secret for the app's host.
+The proxy only adds network secrets to HTTPS requests, so this needs the app reachable over HTTPS; over plain HTTP, give the credentials to the session as environment variables instead.

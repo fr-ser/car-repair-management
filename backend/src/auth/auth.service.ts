@@ -1,12 +1,12 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { timingSafeEqual } from 'crypto';
 import { Response } from 'express';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
 import { ADMIN_ROLE, LoginDto, READ_ONLY_ROLE, Role } from './auth.dto';
+import { safeCompare } from './basic-auth';
 
 @Injectable()
 export class AuthService {
@@ -61,11 +61,4 @@ export class AuthService {
   setAuthCookie(response: Response, token: string) {
     response.cookie(AUTH_JWT_COOKIE_KEY, token, { httpOnly: true });
   }
-}
-
-function safeCompare(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
 }
