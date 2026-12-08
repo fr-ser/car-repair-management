@@ -95,7 +95,7 @@ Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each modul
 
 `app-logs/` exposes the application log at `GET /api/logs` (with grep-like filters) so it can be read without SSH; see `deployment-car-repair/README.md`.
 `app-info/` returns `PUBLIC_URL` at `GET /api/app-info`; the frontend's `PublicUrlHint` shows it to users who opened the app by IP address.
-`daily-tasks/dyndns.service.ts` calls `DYNDNS_UPDATE_URL` every 10 minutes to update a dynamic DNS entry.
+`daily-tasks/dyndns.service.ts` updates the DNSExit entry `DYNDNS_HOST` every 12 minutes, only when the public IP address changed.
 `sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`, so the read-only user may call it too.
 The frontend has a hidden debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads them, and an "SQL" tab for `/api/sql`; double-clicking the title in the `MenuBar` shows or hides its "Debug" navigation item.
 

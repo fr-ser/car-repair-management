@@ -92,16 +92,22 @@ Restart the app after changing it.
 
 ### Dynamic DNS
 
-The app can keep a dynamic DNS entry pointed at the router's public IP address.
-Set `DYNDNS_UPDATE_URL` in the remote `.env` to the update URL of the DNS provider, including its token, e.g. `https://www.duckdns.org/update?domains=<name>&token=<token>`, and restart the app.
-The app calls it at startup and every 10 minutes; the provider takes the IP address from the request itself.
+The app keeps a [DNSExit](https://dnsexit.com) dynamic DNS entry pointed at the router's public IP address.
+Set both variables in the remote `.env` and restart the app:
 
-- The log shows only changes: the first success, a failure, and the first success after a failure (`/api/logs?grep=Dynamic%20DNS`)
-- A provider answer such as `badauth`, `nohost` or `KO` counts as a failure even with status 200
-- The URL holds a secret and is never logged
+```txt
+DYNDNS_API_KEY=<DNSExit API key>
+DYNDNS_HOST=<host name, e.g. example.run.place>
+```
+
+At startup and every 12 minutes the app reads its public IP address from `https://api.ipify.org`.
+Only if it differs from the address the host points to does it send an update, the same as `curl https://api.dnsexit.com/dns/ud/?apikey=<key> -d host=<host>`; DNSExit takes the IP address from the request.
+After a restart, the first run compares with the host's current DNS entry, so a restart sends no update.
+
+- The log shows every update (`Dynamic DNS: <host> updated from <old> to <new>`) and a failure once until it works again (`/api/logs?grep=Dynamic%20DNS`)
+- A JSON answer with a `code` other than 0 (success) or 1 (IP unchanged) counts as a failure, as does an error status; the next run retries
+- The API key is never logged
 - `make task-dyndns` in `backend/` triggers an update on a local dev server
-
-Alternatively, the Fritz!Box can update many providers itself (Internet → Freigaben → DynDNS), which works without the app running.
 
 ## Release via CI
 

@@ -61,15 +61,26 @@ describe('validate config', () => {
     }
   });
 
-  it('accepts only http(s) URLs for PUBLIC_URL and DYNDNS_UPDATE_URL', () => {
-    for (const name of ['PUBLIC_URL', 'DYNDNS_UPDATE_URL']) {
-      expect(() =>
-        validate({ ...env, [name]: 'https://example.com/update?token=a' }),
-      ).not.toThrow();
-      expect(() => validate({ ...env, [name]: 'example.com' })).toThrow(name);
-      expect(() => validate({ ...env, [name]: 'ftp://example.com' })).toThrow(
-        name,
-      );
-    }
+  it('accepts only an http(s) URL for PUBLIC_URL', () => {
+    expect(() =>
+      validate({ ...env, PUBLIC_URL: 'https://example.com' }),
+    ).not.toThrow();
+    expect(() => validate({ ...env, PUBLIC_URL: 'example.com' })).toThrow(
+      'PUBLIC_URL',
+    );
+    expect(() => validate({ ...env, PUBLIC_URL: 'ftp://example.com' })).toThrow(
+      'PUBLIC_URL',
+    );
+  });
+
+  it('requires the dynamic DNS key and host together', () => {
+    const dynDns = { DYNDNS_API_KEY: 'key', DYNDNS_HOST: 'example.run.place' };
+    expect(() => validate({ ...env, ...dynDns })).not.toThrow();
+    expect(() =>
+      validate({ ...env, ...dynDns, DYNDNS_HOST: undefined }),
+    ).toThrow('must be set together');
+    expect(() =>
+      validate({ ...env, ...dynDns, DYNDNS_HOST: 'https://example.com' }),
+    ).toThrow('DYNDNS_HOST');
   });
 });
