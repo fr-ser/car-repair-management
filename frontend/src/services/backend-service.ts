@@ -330,3 +330,12 @@ export function runSqlQuery(sql: string) {
     body: JSON.stringify({ sql }),
   });
 }
+
+export type AppInfo = {
+  /** Address of the app by domain (PUBLIC_URL on the server), or null if not configured */
+  publicUrl: string | null;
+};
+
+export function fetchAppInfo() {
+  return apiFetch<AppInfo>('/api/app-info');
+}

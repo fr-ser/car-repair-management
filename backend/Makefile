@@ -53,6 +53,9 @@ task-birthday: _login ## manually trigger birthday reminders (requires running d
 task-tuev: _login ## manually trigger TÜV reminders (requires running dev server)
 	@$(MAKE) _trigger PATH=tuev
 
+task-dyndns: _login ## manually trigger the dynamic DNS update (requires running dev server, DYNDNS_API_KEY and DYNDNS_HOST)
+	@$(MAKE) _trigger PATH=dyndns
+
 db-init: ## initialise a new dev database
 	rm -f ./dev.db
 	npx dotenv -e .env.development prisma migrate dev

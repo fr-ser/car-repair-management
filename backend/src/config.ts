@@ -1,12 +1,14 @@
 import { plainToInstance } from 'class-transformer';
 import {
   IsBoolean,
+  IsFQDN,
   IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
+  IsUrl,
   Min,
   ValidateIf,
   validateSync,
@@ -111,6 +113,15 @@ class EnvironmentVariables {
   @IsNotEmpty()
   @IsString()
   declare HTTPS_CERT_PATH?: string;
+
+  // Address of the app by domain (e.g. https://example.com); users who open it by IP address see a hint to it
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  declare PUBLIC_URL?: string;
+
+  // DNSExit dynamic DNS entry, kept pointed at the public IP address (see DynDnsService)
+  @IsOptional() @IsNotEmpty() @IsString() declare DYNDNS_API_KEY?: string;
+  @IsOptional() @IsFQDN() declare DYNDNS_HOST?: string;
 
   @IsOptional()
   @IsBoolean()
@@ -225,6 +236,9 @@ export function validate(config: Record<string, unknown>) {
     throw new Error(
       'READONLY_USERNAME and READONLY_PASSWORD must be set together',
     );
+  }
+  if (!validatedConfig.DYNDNS_API_KEY !== !validatedConfig.DYNDNS_HOST) {
+    throw new Error('DYNDNS_API_KEY and DYNDNS_HOST must be set together');
   }
   if (validatedConfig.READONLY_USERNAME === validatedConfig.USERNAME) {
     throw new Error('READONLY_USERNAME must differ from USERNAME');

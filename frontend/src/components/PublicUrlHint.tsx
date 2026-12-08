@@ -1,0 +1,55 @@
+import Alert from '@mui/material/Alert';
+import Link from '@mui/material/Link';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
+import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+
+import { fetchAppInfo } from '@/src/services/backend-service';
+import { isIpAddress } from '@/src/utils/hosts';
+
+/**
+ * Users who open the app by IP address (plain HTTP) see a hint to its domain (PUBLIC_URL), which is encrypted.
+ * It is shown after the login, because the address comes from an authenticated endpoint.
+ */
+export function PublicUrlHint() {
+  const { pathname } = useLocation();
+  const [queryClient] = useState(() => new QueryClient());
+
+  if (pathname === '/login' || !isIpAddress(window.location.hostname)) {
+    return null;
+  }
+  return (
+    <QueryClientProvider client={queryClient}>
+      <PublicUrlAlert />
+    </QueryClientProvider>
+  );
+}
+
+function PublicUrlAlert() {
+  const { pathname, search } = useLocation();
+  const [dismissed, setDismissed] = useState(false);
+  const { data } = useQuery({
+    queryKey: ['app-info'],
+    queryFn: fetchAppInfo,
+    staleTime: Infinity,
+  });
+
+  if (dismissed || !data?.publicUrl) return null;
+
+  const target = `${data.publicUrl}${pathname}${search}`;
+  return (
+    <Alert
+      severity="info"
+      onClose={() => setDismissed(true)}
+      sx={{ borderRadius: 0 }}
+    >
+      Die App ist auch verschlüsselt unter{' '}
+      <Link href={target}>{data.publicUrl.replace(/^https?:\/\//, '')}</Link>{' '}
+      erreichbar. Dort ist eine neue Anmeldung nötig.
+    </Alert>
+  );
+}

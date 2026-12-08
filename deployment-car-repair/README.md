@@ -83,6 +83,34 @@ sudo grep -i -A3 "hook" /var/log/letsencrypt/letsencrypt.log | tail -n 30
 
 To turn HTTPS off, set `USE_HTTPS=false` and restart the app; plain HTTP then works for the domain too.
 
+### Hint to the domain
+
+With `PUBLIC_URL` in the remote `.env` (e.g. `PUBLIC_URL=https://example.com`), users who open the app by IP address see a hint with a link to the same page on the domain, after they logged in.
+They can close it; it shows again after reloading the page.
+The login cookie belongs to the address it was set on, so the domain needs its own login.
+Restart the app after changing it.
+
+### Dynamic DNS
+
+The app keeps a [DNSExit](https://dnsexit.com) dynamic DNS entry pointed at the router's public IP address.
+Set both variables in the remote `.env` and restart the app:
+
+```txt
+DYNDNS_API_KEY=<DNSExit API key>
+DYNDNS_HOST=<host name, e.g. example.run.place>
+```
+
+At startup and every 12 minutes the app reads its public IP address from `https://api.ipify.org`.
+Only if it differs from the address the host points to does it send an update, the same as `curl https://api.dnsexit.com/dns/ud/?apikey=<key> -d host=<host> -d ip=<ip>`.
+The IP address is sent explicitly, because DNSExit would otherwise take the address of the request, which could be an IPv6 address.
+DNSExit asks for more than 4 minutes between updates.
+After a restart, the first run compares with the host's current DNS entry, so a restart sends no update.
+
+- The log shows every update (`Dynamic DNS: <host> updated from <old> to <new>`) and a failure once until it works again (`/api/logs?grep=Dynamic%20DNS`)
+- A JSON answer with a `code` other than 0 (success) or 1 (IP unchanged) counts as a failure, as does an error status; the next run retries (see the [DNSExit API documentation](https://dnsexit.com/dns/dns-api/))
+- The API key is never logged
+- `make task-dyndns` in `backend/` triggers an update on a local dev server
+
 ## Release via CI
 
 The `deploy` workflow (`.github/workflows/deploy.yml`) is started manually from the GitHub Actions tab and only runs on `main`.
