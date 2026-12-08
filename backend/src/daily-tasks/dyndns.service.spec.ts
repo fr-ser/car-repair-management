@@ -60,14 +60,16 @@ describe('DynDnsService', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('sends the host to DNSExit like curl -d', async () => {
+  it('sends the host and the public IP to DNSExit like curl -d', async () => {
     await configured().run();
 
     expect(updateCalls()).toHaveLength(1);
     const [url, init] = updateCalls()[0] as [string, RequestInit];
     expect(url).toBe(`${DNSEXIT_UPDATE_URL}?apikey=${API_KEY}`);
     expect(init.method).toBe('POST');
-    expect((init.body as URLSearchParams).toString()).toBe(`host=${HOST}`);
+    expect((init.body as URLSearchParams).toString()).toBe(
+      `host=${HOST}&ip=203.0.113.7`,
+    );
   });
 
   it('sends no update when the host already points to the public IP', async () => {

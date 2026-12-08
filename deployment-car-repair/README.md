@@ -101,11 +101,13 @@ DYNDNS_HOST=<host name, e.g. example.run.place>
 ```
 
 At startup and every 12 minutes the app reads its public IP address from `https://api.ipify.org`.
-Only if it differs from the address the host points to does it send an update, the same as `curl https://api.dnsexit.com/dns/ud/?apikey=<key> -d host=<host>`; DNSExit takes the IP address from the request.
+Only if it differs from the address the host points to does it send an update, the same as `curl https://api.dnsexit.com/dns/ud/?apikey=<key> -d host=<host> -d ip=<ip>`.
+The IP address is sent explicitly, because DNSExit would otherwise take the address of the request, which could be an IPv6 address.
+DNSExit asks for more than 4 minutes between updates.
 After a restart, the first run compares with the host's current DNS entry, so a restart sends no update.
 
 - The log shows every update (`Dynamic DNS: <host> updated from <old> to <new>`) and a failure once until it works again (`/api/logs?grep=Dynamic%20DNS`)
-- A JSON answer with a `code` other than 0 (success) or 1 (IP unchanged) counts as a failure, as does an error status; the next run retries
+- A JSON answer with a `code` other than 0 (success) or 1 (IP unchanged) counts as a failure, as does an error status; the next run retries (see the [DNSExit API documentation](https://dnsexit.com/dns/dns-api/))
 - The API key is never logged
 - `make task-dyndns` in `backend/` triggers an update on a local dev server
 

@@ -6,15 +6,17 @@ import { resolve4 } from 'node:dns/promises';
 const REQUEST_TIMEOUT_MS = 30_000;
 export const PUBLIC_IP_URL = 'https://api.ipify.org';
 export const DNSEXIT_UPDATE_URL = 'https://api.dnsexit.com/dns/ud/';
-// DNSExit answers with JSON like {"code": 0, "message": "Success"}; code 1 means the IP was already up to date
+// DNSExit answers with JSON like {"code": 0, "message": "Success"}; code 1 means the IP was already up to date,
+// every other code is an error (https://dnsexit.com/dns/dns-api/)
 const DNSEXIT_SUCCESS_CODES = [0, 1];
 
 /**
  * Keeps the DNSExit dynamic DNS entry DYNDNS_HOST pointed at the router's public IP address.
- * Every 12 minutes (and at startup) it looks up the public IP address and only sends an update
+ * Every 12 minutes (and at startup) it looks up the public IPv4 address and only sends an update
  * to DNSExit when it differs from the last one, the way
- * `curl https://api.dnsexit.com/dns/ud/?apikey=<key> -d host=<host>` does.
- * DNSExit takes the IP address from the request itself.
+ * `curl https://api.dnsexit.com/dns/ud/?apikey=<key> -d host=<host> -d ip=<ip>` does.
+ * The IP address is sent explicitly, because DNSExit would otherwise take the address of the request,
+ * which could be an IPv6 address. DNSExit asks for more than 4 minutes between updates.
  * The API key is a secret, so it is never logged.
  */
 @Injectable()
@@ -50,7 +52,7 @@ export class DynDnsService implements OnApplicationBootstrap {
       const publicIp = await this.fetchPublicIp();
       this.knownIp ??= await this.resolveHost(host);
       if (publicIp !== this.knownIp) {
-        await this.sendUpdate(apiKey, host);
+        await this.sendUpdate(apiKey, host, publicIp);
         this.logger.log(
           `Dynamic DNS: ${host} updated from ${this.knownIp ?? 'none'} to ${publicIp}`,
         );
@@ -97,11 +99,15 @@ export class DynDnsService implements OnApplicationBootstrap {
     }
   }
 
-  private async sendUpdate(apiKey: string, host: string): Promise<void> {
+  private async sendUpdate(
+    apiKey: string,
+    host: string,
+    ip: string,
+  ): Promise<void> {
     const url = `${DNSEXIT_UPDATE_URL}?${new URLSearchParams({ apikey: apiKey })}`;
     const response = await fetch(url, {
       method: 'POST',
-      body: new URLSearchParams({ host }),
+      body: new URLSearchParams({ host, ip }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     const answer = (await response.text()).trim().slice(0, 300);
