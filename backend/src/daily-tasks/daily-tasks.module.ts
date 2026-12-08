@@ -5,6 +5,7 @@ import { BackupService } from './backup.service';
 import { DailyTasksController } from './daily-tasks.controller';
 import { DailyTasksService } from './daily-tasks.service';
 import { DropboxService } from './dropbox.service';
+import { DynDnsService } from './dyndns.service';
 import { EmailService } from './email.service';
 import { LogTrimService } from './log-trim.service';
 import { NotificationsService } from './notifications.service';
@@ -19,6 +20,7 @@ import { NotificationsService } from './notifications.service';
     EmailService,
     DropboxService,
     LogTrimService,
+    DynDnsService,
   ],
 })
 export class DailyTasksModule {}

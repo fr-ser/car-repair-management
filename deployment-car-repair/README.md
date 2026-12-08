@@ -83,6 +83,26 @@ sudo grep -i -A3 "hook" /var/log/letsencrypt/letsencrypt.log | tail -n 30
 
 To turn HTTPS off, set `USE_HTTPS=false` and restart the app; plain HTTP then works for the domain too.
 
+### Hint to the domain
+
+With `PUBLIC_URL` in the remote `.env` (e.g. `PUBLIC_URL=https://example.com`), users who open the app by IP address see a hint with a link to the same page on the domain, after they logged in.
+They can close it; it shows again after reloading the page.
+The login cookie belongs to the address it was set on, so the domain needs its own login.
+Restart the app after changing it.
+
+### Dynamic DNS
+
+The app can keep a dynamic DNS entry pointed at the router's public IP address.
+Set `DYNDNS_UPDATE_URL` in the remote `.env` to the update URL of the DNS provider, including its token, e.g. `https://www.duckdns.org/update?domains=<name>&token=<token>`, and restart the app.
+The app calls it at startup and every 10 minutes; the provider takes the IP address from the request itself.
+
+- The log shows only changes: the first success, a failure, and the first success after a failure (`/api/logs?grep=Dynamic%20DNS`)
+- A provider answer such as `badauth`, `nohost` or `KO` counts as a failure even with status 200
+- The URL holds a secret and is never logged
+- `make task-dyndns` in `backend/` triggers an update on a local dev server
+
+Alternatively, the Fritz!Box can update many providers itself (Internet → Freigaben → DynDNS), which works without the app running.
+
 ## Release via CI
 
 The `deploy` workflow (`.github/workflows/deploy.yml`) is started manually from the GitHub Actions tab and only runs on `main`.

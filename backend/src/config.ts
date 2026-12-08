@@ -7,6 +7,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUrl,
   Min,
   ValidateIf,
   validateSync,
@@ -111,6 +112,16 @@ class EnvironmentVariables {
   @IsNotEmpty()
   @IsString()
   declare HTTPS_CERT_PATH?: string;
+
+  // Address of the app by domain (e.g. https://example.com); users who open it by IP address see a hint to it
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  declare PUBLIC_URL?: string;
+
+  // Called every 10 minutes to update a dynamic DNS entry (see DynDnsService)
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  declare DYNDNS_UPDATE_URL?: string;
 
   @IsOptional()
   @IsBoolean()

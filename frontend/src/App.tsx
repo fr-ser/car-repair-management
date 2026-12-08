@@ -6,6 +6,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { Outlet } from 'react-router-dom';
 
 import MenuBar from './components/MenuBar.tsx';
+import { PublicUrlHint } from './components/PublicUrlHint.tsx';
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
       }}
     >
       <MenuBar />
+      <PublicUrlHint />
       <Box sx={{ overflow: 'auto' }}>
         <Container maxWidth="lg">
           <Paper sx={{ borderRadius: 0, mb: 1 }}>

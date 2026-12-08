@@ -6,6 +6,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { join } from 'path';
 import { cwd } from 'process';
 
+import { AppInfoModule } from './app-info/app-info.module';
 import { LogsModule } from './app-logs/logs.module';
 import { ArticlesModule } from './articles/articles.module';
 import { JwtAuthGuard } from './auth/auth.guard';
@@ -61,6 +62,7 @@ import { SqlQueryModule } from './sql-query/sql-query.module';
     DailyTasksModule,
     LogsModule,
     SqlQueryModule,
+    AppInfoModule,
   ],
   providers: [
     {

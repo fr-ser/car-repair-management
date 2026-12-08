@@ -60,4 +60,16 @@ describe('validate config', () => {
       );
     }
   });
+
+  it('accepts only http(s) URLs for PUBLIC_URL and DYNDNS_UPDATE_URL', () => {
+    for (const name of ['PUBLIC_URL', 'DYNDNS_UPDATE_URL']) {
+      expect(() =>
+        validate({ ...env, [name]: 'https://example.com/update?token=a' }),
+      ).not.toThrow();
+      expect(() => validate({ ...env, [name]: 'example.com' })).toThrow(name);
+      expect(() => validate({ ...env, [name]: 'ftp://example.com' })).toThrow(
+        name,
+      );
+    }
+  });
 });
