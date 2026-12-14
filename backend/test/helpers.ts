@@ -9,6 +9,7 @@ import { PrismaService } from '@/src/prisma/prisma.service';
 
 export async function resetDatabase(prisma: PrismaService) {
   return prisma.$transaction([
+    prisma.document.deleteMany(),
     prisma.order.deleteMany(),
     prisma.article.deleteMany(),
     prisma.car.deleteMany(),
