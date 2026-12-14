@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import * as apiClient from '@/src/services/backend-service';
 
@@ -54,8 +54,6 @@ vi.mock('@/src/services/backend-service', () => ({
 }));
 
 describe('DocumentsTable downloads', () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it('downloads one selected invoice as an e-invoice', async () => {
     render(<DocumentsTable handleViewDocument={vi.fn()} />);
     fireEvent.click(

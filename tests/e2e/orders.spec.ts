@@ -1,65 +1,24 @@
 import { expect, test } from '@playwright/test';
 
-import { PASS_WORD, USER_NAME } from './config';
+import { deleteRow, fillNewOrder, selectOption } from './helpers';
 
 test('create-edit-delete-order', async ({ page }) => {
-  await page.goto('login');
-
-  await page.getByLabel('Benutzername').fill(USER_NAME);
-  await page.getByLabel('Passwort').fill(PASS_WORD);
-
-  await page.getByTestId('login-button').click();
-
-  // not visible because of a redirect
-  await expect(page.getByTestId('login-button')).not.toBeVisible();
-
   await page.goto('articles');
   const initialArticleAmount = Number(
     await page.getByTestId('article-amount-ART-PW1').textContent(),
   );
 
-  await page.goto('orders');
-
   // CREATE
-  const uniqueTitle = `Auftrag ${Date.now()}`;
-  await page.getByTestId('button-order-create').click();
-
-  await page.getByLabel('Titel').fill(uniqueTitle);
-  // Click the Day spinbutton explicitly to avoid landing on Month or Year
-  await page
-    .getByRole('group', { name: /Auftragsdatum/ })
-    .getByRole('spinbutton')
-    .first()
-    .click();
-  await page.keyboard.type('23022026');
-
-  // select car via autocomplete
-  await page.getByTestId('order-autocomplete-car').fill('TEST-PW');
-  await page.waitForSelector('[role="listbox"]');
-  await page
-    .getByRole('option', { name: /TEST-PW/ })
-    .first()
-    .click();
-
-  // select client via autocomplete
-  await page.getByTestId('order-autocomplete-client').fill('Test First 1');
-  await page.waitForSelector('[role="listbox"]');
-  await page
-    .getByRole('option', { name: /Test First 1/ })
-    .first()
-    .click();
-
+  const title = `Auftrag ${Date.now()}`;
+  await fillNewOrder(page, title, '23022026');
   await page.getByTestId('button-order-save').click();
   await page.keyboard.press('Escape');
-  await expect(
-    page.getByTestId(/order-row-.*/).filter({ hasText: uniqueTitle }),
-  ).toHaveCount(1);
+
+  const row = page.getByTestId(/order-row-.*/).filter({ hasText: title });
+  await expect(row).toHaveCount(1);
 
   // EDIT — open the newly created order
-  const newRow = page
-    .getByTestId(/order-row-.*/)
-    .filter({ hasText: uniqueTitle });
-  await newRow.click();
+  await row.click();
   const updatedTitle = `Updated Auftrag ${Date.now()}`;
   await page.getByLabel('Titel').fill(updatedTitle);
 
@@ -69,12 +28,7 @@ test('create-edit-delete-order', async ({ page }) => {
 
   // add an item based on an existing article
   await page.getByRole('button', { name: 'Position hinzufügen' }).click();
-  await page.getByTestId('position-article-1').fill('ART-PW1');
-  await page.waitForSelector('[role="listbox"]');
-  await page
-    .getByRole('option', { name: /ART-PW1/ })
-    .first()
-    .click();
+  await selectOption(page.getByTestId('position-article-1'), 'ART-PW1');
   await page.getByLabel('Menge').nth(0).fill('2');
 
   // add a free item (no article)
@@ -85,28 +39,18 @@ test('create-edit-delete-order', async ({ page }) => {
 
   await page.getByTestId('button-order-save').click();
   await page.keyboard.press('Escape');
-  await expect(
-    page.getByTestId(/order-row-.*/).filter({ hasText: updatedTitle }),
-  ).toHaveCount(1);
+  const updatedRow = page
+    .getByTestId(/order-row-.*/)
+    .filter({ hasText: updatedTitle });
+  await expect(updatedRow).toHaveCount(1);
 
   // check that the article inventory was reduced by the ordered amount
   await page.goto('articles');
-  await page.waitForTimeout(500);
   await expect(page.getByTestId('article-amount-ART-PW1')).toHaveText(
     String(initialArticleAmount - 2),
   );
 
-  await page.goto('orders');
-  await page.waitForTimeout(500);
-
   // DELETE
-  const rowToDelete = page
-    .getByTestId(/order-row-.*/)
-    .filter({ hasText: updatedTitle });
-  await rowToDelete.hover();
-  await rowToDelete.getByTestId(/button-order-delete-.*/).click();
-  await page.getByTestId('confirm-dialog-button-confirm').click();
-  await expect(
-    page.getByTestId(/order-row-.*/).filter({ hasText: updatedTitle }),
-  ).toHaveCount(0);
+  await page.goto('orders');
+  await deleteRow(updatedRow);
 });

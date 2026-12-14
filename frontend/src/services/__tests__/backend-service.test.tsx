@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { RequestError } from '@/src/types/errors';
 
@@ -10,24 +10,22 @@ import {
   logsUrl,
 } from '../backend-service';
 
+function stubFetch(response: object) {
+  const fetchMock = vi.fn().mockResolvedValue(response);
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
 describe('PDF downloads', () => {
   const invoice = { id: 1, type: 'invoice', documentNumber: 'invoice' };
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
   it('surfaces the invoice validation error returned by the backend', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 400,
-        headers: new Headers({ 'Content-Type': 'application/json' }),
-        json: async () => ({ message: 'Position 1 is incomplete' }),
-      }),
-    );
+    stubFetch({
+      ok: false,
+      status: 400,
+      headers: new Headers({ 'Content-Type': 'application/json' }),
+      json: async () => ({ message: 'Position 1 is incomplete' }),
+    });
 
     await expect(downloadDocumentPdf(invoice)).rejects.toThrowError(
       new RequestError('Error! Position 1 is incomplete'),
@@ -35,15 +33,12 @@ describe('PDF downloads', () => {
   });
 
   it('uses the same error handling for bulk downloads', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 400,
-        headers: new Headers({ 'Content-Type': 'application/json' }),
-        json: async () => ({ message: ['Invalid document ID'] }),
-      }),
-    );
+    stubFetch({
+      ok: false,
+      status: 400,
+      headers: new Headers({ 'Content-Type': 'application/json' }),
+      json: async () => ({ message: ['Invalid document ID'] }),
+    });
 
     await expect(downloadDocumentsPdf([1])).rejects.toThrowError(
       new RequestError('Error! Invalid document ID'),
@@ -54,15 +49,12 @@ describe('PDF downloads', () => {
     const location = { href: '' };
     const blob = vi.fn();
     vi.stubGlobal('window', { location });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 401,
-        headers: new Headers(),
-        blob,
-      }),
-    );
+    stubFetch({
+      ok: false,
+      status: 401,
+      headers: new Headers(),
+      blob,
+    });
 
     await downloadDocumentPdf(invoice);
 
@@ -71,14 +63,11 @@ describe('PDF downloads', () => {
   });
 
   it('uses the standard error for a non-JSON failure', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 502,
-        headers: new Headers({ 'Content-Type': 'text/html' }),
-      }),
-    );
+    stubFetch({
+      ok: false,
+      status: 502,
+      headers: new Headers({ 'Content-Type': 'text/html' }),
+    });
 
     await expect(downloadDocumentPdf(invoice)).rejects.toThrowError(
       new RequestError('Error! Unknown error'),
@@ -95,10 +84,7 @@ describe('PDF downloads', () => {
         expect(this.download).toBe('invoice_ZUGFeRD.pdf');
       });
     vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({ ok: true, blob: async () => blob }),
-    );
+    stubFetch({ ok: true, blob: async () => blob });
 
     vi.useFakeTimers();
     await downloadDocumentPdf(invoice);
@@ -152,22 +138,14 @@ describe('logsUrl', () => {
 });
 
 describe('apiFetch', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
   it('reports an error response without a JSON body as an error', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 502,
-        json: async () => {
-          throw new SyntaxError('Unexpected token <');
-        },
-      }),
-    );
+    stubFetch({
+      ok: false,
+      status: 502,
+      json: async () => {
+        throw new SyntaxError('Unexpected token <');
+      },
+    });
 
     await expect(fetchClients()).rejects.toThrowError(
       new RequestError('Error! Unknown error'),
@@ -177,16 +155,13 @@ describe('apiFetch', () => {
   it('redirects to login on a 401 without a body', async () => {
     const location = { href: '' };
     vi.stubGlobal('window', { location });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 401,
-        json: async () => {
-          throw new SyntaxError('Unexpected end of JSON input');
-        },
-      }),
-    );
+    stubFetch({
+      ok: false,
+      status: 401,
+      json: async () => {
+        throw new SyntaxError('Unexpected end of JSON input');
+      },
+    });
 
     await fetchClients();
 
@@ -194,12 +169,11 @@ describe('apiFetch', () => {
   });
 
   it('encodes article ids in the URL', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
+    const fetchMock = stubFetch({
       ok: true,
       status: 200,
       json: async () => ({}),
     });
-    vi.stubGlobal('fetch', fetchMock);
 
     await deleteArticle('A/12?#%');
 

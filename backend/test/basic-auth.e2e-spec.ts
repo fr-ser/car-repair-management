@@ -1,42 +1,22 @@
-import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import pactum from 'pactum';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { describe, it } from 'vitest';
 
-import { PrismaService } from '@/src/prisma/prisma.service';
+import { setupTestApp } from './helpers';
 
-import { createTestClientApp } from './helpers';
+function basic(userName: string, password: string) {
+  return `Basic ${Buffer.from(`${userName}:${password}`).toString('base64')}`;
+}
 
 describe('Read-only user Basic auth e2e', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
-  let config: ConfigService;
-  let basic: (userName: string, password: string) => string;
-  let readOnly: string;
-
-  beforeAll(async () => {
-    [, app] = await createTestClientApp();
-    prisma = app.get(PrismaService);
-    config = app.get(ConfigService);
-    basic = (userName, password) =>
-      `Basic ${Buffer.from(`${userName}:${password}`).toString('base64')}`;
-    readOnly = basic(
-      config.getOrThrow<string>('READONLY_USERNAME'),
-      config.getOrThrow<string>('READONLY_PASSWORD'),
-    );
-    pactum.request.setBaseUrl(`http://localhost:${config.get('PORT')}`);
-  });
-
-  afterAll(async () => {
-    await app.close();
-    await prisma.$disconnect();
-  });
+  const app = setupTestApp({ resetDb: false });
+  const readOnly = () =>
+    basic(app.env('READONLY_USERNAME'), app.env('READONLY_PASSWORD'));
 
   it('runs SQL queries with Basic auth', async () => {
     await pactum
       .spec()
       .post('/api/sql')
-      .withHeaders('Authorization', readOnly)
+      .withHeaders('Authorization', readOnly())
       .withBody({ sql: 'SELECT 1 AS one' })
       .expectStatus(200)
       .expectJsonLike({ rows: [[1]] });
@@ -46,7 +26,7 @@ describe('Read-only user Basic auth e2e', () => {
     await pactum
       .spec()
       .get('/api/logs')
-      .withHeaders('Authorization', readOnly)
+      .withHeaders('Authorization', readOnly())
       .expectStatus(200);
   });
 
@@ -56,7 +36,7 @@ describe('Read-only user Basic auth e2e', () => {
       .post('/api/sql')
       .withHeaders(
         'Authorization',
-        basic(config.getOrThrow('READONLY_USERNAME'), 'wrong'),
+        basic(app.env('READONLY_USERNAME'), 'wrong'),
       )
       .withBody({ sql: 'SELECT 1' })
       .expectStatus(401);
@@ -68,7 +48,7 @@ describe('Read-only user Basic auth e2e', () => {
       .post('/api/sql')
       .withHeaders(
         'Authorization',
-        basic(config.getOrThrow('USERNAME'), config.getOrThrow('PASSWORD')),
+        basic(app.env('USERNAME'), app.env('PASSWORD')),
       )
       .withBody({ sql: 'SELECT 1' })
       .expectStatus(401);
@@ -78,7 +58,7 @@ describe('Read-only user Basic auth e2e', () => {
     await pactum
       .spec()
       .get('/api/clients')
-      .withHeaders('Authorization', readOnly)
+      .withHeaders('Authorization', readOnly())
       .expectStatus(401);
   });
 });

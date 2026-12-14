@@ -29,21 +29,33 @@ When you notice a difference between the current configurations and the summary 
   ```ts
   import { beforeEach, describe, expect, it, vi } from 'vitest';
   ```
-- **`clearMocks: true`** → mock call history is cleared automatically between tests; no need for `vi.clearAllMocks()` in `beforeEach`
+- **`clearMocks: true`, `restoreMocks: true`, `unstubGlobals: true`** → before each test, mock call history is cleared, `vi.spyOn` spies are restored and `vi.stubGlobal` stubs are undone.
+  Do not call `vi.clearAllMocks()`, `mockRestore()`, `vi.restoreAllMocks()` or `vi.unstubAllGlobals()` yourself, and do not wrap spies in `try`/`finally`.
+  Implementations set with `mockResolvedValue` etc. on `vi.fn()` mocks are kept, so set the defaults a test relies on in `beforeEach`.
+  Spies created in `beforeAll` or at module level are restored before the first test; create them in `beforeEach` or in the test.
+- Env stubs (`vi.stubEnv`) are not undone automatically.
+- The Nest logger prints nothing in tests (`src/test-setup.ts`); spy on `Logger.prototype` only to assert on log calls.
 - Test file pattern: `**/*.{spec,e2e-spec}.[jt]s`
 - E2e tests require `--no-file-parallelism` flag
+- `.env.test` is loaded by the npm scripts (`dotenv -e .env.test`), not by the Vitest config: run tests through `npm run test:unit` / `npm run test:e2e` or prefix `npx dotenv -e .env.test --` (see below).
+- **Backend e2e tests** (`test/*.e2e-spec.ts`) call `setupTestApp()` from `test/helpers.ts` once inside their `describe`.
+  It starts the app, points pactum at it, empties the database before each test (`{ resetDb: false }` skips that) and closes the app afterwards.
+  Use `app.asAdmin()` / `app.asReadOnly()` for a pactum request with the login cookie, `pactum.spec()` for an anonymous one, and `app.prisma`, `app.env(name)` and `app.get(Service)` for everything else.
 
 ### Frontend — `frontend/vitest.config.ts`
 
 - **`globals: true`**, but the type check in `npm run build` (`tsc -b`) does not know the globals → always import `describe`, `it`, `expect`, `vi`, `beforeEach` etc. from `'vitest'`, like the existing tests
-- **No `clearMocks`/`restoreMocks`** → `vi.clearAllMocks()` still needs to be called manually in `beforeEach` when mocks are used
-- `setupFiles: './test/vitest.setup.ts'` auto-imports `@testing-library/jest-dom/vitest` matchers
-- Test file pattern: `src/**/*.test.tsx`
+- **`clearMocks: true`, `restoreMocks: true`, `unstubGlobals: true`** → same as the backend: no manual `vi.clearAllMocks()`, `vi.restoreAllMocks()` or `vi.unstubAllGlobals()`
+- `setupFiles: './test/vitest.setup.ts'` auto-imports `@testing-library/jest-dom/vitest` matchers; do not import them again in test files
+- Test file pattern: `src/**/*.test.{ts,tsx}`
 
 ### Playwright — `playwright.config.ts`
 
 - `fullyParallel: true` + default workers locally → multiple test files share the single test DB concurrently
 - **Consequence**: never assert on absolute row counts across the whole table. Use `filter({ hasText: uniqueTitle })` to target only records created in the current test.
+- The `setup` project (`tests/e2e/auth.setup.ts`) logs in once through the login page and saves the cookie to `playwright/.auth/` (gitignored); all other tests start logged in, so do not log in again in a test
+- `tests/e2e/helpers.ts` has `selectOption` (autocomplete), `deleteRow` (delete button + confirmation) and `fillNewOrder`
+- Never wait with `page.waitForTimeout`; web-first assertions such as `toHaveText` and actions such as `click` wait by themselves
 - `reuseExistingServer: !process.env.CI` → locally the test server is expected to already be running; Playwright won't start a fresh one
 - In CI: `workers: 1` (sequential), `retries: 2`
 
@@ -53,25 +65,25 @@ When you notice a difference between the current configurations and the summary 
 
 ```bash
 # Backend unit (single file)
-cd backend && yarn vitest run src/path/to/file.spec.ts
+cd backend && npx dotenv -e .env.test -- vitest run src/path/to/file.spec.ts
 
-# Backend e2e (single file)
-cd backend && yarn vitest run test/auth.e2e-spec.ts --no-file-parallelism
+# Backend e2e (single file; needs a migrated test DB: make setup-clean-test-database)
+cd backend && npx dotenv -e .env.test -- vitest run test/auth.e2e-spec.ts --no-file-parallelism
 
-# Backend all tests
+# Backend all tests (lint, type check, unit, e2e)
 cd backend && make test
 
 # Frontend unit (single file)
-cd frontend && yarn vitest run src/path/to/file.test.tsx
+cd frontend && npx vitest run src/path/to/file.test.tsx
 
-# Frontend all tests
-cd frontend && make test
+# Frontend all tests (lint + unit)
+cd frontend && npm run test
 
-# Playwright (single spec)
-yarn playwright test tests/e2e/foo.spec.ts
+# Playwright (single spec, after a build: see make test-e2e)
+npx playwright test tests/e2e/foo.spec.ts
 
-# Playwright (all)
-make test-e2e-playwright
+# Playwright (all, builds first)
+make test-e2e
 
 # All tests
 make test-all
@@ -89,6 +101,6 @@ make test-all
 
 - Look at an existing test file in the same layer (unit/e2e/playwright) before writing a new one — match its import style, structure, and mock setup.
 - Backend unit tests use `vi.fn()` mocks on a `mockPrisma` object injected into the service under test.
-- Playwright tests log in via the login page; credentials come from `tests/e2e/config.ts`.
+- Playwright tests start logged in (see the `setup` project above); credentials come from `tests/e2e/config.ts`.
 - All test-level strings (descriptions, seed data, mock values) must be in English (see Language rule in AGENTS.md).
 

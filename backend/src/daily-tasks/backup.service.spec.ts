@@ -50,9 +50,8 @@ describe('BackupService.backupDocuments', () => {
     vi.mocked(embedZugferd)
       .mockRejectedValueOnce(new Error('Invalid invoice'))
       .mockResolvedValue(pdf);
-    const logger = vi
-      .spyOn(Logger.prototype, 'error')
-      .mockImplementation(() => {});
+    // the logger prints nothing in tests (see src/test-setup.ts)
+    const logger = vi.spyOn(Logger.prototype, 'error');
 
     await expect(service.backupDocuments()).rejects.toThrow(
       'Document backup failed',
@@ -77,7 +76,6 @@ describe('BackupService.backupDocuments', () => {
       '/backups/dokumente/.status.txt',
       '2026-01-02T10:00:00.000Z',
     );
-    logger.mockRestore();
   });
 
   it('keeps the checkpoint when there are no new documents', async () => {
@@ -211,9 +209,8 @@ describe('BackupService.run', () => {
     vi.spyOn(service, 'backupDocuments').mockRejectedValue(
       new Error('Render failed'),
     );
-    const logger = vi
-      .spyOn(Logger.prototype, 'error')
-      .mockImplementation(() => {});
+    // the logger prints nothing in tests (see src/test-setup.ts)
+    const logger = vi.spyOn(Logger.prototype, 'error');
 
     await expect(service.run(dayjs('2026-03-15'))).rejects.toThrow(
       'Backup failed',
@@ -222,6 +219,5 @@ describe('BackupService.run', () => {
       'Failed to send backup failure email',
       expect.any(String),
     );
-    logger.mockRestore();
   });
 });

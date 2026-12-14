@@ -1,45 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-import { PASS_WORD, USER_NAME } from './config';
+import { deleteRow, fillNewOrder } from './helpers';
 
 test('create-view-delete-document', async ({ page }) => {
-  await page.goto('login');
-
-  await page.getByLabel('Benutzername').fill(USER_NAME);
-  await page.getByLabel('Passwort').fill(PASS_WORD);
-  await page.getByTestId('login-button').click();
-  await expect(page.getByTestId('login-button')).not.toBeVisible();
-
-  // Navigate to orders and create a fresh order
-  await page.goto('orders');
-
-  await page.getByTestId('button-order-create').click();
-
   const uniqueTitle = `DocTest Auftrag ${Date.now()}`;
-  await page.getByLabel('Titel').fill(uniqueTitle);
-
-  await page
-    .getByRole('group', { name: /Auftragsdatum/ })
-    .getByRole('spinbutton')
-    .first()
-    .click();
-  await page.keyboard.type('17032026');
-
-  await page.getByTestId('order-autocomplete-car').fill('TEST-PW');
-  await page.waitForSelector('[role="listbox"]');
-  await page
-    .getByRole('option', { name: /TEST-PW/ })
-    .first()
-    .click();
-
-  await page.getByTestId('order-autocomplete-client').fill('Test First 1');
-  await page.waitForSelector('[role="listbox"]');
-  await page
-    .getByRole('option', { name: /Test First 1/ })
-    .first()
-    .click();
-
+  await fillNewOrder(page, uniqueTitle, '17032026');
   await page.getByRole('button', { name: 'Position hinzufügen' }).click();
   await page.getByTestId('position-description-0').fill('Test service');
   await page.getByLabel('Preis/Einheit').fill('50');
@@ -52,10 +18,10 @@ test('create-view-delete-document', async ({ page }) => {
   await page.getByRole('button', { name: 'Schließen' }).click();
 
   // Open the newly created order
-  const newRow = page
+  const orderRow = page
     .getByTestId(/order-row-.*/)
     .filter({ hasText: uniqueTitle });
-  await newRow.click();
+  await orderRow.click();
 
   // Save as invoice
   await page.getByTestId('button-order-save-as-invoice').click();
@@ -91,67 +57,26 @@ test('create-view-delete-document', async ({ page }) => {
   await expect(docRow).toContainText('Rechnung');
 
   // Delete the document
-  await docRow.hover();
-  await docRow.getByTestId(/button-document-delete-.*/).click();
-  await page.getByTestId('confirm-dialog-button-confirm').click();
-
-  await expect(docRow).not.toBeVisible();
+  await deleteRow(docRow);
 
   // Cleanup: delete the test order
   await page.goto('orders');
-  const orderRow = page
-    .getByTestId(/order-row-.*/)
-    .filter({ hasText: uniqueTitle });
-  await orderRow.hover();
-  await orderRow.getByTestId(/button-order-delete-.*/).click();
-  await page.getByTestId('confirm-dialog-button-confirm').click();
+  await deleteRow(orderRow);
 });
 
 test('create-offer-document', async ({ page }) => {
-  await page.goto('login');
-
-  await page.getByLabel('Benutzername').fill(USER_NAME);
-  await page.getByLabel('Passwort').fill(PASS_WORD);
-  await page.getByTestId('login-button').click();
-  await expect(page.getByTestId('login-button')).not.toBeVisible();
-
-  await page.goto('orders');
-
-  await page.getByTestId('button-order-create').click();
-
   const uniqueTitle = `OfferTest Auftrag ${Date.now()}`;
-  await page.getByLabel('Titel').fill(uniqueTitle);
-
-  await page
-    .getByRole('group', { name: /Auftragsdatum/ })
-    .getByRole('spinbutton')
-    .first()
-    .click();
-  await page.keyboard.type('05052026');
-
-  await page.getByTestId('order-autocomplete-car').fill('TEST-PW');
-  await page.waitForSelector('[role="listbox"]');
-  await page
-    .getByRole('option', { name: /TEST-PW/ })
-    .first()
-    .click();
-
-  await page.getByTestId('order-autocomplete-client').fill('Test First 1');
-  await page.waitForSelector('[role="listbox"]');
-  await page
-    .getByRole('option', { name: /Test First 1/ })
-    .first()
-    .click();
+  await fillNewOrder(page, uniqueTitle, '05052026');
 
   await page.getByTestId('button-order-save').click();
   await expect(page.getByText('Auftrag erstellt')).toBeVisible();
 
   await page.getByRole('button', { name: 'Schließen' }).click();
 
-  const newRow = page
+  const orderRow = page
     .getByTestId(/order-row-.*/)
     .filter({ hasText: uniqueTitle });
-  await newRow.click();
+  await orderRow.click();
 
   // Save as offer (Kostenvoranschlag) instead of invoice
   await page.getByTestId('button-order-save-as-offer').click();
@@ -172,17 +97,9 @@ test('create-offer-document', async ({ page }) => {
   await expect(docRow).toBeVisible();
   await expect(docRow).toContainText('Kostenvoranschlag');
 
-  await docRow.hover();
-  await docRow.getByTestId(/button-document-delete-.*/).click();
-  await page.getByTestId('confirm-dialog-button-confirm').click();
-  await expect(docRow).not.toBeVisible();
+  await deleteRow(docRow);
 
   // Cleanup: delete the test order
   await page.goto('orders');
-  const orderRow = page
-    .getByTestId(/order-row-.*/)
-    .filter({ hasText: uniqueTitle });
-  await orderRow.hover();
-  await orderRow.getByTestId(/button-order-delete-.*/).click();
-  await page.getByTestId('confirm-dialog-button-confirm').click();
+  await deleteRow(orderRow);
 });

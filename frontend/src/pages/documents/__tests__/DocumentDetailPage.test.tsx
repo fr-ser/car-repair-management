@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import * as apiService from '@/src/services/backend-service';
 
@@ -26,8 +26,6 @@ vi.mock('../components/DocumentView', () => ({
 }));
 
 describe('DocumentDetailPage PDF download', () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it.each([false, true])(
     'reenables the button after the pending download fails: %s',
     async (fails) => {

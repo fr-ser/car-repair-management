@@ -20,7 +20,6 @@ function setSql(sql: string) {
 
 describe('SqlQuery', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     render(
       <QueryClientProvider client={new QueryClient()}>
         <SqlQuery />

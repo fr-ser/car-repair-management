@@ -9,7 +9,10 @@ export default defineConfig({
     setupFiles: ['src/test-setup.ts'],
     include: ['**/*.{spec,e2e-spec}.[jt]s'],
     environment: 'node',
+    // clear mock calls, restore vi.spyOn spies and undo vi.stubGlobal before each test
     clearMocks: true,
+    restoreMocks: true,
+    unstubGlobals: true,
     env: {
       CONFIG_PATH: '.env.test',
       // Override one key per service so real .envrc credentials cannot be used in tests

@@ -69,78 +69,70 @@ describe('Rendering PDFs', () => {
     async (amount) => {
       const text = vi.spyOn(PDFDocument.prototype, 'text');
       const metrics = new PDFDocument();
-      try {
-        const quantity = formatInvoiceLineNumber(amount);
-        const net = formatInvoiceLineNumber(invoiceLineNet(2, amount, 5));
-        await renderPDF(
-          {
-            ...singleInvoice,
-            positions: [
-              {
-                ...singleInvoice.positions[1],
-                amount,
-                pricePerUnit: 2,
-                discount: 5,
-              },
-              { ...singleInvoice.positions[1], description: 'Next item' },
-            ],
-          },
-          { compress: false },
-        );
-        const quantityCall = text.mock.calls.find(
-          (args) => args[0] === quantity,
-        );
-        const netCall = text.mock.calls.find((args) => args[0] === net);
-        const nextCall = text.mock.calls.find(
-          (args) => args[0] === 'Next item',
-        );
-        const quantityOptions = quantityCall?.[3];
-        const netOptions = netCall?.[3];
-        const quantityY = quantityCall?.[2];
-        const nextY = nextCall?.[2];
-        if (
-          !quantityOptions ||
-          !netOptions ||
-          typeof quantityOptions !== 'object' ||
-          typeof netOptions !== 'object' ||
-          !('width' in quantityOptions) ||
-          !('width' in netOptions) ||
-          typeof quantityOptions.width !== 'number' ||
-          typeof netOptions.width !== 'number' ||
-          typeof quantityY !== 'number' ||
-          typeof nextY !== 'number'
-        ) {
-          throw new Error('Numeric cell layout was not recorded');
-        }
-
-        metrics
-          .font(path.join(__dirname, 'fonts', 'LiberationSerif-Regular.ttf'))
-          .fontSize(9);
-        if (amount === 1234567.89) {
-          expect(metrics.widthOfString(quantity)).toBeLessThanOrEqual(
-            quantityOptions.width,
-          );
-          expect(metrics.widthOfString(net)).toBeLessThanOrEqual(
-            netOptions.width,
-          );
-        } else {
-          expect(metrics.widthOfString(quantity)).toBeGreaterThan(
-            quantityOptions.width,
-          );
-        }
-        const quantityHeight = metrics.heightOfString(quantity, {
-          width: quantityOptions.width,
-        });
-        const netHeight = metrics.heightOfString(net, {
-          width: netOptions.width,
-        });
-        expect(nextY - quantityY).toBeGreaterThanOrEqual(
-          Math.max(quantityHeight, netHeight),
-        );
-      } finally {
-        metrics.end();
-        text.mockRestore();
+      const quantity = formatInvoiceLineNumber(amount);
+      const net = formatInvoiceLineNumber(invoiceLineNet(2, amount, 5));
+      await renderPDF(
+        {
+          ...singleInvoice,
+          positions: [
+            {
+              ...singleInvoice.positions[1],
+              amount,
+              pricePerUnit: 2,
+              discount: 5,
+            },
+            { ...singleInvoice.positions[1], description: 'Next item' },
+          ],
+        },
+        { compress: false },
+      );
+      const quantityCall = text.mock.calls.find((args) => args[0] === quantity);
+      const netCall = text.mock.calls.find((args) => args[0] === net);
+      const nextCall = text.mock.calls.find((args) => args[0] === 'Next item');
+      const quantityOptions = quantityCall?.[3];
+      const netOptions = netCall?.[3];
+      const quantityY = quantityCall?.[2];
+      const nextY = nextCall?.[2];
+      if (
+        !quantityOptions ||
+        !netOptions ||
+        typeof quantityOptions !== 'object' ||
+        typeof netOptions !== 'object' ||
+        !('width' in quantityOptions) ||
+        !('width' in netOptions) ||
+        typeof quantityOptions.width !== 'number' ||
+        typeof netOptions.width !== 'number' ||
+        typeof quantityY !== 'number' ||
+        typeof nextY !== 'number'
+      ) {
+        throw new Error('Numeric cell layout was not recorded');
       }
+
+      metrics
+        .font(path.join(__dirname, 'fonts', 'LiberationSerif-Regular.ttf'))
+        .fontSize(9);
+      if (amount === 1234567.89) {
+        expect(metrics.widthOfString(quantity)).toBeLessThanOrEqual(
+          quantityOptions.width,
+        );
+        expect(metrics.widthOfString(net)).toBeLessThanOrEqual(
+          netOptions.width,
+        );
+      } else {
+        expect(metrics.widthOfString(quantity)).toBeGreaterThan(
+          quantityOptions.width,
+        );
+      }
+      const quantityHeight = metrics.heightOfString(quantity, {
+        width: quantityOptions.width,
+      });
+      const netHeight = metrics.heightOfString(net, {
+        width: netOptions.width,
+      });
+      expect(nextY - quantityY).toBeGreaterThanOrEqual(
+        Math.max(quantityHeight, netHeight),
+      );
+      metrics.end();
     },
   );
 
@@ -148,55 +140,44 @@ describe('Rendering PDFs', () => {
     'keeps info table rows separate when payment method is %s',
     async (paymentMethod) => {
       const text = vi.spyOn(PDFDocument.prototype, 'text');
-      try {
-        await renderPDF(
-          { ...singleInvoice, paymentMethod },
-          { compress: false },
-        );
+      await renderPDF({ ...singleInvoice, paymentMethod }, { compress: false });
 
-        const paymentRow = text.mock.calls.find(
-          (args) => args[0] === 'Zahlungsart: ',
-        );
-        const customerRow = text.mock.calls.find(
-          (args) => args[0] === 'Kundennummer: ',
-        );
-        const paymentY = paymentRow?.[2];
-        const customerY = customerRow?.[2];
-        expect(typeof paymentY).toBe('number');
-        expect(typeof customerY).toBe('number');
-        if (typeof paymentY !== 'number' || typeof customerY !== 'number') {
-          throw new Error('Info table row positions were not recorded');
-        }
-        expect(customerY).toBeGreaterThan(paymentY);
-      } finally {
-        text.mockRestore();
+      const paymentRow = text.mock.calls.find(
+        (args) => args[0] === 'Zahlungsart: ',
+      );
+      const customerRow = text.mock.calls.find(
+        (args) => args[0] === 'Kundennummer: ',
+      );
+      const paymentY = paymentRow?.[2];
+      const customerY = customerRow?.[2];
+      expect(typeof paymentY).toBe('number');
+      expect(typeof customerY).toBe('number');
+      if (typeof paymentY !== 'number' || typeof customerY !== 'number') {
+        throw new Error('Info table row positions were not recorded');
       }
+      expect(customerY).toBeGreaterThan(paymentY);
     },
   );
 
   test('renders document and due dates in the same format as the invoice view', async () => {
     const text = vi.spyOn(PDFDocument.prototype, 'text');
-    try {
-      await renderPDF({
-        ...singleInvoice,
-        documentDate: '2024-01-02',
-        paymentDueDate: '2024-02-05',
-      });
-      const values = text.mock.calls.map((args) => args[0]);
-      expect(
-        values.some(
-          (value) => typeof value === 'string' && value.includes('02.01.2024'),
-        ),
-      ).toBe(true);
-      expect(
-        values.some(
-          (value) => typeof value === 'string' && value.includes('05.02.2024'),
-        ),
-      ).toBe(true);
-      expect(values).not.toContain('Sofort ohne Abzug zahlbar');
-    } finally {
-      text.mockRestore();
-    }
+    await renderPDF({
+      ...singleInvoice,
+      documentDate: '2024-01-02',
+      paymentDueDate: '2024-02-05',
+    });
+    const values = text.mock.calls.map((args) => args[0]);
+    expect(
+      values.some(
+        (value) => typeof value === 'string' && value.includes('02.01.2024'),
+      ),
+    ).toBe(true);
+    expect(
+      values.some(
+        (value) => typeof value === 'string' && value.includes('05.02.2024'),
+      ),
+    ).toBe(true);
+    expect(values).not.toContain('Sofort ohne Abzug zahlbar');
   });
 
   test.each([
@@ -206,16 +187,10 @@ describe('Rendering PDFs', () => {
     'renders default payment terms for %s without a due date',
     async (type, expected) => {
       const text = vi.spyOn(PDFDocument.prototype, 'text');
-      try {
-        await renderPDF({ ...singleInvoice, type, paymentDueDate: null });
-        expect(
-          text.mock.calls.some(
-            (args) => args[0] === 'Sofort ohne Abzug zahlbar',
-          ),
-        ).toBe(expected);
-      } finally {
-        text.mockRestore();
-      }
+      await renderPDF({ ...singleInvoice, type, paymentDueDate: null });
+      expect(
+        text.mock.calls.some((args) => args[0] === 'Sofort ohne Abzug zahlbar'),
+      ).toBe(expected);
     },
   );
 
@@ -223,7 +198,7 @@ describe('Rendering PDFs', () => {
     'fits a short invoice with due date %s on one page',
     async (paymentDueDate) => {
       const currentConfig = config.getConfig();
-      const getConfig = vi.spyOn(config, 'getConfig').mockReturnValue({
+      vi.spyOn(config, 'getConfig').mockReturnValue({
         ...currentConfig,
         DOC_COMPANY_TITLE: 'Sample Repair Shop',
         DOC_OWNER: 'Sample Owner',
@@ -238,22 +213,16 @@ describe('Rendering PDFs', () => {
         DOC_TAX_ID: '123/456/78901',
       });
       const addPage = vi.spyOn(PDFDocument.prototype, 'addPage');
-      try {
-        await renderPDF({
-          ...singleInvoice,
-          paymentDueDate,
-          positions: Array.from({ length: 3 }, (_, index) => ({
-            ...singleInvoice.positions[1],
-            articleId: `PART-${index + 1}`,
-            description:
-              index === 1 ? 'Sample item '.repeat(10) : 'Sample item',
-          })),
-        });
-        expect(addPage).toHaveBeenCalledTimes(1);
-      } finally {
-        getConfig.mockRestore();
-        addPage.mockRestore();
-      }
+      await renderPDF({
+        ...singleInvoice,
+        paymentDueDate,
+        positions: Array.from({ length: 3 }, (_, index) => ({
+          ...singleInvoice.positions[1],
+          articleId: `PART-${index + 1}`,
+          description: index === 1 ? 'Sample item '.repeat(10) : 'Sample item',
+        })),
+      });
+      expect(addPage).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -261,8 +230,7 @@ describe('Rendering PDFs', () => {
     'keeps the first footer section together near page boundaries with due date %s',
     async (paymentDueDate) => {
       const currentConfig = config.getConfig();
-      const getConfig = vi.spyOn(config, 'getConfig');
-      getConfig.mockReturnValue({
+      vi.spyOn(config, 'getConfig').mockReturnValue({
         ...currentConfig,
         DOC_PHONE_NUMBER: '0123 '.repeat(70),
       });
@@ -296,60 +264,50 @@ describe('Rendering PDFs', () => {
           return this;
         });
       const addPage = vi.spyOn(PDFDocument.prototype, 'addPage');
-      try {
-        for (let count = 0; count <= 45; count++) {
-          text.mockClear();
-          addPage.mockClear();
-          textSplitAcrossPages = false;
-          await renderPDF({
-            ...singleInvoice,
-            paymentDueDate,
-            positions: Array.from(
-              { length: count },
-              () => singleInvoice.positions[1],
-            ),
-          });
-          const firstIndex = text.mock.calls.findIndex(
-            (args) =>
-              typeof args[0] === 'string' &&
-              args[0].startsWith('Unsere Servicenummer ist '),
-          );
-          const lastIndex = text.mock.calls.findIndex(
-            (args) =>
-              args[0] ===
-              'Dieser Beleg wurde maschinell erstellt und ist auch ohne Unterschrift gültig.',
-          );
-          expect(firstIndex).toBeGreaterThanOrEqual(0);
-          expect(lastIndex).toBeGreaterThan(firstIndex);
-          expect(text.mock.calls[firstIndex][0]).toContain('0123 0123');
-          const firstCall = text.mock.invocationCallOrder[firstIndex];
-          const lastCall = text.mock.invocationCallOrder[lastIndex];
-          expect(
-            addPage.mock.invocationCallOrder.some(
-              (call) => call > firstCall && call < lastCall,
-            ),
-          ).toBe(false);
-          expect(textSplitAcrossPages).toBe(false);
-        }
-      } finally {
-        getConfig.mockRestore();
-        text.mockRestore();
-        addPage.mockRestore();
+      for (let count = 0; count <= 45; count++) {
+        text.mockClear();
+        addPage.mockClear();
+        textSplitAcrossPages = false;
+        await renderPDF({
+          ...singleInvoice,
+          paymentDueDate,
+          positions: Array.from(
+            { length: count },
+            () => singleInvoice.positions[1],
+          ),
+        });
+        const firstIndex = text.mock.calls.findIndex(
+          (args) =>
+            typeof args[0] === 'string' &&
+            args[0].startsWith('Unsere Servicenummer ist '),
+        );
+        const lastIndex = text.mock.calls.findIndex(
+          (args) =>
+            args[0] ===
+            'Dieser Beleg wurde maschinell erstellt und ist auch ohne Unterschrift gültig.',
+        );
+        expect(firstIndex).toBeGreaterThanOrEqual(0);
+        expect(lastIndex).toBeGreaterThan(firstIndex);
+        expect(text.mock.calls[firstIndex][0]).toContain('0123 0123');
+        const firstCall = text.mock.invocationCallOrder[firstIndex];
+        const lastCall = text.mock.invocationCallOrder[lastIndex];
+        expect(
+          addPage.mock.invocationCallOrder.some(
+            (call) => call > firstCall && call < lastCall,
+          ),
+        ).toBe(false);
+        expect(textSplitAcrossPages).toBe(false);
       }
     },
   );
 
   test('formats numeric mileage with the same precision as the invoice view', async () => {
     const text = vi.spyOn(PDFDocument.prototype, 'text');
-    try {
-      await renderPDF({
-        ...singleInvoice,
-        carMileage: new Prisma.Decimal('3.14159'),
-      });
-      expect(text.mock.calls.some((args) => args[0] === '3,14159')).toBe(true);
-    } finally {
-      text.mockRestore();
-    }
+    await renderPDF({
+      ...singleInvoice,
+      carMileage: new Prisma.Decimal('3.14159'),
+    });
+    expect(text.mock.calls.some((args) => args[0] === '3,14159')).toBe(true);
   });
 
   test('render single PDF that is identical to the stored snapshot', async () => {

@@ -15,7 +15,11 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    include: ['src/**/*.test.tsx'],
+    include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: './test/vitest.setup.ts',
+    // clear mock calls, restore vi.spyOn spies and undo vi.stubGlobal before each test
+    clearMocks: true,
+    restoreMocks: true,
+    unstubGlobals: true,
   },
 });

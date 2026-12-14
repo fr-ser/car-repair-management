@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { resolve4 } from 'node:dns/promises';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   DNSEXIT_UPDATE_URL,
@@ -48,11 +48,6 @@ describe('DynDnsService', () => {
       ),
     );
     vi.stubGlobal('fetch', fetchMock);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
   it('does nothing without DYNDNS_API_KEY and DYNDNS_HOST', async () => {

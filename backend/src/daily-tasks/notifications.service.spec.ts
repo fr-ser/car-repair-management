@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import dayjs from 'dayjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { PrismaService } from '@/src/prisma/prisma.service';
 
@@ -27,8 +27,6 @@ function makeService() {
 }
 
 describe('NotificationsService.sendBirthdayReminder', () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it('sends email when a client has a birthday today', async () => {
     const today = dayjs('2024-03-15');
     mockPrisma.client.findMany.mockResolvedValue([
@@ -101,8 +99,6 @@ describe('NotificationsService.sendBirthdayReminder', () => {
 });
 
 describe('NotificationsService.sendTuevReminder', () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it('sends email when cars have inspection due this month', async () => {
     const today = dayjs('2024-03-10');
     mockPrisma.car.findMany.mockResolvedValue([

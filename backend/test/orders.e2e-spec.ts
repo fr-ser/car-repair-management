@@ -1,41 +1,24 @@
-import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import * as pactum from 'pactum';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
-import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import {
   CreateOrderDto,
   CreateOrderPositionDto,
   OrderStatus,
   PositionType,
 } from '@/src/orders/order.dto';
-import { PrismaService } from '@/src/prisma/prisma.service';
 
-import { createTestClientApp, getValidJwt, resetDatabase } from './helpers';
+import { setupTestApp } from './helpers';
 
 describe('Orders e2e', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
-  let jwt: string;
+  const app = setupTestApp();
   let carId: number;
   let clientId: number;
 
-  beforeAll(async () => {
-    [, app] = await createTestClientApp();
-
-    prisma = app.get(PrismaService);
-    const config = app.get(ConfigService);
-    pactum.request.setBaseUrl(`http://localhost:${config.get('PORT')}`);
-    jwt = await getValidJwt(app);
-  });
-
   beforeEach(async () => {
-    await resetDatabase(prisma);
-    const client = await prisma.client.create({
+    const client = await app.prisma.client.create({
       data: { firstName: 'Alex', lastName: 'Smith' },
     });
-    const car = await prisma.car.create({
+    const car = await app.prisma.car.create({
       data: {
         licensePlate: 'TEST 1',
         manufacturer: 'Example',
@@ -45,7 +28,7 @@ describe('Orders e2e', () => {
     });
     carId = car.id;
     clientId = client.id;
-    await prisma.article.createMany({
+    await app.prisma.article.createMany({
       data: [
         { id: 'OIL', description: 'Engine oil', price: '10', amount: '20' },
         { id: 'FILTER/1', description: 'Filter', price: '5', amount: '10' },
@@ -53,11 +36,6 @@ describe('Orders e2e', () => {
         { id: 'BULB', description: 'Bulb', price: '2', amount: null },
       ],
     });
-  });
-
-  afterAll(async () => {
-    await app.close();
-    await prisma.$disconnect();
   });
 
   function item(
@@ -86,10 +64,9 @@ describe('Orders e2e', () => {
   }
 
   async function createOrder(dto: CreateOrderDto): Promise<number> {
-    const response = await pactum
-      .spec()
+    const response = await app
+      .asAdmin()
       .post('/api/orders')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody(dto)
       .expectStatus(201)
       .toss();
@@ -97,17 +74,18 @@ describe('Orders e2e', () => {
   }
 
   async function stock() {
-    const articles = await prisma.article.findMany({ orderBy: { id: 'asc' } });
+    const articles = await app.prisma.article.findMany({
+      orderBy: { id: 'asc' },
+    });
     return Object.fromEntries(
       articles.map(({ id, amount }) => [id, amount?.toString() ?? null]),
     );
   }
 
   it('numbers a new order and takes its articles out of stock', async () => {
-    const response = await pactum
-      .spec()
+    const response = await app
+      .asAdmin()
       .post('/api/orders')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody(
         orderWith([
           { type: PositionType.HEADING, sortOrder: 0, text: 'Parts' },
@@ -143,10 +121,9 @@ describe('Orders e2e', () => {
     );
 
     // more oil, the filter replaced by a bulb
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .patch(`/api/orders/${id}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody({ positions: [item(0, 'OIL', '5'), item(1, 'BULB', '1')] })
       .expectStatus(200);
 
@@ -160,10 +137,9 @@ describe('Orders e2e', () => {
   it('keeps positions and stock when an update leaves out the positions', async () => {
     const id = await createOrder(orderWith([item(0, 'OIL', '4')]));
 
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .patch(`/api/orders/${id}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody({ title: 'Renamed', status: OrderStatus.DONE })
       .expectStatus(200)
       .expectJsonLike({
@@ -180,26 +156,18 @@ describe('Orders e2e', () => {
       orderWith([item(0, 'OIL', '4'), item(1, 'FILTER/1', '2')]),
     );
 
-    await pactum
-      .spec()
-      .delete(`/api/orders/${id}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
-      .expectStatus(200);
+    await app.asAdmin().delete(`/api/orders/${id}`).expectStatus(200);
 
     expect(await stock()).toEqual({
       BULB: null,
       'FILTER/1': '10',
       OIL: '20',
     });
-    expect(await prisma.orderPosition.count()).toBe(0);
+    expect(await app.prisma.orderPosition.count()).toBe(0);
   });
 
   it('returns 404 when deleting an unknown order', async () => {
-    await pactum
-      .spec()
-      .delete('/api/orders/999999')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
-      .expectStatus(404);
+    await app.asAdmin().delete('/api/orders/999999').expectStatus(404);
   });
 
   it('lists only orders in progress in the pending overview', async () => {
@@ -215,10 +183,9 @@ describe('Orders e2e', () => {
       status: OrderStatus.CANCELLED,
     });
 
-    const response = await pactum
-      .spec()
+    const response = await app
+      .asAdmin()
       .get('/api/orders/overview/pending')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .toss();
 
@@ -232,7 +199,7 @@ describe('Orders e2e', () => {
   });
 
   it('filters the order list by car', async () => {
-    const otherCar = await prisma.car.create({
+    const otherCar = await app.prisma.car.create({
       data: { licensePlate: 'OTHER 1', manufacturer: 'X', model: 'Y' },
     });
     await createOrder({ ...orderWith([]), title: 'First car job' });
@@ -242,10 +209,9 @@ describe('Orders e2e', () => {
       carId: otherCar.id,
     });
 
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .get('/api/orders')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withQueryParams({ carId: otherCar.id })
       .expectStatus(200)
       .expectJsonLike({
