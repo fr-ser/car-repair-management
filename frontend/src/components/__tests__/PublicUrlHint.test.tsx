@@ -1,10 +1,9 @@
 /**
  * @vitest-environment-options {"url": "http://192.168.178.20:8080/orders?search=a"}
  */
-import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { fetchAppInfo } from '@/src/services/backend-service';
 import { isIpAddress } from '@/src/utils/hosts';
@@ -34,10 +33,6 @@ describe('isIpAddress', () => {
 });
 
 describe('PublicUrlHint on access by IP address', () => {
-  beforeEach(() => {
-    vi.mocked(fetchAppInfo).mockReset();
-  });
-
   it('links to the same page on the public URL', async () => {
     vi.mocked(fetchAppInfo).mockResolvedValue({
       publicUrl: 'https://example.com',

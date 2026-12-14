@@ -1,30 +1,16 @@
-import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { rm, writeFile } from 'fs/promises';
 import pactum from 'pactum';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeEach, describe, it } from 'vitest';
 
-import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
-import { PrismaService } from '@/src/prisma/prisma.service';
-
-import { createTestClientApp, getValidJwt } from './helpers';
+import { setupTestApp } from './helpers';
 
 describe('Logs e2e', () => {
-  let app: INestApplication;
-  let logFilePath: string;
-  let jwt: string;
-
-  beforeAll(async () => {
-    [, app] = await createTestClientApp();
-    const config = app.get(ConfigService);
-    logFilePath = config.getOrThrow<string>('LOG_FILE_PATH');
-    jwt = await getValidJwt(app);
-    pactum.request.setBaseUrl(`http://localhost:${config.get('PORT')}`);
-  });
+  const app = setupTestApp({ resetDb: false });
+  const logFilePath = () => app.env('LOG_FILE_PATH');
 
   beforeEach(async () => {
     await writeFile(
-      logFilePath,
+      logFilePath(),
       [
         '\x1b[32m[Nest] 1  - \x1b[39mLOG [HTTP] GET /api/orders',
         '[Nest] 1  - ERROR [ExceptionsHandler] boom',
@@ -36,9 +22,7 @@ describe('Logs e2e', () => {
   });
 
   afterAll(async () => {
-    await rm(logFilePath, { force: true });
-    await app.close();
-    await app.get(PrismaService).$disconnect();
+    await rm(logFilePath(), { force: true });
   });
 
   it('requires authentication', async () => {
@@ -46,10 +30,9 @@ describe('Logs e2e', () => {
   });
 
   it('returns the whole log as plain text without color codes', async () => {
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .get('/api/logs')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .expectHeaderContains('content-type', 'text/plain')
       .expectBody(
@@ -64,11 +47,10 @@ describe('Logs e2e', () => {
   });
 
   it('filters with grep, exclude, ignoreCase, context and tail', async () => {
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .get('/api/logs')
       .withQueryParams({ grep: 'error', ignoreCase: 'true', context: 1 })
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .expectBody(
         [
@@ -79,51 +61,42 @@ describe('Logs e2e', () => {
         ].join('\n'),
       );
 
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .get('/api/logs')
       .withQueryParams({ exclude: 'HTTP', tail: 1 })
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .expectBody('    at someFunction (file.js:1:1)\n');
   });
 
   it('treats ignoreCase=false as false', async () => {
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .get('/api/logs')
       .withQueryParams({ grep: 'error', ignoreCase: 'false' })
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .expectBody('');
   });
 
   it('offers the logs as a file download', async () => {
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .get('/api/logs')
       .withQueryParams({ download: 'true' })
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .expectHeaderContains('content-disposition', 'attachment; filename=');
   });
 
   it('rejects an invalid regular expression', async () => {
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .get('/api/logs')
       .withQueryParams({ grep: '(' })
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(400);
   });
 
   it('returns an empty body when the log file does not exist', async () => {
-    await rm(logFilePath, { force: true });
-    await pactum
-      .spec()
-      .get('/api/logs')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
-      .expectStatus(200)
-      .expectBody('');
+    await rm(logFilePath(), { force: true });
+    await app.asAdmin().get('/api/logs').expectStatus(200).expectBody('');
   });
 });

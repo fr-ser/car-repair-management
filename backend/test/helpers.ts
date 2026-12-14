@@ -1,10 +1,14 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Type } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
+import pactum from 'pactum';
+import { afterAll, beforeAll, beforeEach } from 'vitest';
 
 import { configureApp } from '@/src/app-setup';
 import { AppModule } from '@/src/app.module';
+import { READ_ONLY_ROLE } from '@/src/auth/auth.dto';
+import { AuthService } from '@/src/auth/auth.service';
+import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 export async function resetDatabase(prisma: PrismaService) {
@@ -17,32 +21,59 @@ export async function resetDatabase(prisma: PrismaService) {
   ]);
 }
 
-export async function createTestClientApp(): Promise<
-  [TestingModule, INestApplication]
-> {
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+/**
+ * Starts the whole app once for the tests of a file, points pactum at it and closes it afterwards.
+ * By default the database is emptied before each test.
+ * The returned fields are only available inside hooks and tests.
+ */
+export function setupTestApp({ resetDb = true } = {}) {
+  let app: INestApplication;
+  let adminJwt: string;
+  let readOnlyJwt: string;
 
-  const app: INestApplication = moduleRef.createNestApplication();
-
-  configureApp(app);
-
-  const configService = app.get(ConfigService);
-  await app.init();
-  await app.listen(configService.getOrThrow<number>('PORT'));
-
-  return [moduleRef, app];
-}
-
-export async function getValidJwt(app: INestApplication) {
-  const jwtService = app.get(JwtService);
-  const configService = app.get(ConfigService);
-  return jwtService.signAsync(
-    { sub: 1 },
-    {
-      expiresIn: '150y',
-      secret: configService.getOrThrow<string>('JWT_SECRET'),
+  const testApp = {
+    get: <T>(type: Type<T>): T => app.get(type),
+    get prisma() {
+      return app.get(PrismaService);
     },
-  );
+    /** A setting from the test environment file */
+    env: (name: string) => app.get(ConfigService).getOrThrow<string>(name),
+    /** A pactum request with the login cookie of the admin */
+    asAdmin: () => pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, adminJwt),
+    /** A pactum request with the login cookie of the read-only user */
+    asReadOnly: () =>
+      pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, readOnlyJwt),
+  };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    const port = testApp.env('PORT');
+    await app.listen(port);
+    pactum.request.setBaseUrl(`http://localhost:${port}`);
+
+    const auth = app.get(AuthService);
+    adminJwt = await auth.getSignedToken(testApp.env('USERNAME'));
+    readOnlyJwt = await auth.getSignedToken(
+      testApp.env('READONLY_USERNAME'),
+      READ_ONLY_ROLE,
+    );
+  });
+
+  if (resetDb) {
+    beforeEach(async () => {
+      await resetDatabase(testApp.prisma);
+    });
+  }
+
+  afterAll(async () => {
+    await app.close();
+    await testApp.prisma.$disconnect();
+  });
+
+  return testApp;
 }

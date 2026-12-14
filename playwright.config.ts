@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { STORAGE_STATE } from './tests/e2e/config';
+
 const PORT = process.env.PLAYWRIGHT_PORT || 8001;
 
 export default defineConfig({
@@ -15,9 +17,16 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
+    // logs in once and saves the login cookie for all other tests
+    {
+      name: 'setup',
+      testMatch: /.*\.setup\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE },
+      dependencies: ['setup'],
     },
   ],
   webServer: {

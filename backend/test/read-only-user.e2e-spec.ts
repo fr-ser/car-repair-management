@@ -1,49 +1,23 @@
-import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { IncomingMessage } from 'http';
 import pactum from 'pactum';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { READ_ONLY_ROLE } from '@/src/auth/auth.dto';
-import { AuthService } from '@/src/auth/auth.service';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
-import { PrismaService } from '@/src/prisma/prisma.service';
 
-import { createTestClientApp, resetDatabase } from './helpers';
+import { setupTestApp } from './helpers';
 
 describe('Read-only user e2e', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
-  let config: ConfigService;
-  let jwt: string;
-
-  beforeAll(async () => {
-    [, app] = await createTestClientApp();
-    prisma = app.get(PrismaService);
-    config = app.get(ConfigService);
-    jwt = await app
-      .get(AuthService)
-      .getSignedToken(config.getOrThrow('READONLY_USERNAME'), READ_ONLY_ROLE);
-    pactum.request.setBaseUrl(`http://localhost:${config.get('PORT')}`);
-  });
-
-  beforeEach(async () => {
-    await resetDatabase(prisma);
-  });
-
-  afterAll(async () => {
-    await app.close();
-    await prisma.$disconnect();
-  });
+  const app = setupTestApp();
 
   it('signs in with the read-only credentials', async () => {
     const response = (await pactum
       .spec()
       .post('/api/auth/sign-in')
       .withBody({
-        userName: config.getOrThrow('READONLY_USERNAME'),
-        password: config.getOrThrow('READONLY_PASSWORD'),
+        userName: app.env('READONLY_USERNAME'),
+        password: app.env('READONLY_PASSWORD'),
       })
       .expectStatus(201)) as IncomingMessage;
 
@@ -57,65 +31,59 @@ describe('Read-only user e2e', () => {
       .spec()
       .post('/api/auth/sign-in')
       .withBody({
-        userName: config.getOrThrow('READONLY_USERNAME'),
-        password: config.getOrThrow('PASSWORD'),
+        userName: app.env('READONLY_USERNAME'),
+        password: app.env('PASSWORD'),
       })
       .expectStatus(403);
   });
 
   it('reads data', async () => {
-    const client = await prisma.client.create({ data: { lastName: 'Reader' } });
+    const client = await app.prisma.client.create({
+      data: { lastName: 'Reader' },
+    });
 
-    await pactum
-      .spec()
-      .get('/api/clients')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
-      .expectStatus(200);
-    await pactum
-      .spec()
+    await app.asReadOnly().get('/api/clients').expectStatus(200);
+    await app
+      .asReadOnly()
       .get(`/api/clients/${client.id}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .expectJsonLike({ lastName: 'Reader' });
   });
 
   it('may not create, change or delete data', async () => {
-    const client = await prisma.client.create({ data: { lastName: 'Reader' } });
+    const client = await app.prisma.client.create({
+      data: { lastName: 'Reader' },
+    });
 
-    await pactum
-      .spec()
+    await app
+      .asReadOnly()
       .post('/api/clients')
       .withBody({ lastName: 'New' })
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(403);
-    await pactum
-      .spec()
+    await app
+      .asReadOnly()
       .patch(`/api/clients/${client.id}`)
       .withBody({ lastName: 'Changed' })
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(403);
-    await pactum
-      .spec()
+    await app
+      .asReadOnly()
       .delete(`/api/clients/${client.id}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(403);
-    await pactum
-      .spec()
+    await app
+      .asReadOnly()
       .post('/api/daily-tasks/trigger/backup')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(403);
 
-    const unchanged = await prisma.client.findMany();
+    const unchanged = await app.prisma.client.findMany();
     expect(unchanged).toEqual([client]);
   });
 
   it('may call POST endpoints that only read data', async () => {
     // validation runs after the guards, so a 400 proves the role was accepted
-    await pactum
-      .spec()
+    await app
+      .asReadOnly()
       .post('/api/documents/bulk-pdf')
       .withBody({ ids: ['not-a-number'] })
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(400);
   });
 
@@ -124,10 +92,10 @@ describe('Read-only user e2e', () => {
     const expiringJwt = await app.get(JwtService).signAsync(
       {
         sub: 0,
-        userName: config.getOrThrow<string>('READONLY_USERNAME'),
+        userName: app.env('READONLY_USERNAME'),
         role: READ_ONLY_ROLE,
       },
-      { expiresIn: '1h', secret: config.getOrThrow<string>('JWT_SECRET') },
+      { expiresIn: '1h', secret: app.env('JWT_SECRET') },
     );
 
     const response = (await pactum

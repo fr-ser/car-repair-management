@@ -1,45 +1,15 @@
-import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import pactum from 'pactum';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { READ_ONLY_ROLE } from '@/src/auth/auth.dto';
-import { AuthService } from '@/src/auth/auth.service';
-import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
-import { PrismaService } from '@/src/prisma/prisma.service';
 import { MAX_SQL_ROWS } from '@/src/sql-query/sql-query.service';
 
-import { createTestClientApp, getValidJwt, resetDatabase } from './helpers';
+import { setupTestApp } from './helpers';
 
 describe('SQL query e2e', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
-  let jwt: string;
+  const app = setupTestApp();
 
   const query = (sql: string) =>
-    pactum
-      .spec()
-      .post('/api/sql')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
-      .withBody({ sql });
-
-  beforeAll(async () => {
-    [, app] = await createTestClientApp();
-    prisma = app.get(PrismaService);
-    jwt = await getValidJwt(app);
-    pactum.request.setBaseUrl(
-      `http://localhost:${app.get(ConfigService).get('PORT')}`,
-    );
-  });
-
-  beforeEach(async () => {
-    await resetDatabase(prisma);
-  });
-
-  afterAll(async () => {
-    await app.close();
-    await prisma.$disconnect();
-  });
+    app.asAdmin().post('/api/sql').withBody({ sql });
 
   it('requires authentication', async () => {
     await pactum
@@ -50,22 +20,16 @@ describe('SQL query e2e', () => {
   });
 
   it('is available to the read-only user', async () => {
-    const config = app.get(ConfigService);
-    const readOnlyJwt = await app
-      .get(AuthService)
-      .getSignedToken(config.getOrThrow('READONLY_USERNAME'), READ_ONLY_ROLE);
-
-    await pactum
-      .spec()
+    await app
+      .asReadOnly()
       .post('/api/sql')
-      .withCookies(AUTH_JWT_COOKIE_KEY, readOnlyJwt)
       .withBody({ sql: 'SELECT 1 AS one' })
       .expectStatus(200)
       .expectJsonLike({ rows: [[1]] });
   });
 
   it('returns the columns and rows of a query', async () => {
-    await prisma.client.create({
+    await app.prisma.client.create({
       data: { firstName: 'Ada', lastName: 'Lovelace' },
     });
 
@@ -107,11 +71,11 @@ describe('SQL query e2e', () => {
     ['CREATE TABLE hacked (id INTEGER)'],
     ['DELETE FROM Client RETURNING id'],
   ])('does not change the database: %s', async (sql) => {
-    await prisma.client.create({ data: { lastName: 'Unchanged' } });
+    await app.prisma.client.create({ data: { lastName: 'Unchanged' } });
 
     await query(sql).expectStatus(400);
 
-    const clients = await prisma.client.findMany();
+    const clients = await app.prisma.client.findMany();
     expect(clients.map((client) => client.lastName)).toEqual(['Unchanged']);
   });
 

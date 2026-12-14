@@ -1,34 +1,17 @@
-import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import * as pactum from 'pactum';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
-import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import { CreateDocumentDto, DOCUMENT_TYPE } from '@/src/documents/document.dto';
-import { PrismaService } from '@/src/prisma/prisma.service';
 
-import { createTestClientApp, getValidJwt, resetDatabase } from './helpers';
+import { setupTestApp } from './helpers';
 
 describe('Documents e2e', () => {
-  let app: INestApplication;
-  let prisma: PrismaService;
-  let jwt: string;
+  const app = setupTestApp();
   let orderId: number;
   let carId: number;
   let clientId: number;
 
-  beforeAll(async () => {
-    [, app] = await createTestClientApp();
-
-    prisma = app.get(PrismaService);
-    const config = app.get(ConfigService);
-    pactum.request.setBaseUrl(`http://localhost:${config.get('PORT')}`);
-    jwt = await getValidJwt(app);
-  });
-
   beforeEach(async () => {
-    await resetDatabase(prisma);
-    const order = await prisma.order.create({
+    const order = await app.prisma.order.create({
       data: {
         title: 'Inspection',
         orderNumber: 'Auf1',
@@ -72,16 +55,10 @@ describe('Documents e2e', () => {
     clientId = order.clientId;
   });
 
-  afterAll(async () => {
-    await app.close();
-    await prisma.$disconnect();
-  });
-
   async function createDocument(dto: CreateDocumentDto) {
-    const response = await pactum
-      .spec()
+    const response = await app
+      .asAdmin()
       .post('/api/documents')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody(dto)
       .expectStatus(201)
       .toss();
@@ -96,10 +73,9 @@ describe('Documents e2e', () => {
     });
     expect(invoice.documentNumber).toBe('26-03-001');
 
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .patch(`/api/orders/${orderId}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody({
         positions: [
           {
@@ -112,23 +88,17 @@ describe('Documents e2e', () => {
         ],
       })
       .expectStatus(200);
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .patch(`/api/clients/${clientId}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody({ lastName: 'Jones', city: 'Othertown' })
       .expectStatus(200);
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .patch(`/api/cars/${carId}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody({ licensePlate: 'NEW 2' })
       .expectStatus(200);
-    await pactum
-      .spec()
-      .delete(`/api/orders/${orderId}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
-      .expectStatus(200);
+    await app.asAdmin().delete(`/api/orders/${orderId}`).expectStatus(200);
 
     const expectedInvoice = {
       documentNumber: '26-03-001',
@@ -144,10 +114,9 @@ describe('Documents e2e', () => {
         { type: 'item', description: 'Oil change', amount: '1' },
       ],
     };
-    const response = await pactum
-      .spec()
+    const response = await app
+      .asAdmin()
       .get(`/api/documents/${invoice.id}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .expectJsonLike(expectedInvoice)
       .toss();
@@ -155,10 +124,9 @@ describe('Documents e2e', () => {
       2,
     );
 
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .get(`/api/documents/by-order/${orderId}`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .expectJsonLike([{ id: invoice.id }]);
   });
@@ -190,23 +158,21 @@ describe('Documents e2e', () => {
   });
 
   it('rejects an invoice for an order without line items and saves nothing', async () => {
-    await prisma.orderPosition.deleteMany({ where: { type: 'item' } });
+    await app.prisma.orderPosition.deleteMany({ where: { type: 'item' } });
 
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .post('/api/documents')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody({ orderId, type: DOCUMENT_TYPE.INVOICE })
       .expectStatus(400);
 
-    expect(await prisma.document.count()).toBe(0);
+    expect(await app.prisma.document.count()).toBe(0);
   });
 
   it('returns 404 for an unknown order', async () => {
-    await pactum
-      .spec()
+    await app
+      .asAdmin()
       .post('/api/documents')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody({ orderId: 999999, type: DOCUMENT_TYPE.OFFER })
       .expectStatus(404);
   });
@@ -223,10 +189,9 @@ describe('Documents e2e', () => {
       documentDate: '2026-03-17',
     });
 
-    const single = await pactum
-      .spec()
+    const single = await app
+      .asAdmin()
       .get(`/api/documents/${invoice.id}/pdf`)
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .expectStatus(200)
       .expectHeader('content-type', 'application/pdf')
       .expectHeader(
@@ -238,10 +203,9 @@ describe('Documents e2e', () => {
     expect(singlePdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(singlePdf.includes('factur-x.xml')).toBe(true);
 
-    const bulk = await pactum
-      .spec()
+    const bulk = await app
+      .asAdmin()
       .post('/api/documents/bulk-pdf')
-      .withCookies(AUTH_JWT_COOKIE_KEY, jwt)
       .withBody({ ids: [invoice.id, offer.id] })
       .expectStatus(201)
       .expectHeader('content-type', 'application/pdf')
