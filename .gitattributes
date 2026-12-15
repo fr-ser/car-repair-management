@@ -1,1 +1,8 @@
+# Check out text files with LF line endings on every platform.
+# Git for Windows defaults to CRLF, which breaks Prettier (lint), Makefiles and shell scripts,
+# and changes the checksums of migration.sql files.
+* text=auto eol=lf
+
 *.pdf binary
+*.ttf binary
+*.png binary

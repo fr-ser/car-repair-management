@@ -27,12 +27,6 @@
     "react-imask": "^7.6.1",
     "react-router-dom": "^7.18.7"
   },
-  "_comment_optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "npm has a but about lockfiles generated on macos being used on linux. Without this the tests in the CI fail"
-  },
-  "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "^4.70.0"
-  },
   "devDependencies": {
     "@eslint-react/eslint-plugin": "^5.30.8",
     "@eslint/js": "^10.0.1",

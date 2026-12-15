@@ -16,9 +16,13 @@ const SCRIPT = resolve('scripts/1970-01-01-migrate.js');
 const MIGRATIONS = resolve('prisma/migrations');
 
 function runMigrate(db: string, migrations: string) {
-  return spawnSync('node', [SCRIPT, '--db', db, '--migrations', migrations], {
-    encoding: 'utf8',
-  });
+  return spawnSync(
+    process.execPath,
+    [SCRIPT, '--db', db, '--migrations', migrations],
+    {
+      encoding: 'utf8',
+    },
+  );
 }
 
 function existingMigrations() {

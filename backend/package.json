@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "build": "rm -rf dist && nest build",
+    "build": "nest build",
     "format": "eslint --fix",
     "start": "nest start",
     "start:dev": "dotenv -e .env.development -- nest start --watch",
@@ -46,12 +46,6 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "tsx": "^4.23.15"
-  },
-  "_comment_optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "npm has a but about lockfiles generated on macos being used on linux. Without this the tests in the CI fail"
-  },
-  "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "^4.70.0"
   },
   "_comment_overrides": {
     "better-sqlite3": "better-sqlite3 13+ ships no prebuilt binary for 32-bit ARM (the production Raspberry Pi), which cannot compile native addons. Keep every copy, including the one @prisma/adapter-better-sqlite3 depends on, on the 12.x range of dependencies."

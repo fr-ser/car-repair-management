@@ -12,7 +12,7 @@ const MIGRATION = '20261205120000_harmonize_dates_and_timestamps';
 
 function runMigrate(db: string, migrations: string) {
   const result = spawnSync(
-    'node',
+    process.execPath,
     [SCRIPT, '--db', db, '--migrations', migrations],
     { encoding: 'utf8' },
   );
