@@ -6,7 +6,8 @@
   "scripts": {
     "lint": "eslint .",
     "format": "eslint . --fix",
-    "test": "playwright test"
+    "test": "npm run lint",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

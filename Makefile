@@ -30,24 +30,33 @@ start-playwright-services:
 	cd backend && npx dotenv -e .env.test tsx prisma/seed/playwright.ts
 	cd backend && DISABLE_REQUEST_LOGGING=false CONFIG_PATH=.env.test node dist/main
 
+lint-all: ## run linting across root, backend, and frontend
+	npm run lint
+	cd backend && npm run lint
+	cd frontend && npm run lint
+
 format-all: ## Format files in root, backend, and frontend
-	npx eslint --fix
+	npm run format
 	cd backend && npm run format
 	cd frontend && npm run format
 
 test-all: ## run all tests across all levels
 	cd frontend && npm run test
 	@$(MAKE) --directory backend test
+	npm run test
 	@$(MAKE) test-e2e
 
 test-e2e: ## run playwright e2e tests
 	cd backend && npx dotenv -e .env.test prisma generate
 	cd frontend && npm run build -- --mode test
 	cd backend && npm run build
-	npx playwright test
+	npm run test:e2e
+
+# Without a window system (e.g. WSL without WSLg) pass PLAYWRIGHT_UI_ARGS=--ui-host=0.0.0.0 and open the printed URL.
+PLAYWRIGHT_UI_ARGS ?= --ui
 
 test-e2e-dev: ## run playwright UI tests against the running development instance
-	CONFIG_PATH=./backend/.env.development PLAYWRIGHT_PORT=5173 npx playwright test --ui
+	CONFIG_PATH=./backend/.env.development PLAYWRIGHT_PORT=5173 npm run test:e2e -- $(PLAYWRIGHT_UI_ARGS)
 
 build-all: ## build backend and frontend for production
 	@# Vite bakes the VITE_* values of frontend/.env.production into the bundle at build time.

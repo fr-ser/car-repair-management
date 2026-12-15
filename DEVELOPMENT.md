@@ -13,6 +13,9 @@ The `engines` field of each `package.json`, together with `engine-strict=true` i
 ### Operating systems
 
 The project is developed on macOS and Linux.
+macOS works with its preinstalled `make` and shell tools.
+Its file system ignores the case of file names, so an import whose case does not match the file name works locally but fails in CI on Linux.
+
 On Windows, use [WSL 2](https://learn.microsoft.com/windows/wsl/install), not Windows itself: the Makefiles and scripts need a POSIX shell, the deployment needs `rsync`, and Windows sets its own `USERNAME` variable, which takes precedence over the login name in the `.env` files.
 
 In WSL:
@@ -23,7 +26,9 @@ In WSL:
   Do not use the Windows Node.js, which WSL also finds on the `PATH`: it installs Windows builds of native packages (e.g. `better-sqlite3`), which do not load in Linux.
 - After `make install-all`, install the system libraries that Chromium needs for the e2e tests once: `sudo npx playwright install-deps chromium`.
   The same applies to other Linux machines.
-- `make test-e2e-dev` opens a window, which needs WSLg (Windows 11).
+- Do not share `node_modules` between Windows and WSL: some dependencies install platform-specific binaries.
+- If the browser on Windows cannot reach the frontend, start it with `cd frontend && npm run dev -- --host`.
+- `make test-e2e-dev` opens a window, which needs WSLg (Windows 11); without it see [Testing](#testing).
 
 The repository's `.gitattributes` checks out text files with LF line endings on every platform.
 A clone made before that rule existed, with Git for Windows and its default `core.autocrlf=true`, may still have CRLF line endings; clone it again.
@@ -91,7 +96,11 @@ make build-all
 
 Run tests across the entire project: `make test-all`
 
-In order to run e2e tests with a UI use: `make test-e2e-dev`
+The e2e tests live in the root workspace:
+
+- `make test-e2e` builds the app and runs them against a clean test database
+- `make test-e2e-dev` runs them with a UI against the running development instance
+  (on WSL without WSLg: `make test-e2e-dev PLAYWRIGHT_UI_ARGS=--ui-host=0.0.0.0`, then open the printed URL in a browser)
 
 ## Dropbox integration
 

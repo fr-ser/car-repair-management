@@ -152,7 +152,9 @@ ssh -p "$SSH_PORT" "$SSH_USER@$SSH_ADDRESS" \
 
 # Store the secrets in the production environment
 gh secret set SSH_PRIVATE_KEY --env production < github-deploy
-ssh-keygen -F "[$SSH_ADDRESS]:$SSH_PORT" | grep -v '^#' | gh secret set SSH_KNOWN_HOSTS --env production
+# SSH stores the host key as "[address]:port", or as the bare address for port 22
+if [ "$SSH_PORT" = 22 ]; then KNOWN_HOST="$SSH_ADDRESS"; else KNOWN_HOST="[$SSH_ADDRESS]:$SSH_PORT"; fi
+ssh-keygen -F "$KNOWN_HOST" | grep -v '^#' | gh secret set SSH_KNOWN_HOSTS --env production
 gh secret set SSH_ADDRESS --env production --body "$SSH_ADDRESS"
 gh secret set SSH_PORT --env production --body "$SSH_PORT"
 gh secret set SSH_USER --env production --body "$SSH_USER"
@@ -162,7 +164,8 @@ gh secret set FRONTEND_ENV_PRODUCTION --env production < frontend/.env.productio
 rm github-deploy github-deploy.pub
 ```
 
-`SSH_KNOWN_HOSTS` is taken from your own `known_hosts`, so connect to the production machine once before running this.
+`SSH_KNOWN_HOSTS` is taken from your own `known_hosts`, so connect to the production machine once with the same `SSH_ADDRESS` and `SSH_PORT` before running this.
+If `ssh-keygen -F "$KNOWN_HOST"` prints nothing, the secret would be empty and the workflow fails in its "Set up SSH" step.
 To revoke the deploy key, remove its line from `~/.ssh/authorized_keys` on the production machine.
 
 ## Release from a local machine
@@ -248,17 +251,18 @@ To push only the scripts without a full deploy:
 make deploy-script
 ```
 
-To execute a script, SSH into the machine and run it from `~/apps/car-repair/`:
+To execute a script, SSH into the machine and run it with Node.js from `~/apps/car-repair/`.
+Scripts for the production machine are plain `.js` files that only use Node.js built-ins, because native addons and `prisma generate` are very slow or fail there:
 
 ```bash
 make deploy-ssh
-cd ~/apps/car-repair && yarn tsx scripts/<filename.ts> <args>
+cd ~/apps/car-repair && node scripts/<filename.js> <args>
 ```
 
 Example:
 
 ```bash
-cd ~/apps/car-repair && yarn tsx scripts/fix-document-timestamps.ts --db ./production.db
+cd ~/apps/car-repair && node scripts/2026-04-11-2-fix-all-timestamps.js --db ./production.db
 ```
 
 ## Scheduled tasks
