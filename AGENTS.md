@@ -170,7 +170,7 @@ The `deploy` job deliberately does not use it: production builds always start fr
 
 - Dev DB: `backend/dev.db`, Test DB: `backend/test.db`
 - Dev env file: `backend/.env.development`; test env: `backend/.env.test`
-- Dev log file: `make start-be` also appends the backend output to `/tmp/car-repair-dev.log` (`LOG_FILE_PATH` in `.env.development`), so `/api/logs` and the debug page work locally
+- Dev log file: `make start-be` also appends the backend output to `backend/car-repair-dev.log` (`LOG_FILE_PATH` in `.env.development`), so `/api/logs` and the debug page work locally
 - Default local credentials: `admin` / `local`
 
 ### Import ordering (Prettier)
@@ -221,6 +221,12 @@ German is only used where it is directly displayed to the end user in the UI (e.
   HTTPS for the domain is optional (`USE_HTTPS`, see `deployment-car-repair/README.md`): plain HTTP requests by IP address are never redirected, only those by host name.
   Do not use browser APIs that require a secure context (e.g. `crypto.randomUUID`, `navigator.clipboard`, Web Bluetooth, etc.).
   Use plain alternatives instead (e.g. a module-level counter or `Math.random()`-based ID for local keys).
+
+- **The local setup must work on macOS and on Linux, including WSL on Windows** (see "Operating systems" in `README.md`).
+  Do not hard-code absolute paths of tools or files (e.g. `/usr/bin/curl`, `/tmp/...`); put local files in the package folder and add them to `.gitignore`.
+  Spawn Node.js with `process.execPath`, not `'node'`.
+  `package.json` scripts must also run in `cmd.exe`, which npm uses on Windows: no Unix commands (e.g. `rm`) and no `VAR=value command`; use the `Makefile` instead.
+  Never override `PATH` as a make variable (e.g. `make foo PATH=bar`): make passes it to the recipes as their search path.
 
 - **Backend scripts (`backend/scripts/`) must be plain `.js` files using only Node.js built-ins.**
   The production machine (Raspberry Pi ARMv7) compiles native addons only very slowly and `prisma generate` fails there.

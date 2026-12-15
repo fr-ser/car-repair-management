@@ -9,7 +9,7 @@ help: ## Show help
 	@npm run
 
 # Must match LOG_FILE_PATH in .env.development, so the debug page and /api/logs have logs to show locally
-DEV_LOG_FILE := /tmp/car-repair-dev.log
+DEV_LOG_FILE := car-repair-dev.log
 
 start: ## starts the BE server (output is also appended to the dev log file)
 	npm run start:dev 2>&1 | tee -a $(DEV_LOG_FILE)
@@ -32,29 +32,32 @@ run-prisma-studio: ## start prisma studio
 db-create-migration: ## create prisma client and migrate DB
 	npx dotenv -e $${CONFIG_PATH:-.env.development} prisma migrate dev
 
+# Login cookie of the trigger commands (ignored by git)
+SESSION_COOKIE_FILE := car-repair-session.txt
+
 _login: ## (internal) authenticate and store session cookie
-	@/usr/bin/curl -s -c /tmp/.car-repair-session \
+	@curl -s -c $(SESSION_COOKIE_FILE) \
 		-X POST http://localhost:8080/api/auth/sign-in \
 		-H "Content-Type: application/json" \
 		-d '{"userName":"admin","password":"local"}' > /dev/null
 
-_trigger: ## (internal) POST to a trigger endpoint; usage: make _trigger PATH=backup
-	@/usr/bin/curl -s -o /dev/null -w "%{http_code}" \
-		-b /tmp/.car-repair-session \
-		-X POST http://localhost:8080/api/daily-tasks/trigger/$(PATH)
+_trigger: ## (internal) POST to a trigger endpoint; usage: make _trigger TASK=backup
+	@curl -s -o /dev/null -w "%{http_code}" \
+		-b $(SESSION_COOKIE_FILE) \
+		-X POST http://localhost:8080/api/daily-tasks/trigger/$(TASK)
 	@echo ""
 
 task-backup: _login ## manually trigger backup (requires running dev server)
-	@$(MAKE) _trigger PATH=backup
+	@$(MAKE) _trigger TASK=backup
 
 task-birthday: _login ## manually trigger birthday reminders (requires running dev server)
-	@$(MAKE) _trigger PATH=birthday
+	@$(MAKE) _trigger TASK=birthday
 
 task-tuev: _login ## manually trigger TÜV reminders (requires running dev server)
-	@$(MAKE) _trigger PATH=tuev
+	@$(MAKE) _trigger TASK=tuev
 
 task-dyndns: _login ## manually trigger the dynamic DNS update (requires running dev server, DYNDNS_API_KEY and DYNDNS_HOST)
-	@$(MAKE) _trigger PATH=dyndns
+	@$(MAKE) _trigger TASK=dyndns
 
 db-init: ## initialise a new dev database
 	rm -f ./dev.db

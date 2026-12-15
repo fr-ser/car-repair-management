@@ -12,6 +12,24 @@ Make sure you have the following installed:
 Newer major versions of Node.js are not supported, because the production machine cannot run them (see [`deployment-car-repair/README.md`](deployment-car-repair/README.md#nodejs-version)).
 The `engines` field of each `package.json`, together with `engine-strict=true` in its `.npmrc`, makes `npm install` fail on any other Node.js version.
 
+### Operating systems
+
+The project is developed on macOS and Linux.
+On Windows, use [WSL 2](https://learn.microsoft.com/windows/wsl/install), not Windows itself: the Makefiles and scripts need a POSIX shell, the deployment needs `rsync`, and Windows sets its own `USERNAME` variable, which takes precedence over the login name in the `.env` files.
+
+In WSL:
+
+- Clone the repository with WSL's `git` into the Linux file system (e.g. `~/code/`), not under `/mnt/c/`.
+  There, file changes do not reach the watchers of `make start-be` and `make start-fe`, and `npm install` is much slower.
+- Install Node.js inside WSL, as described above.
+  Do not use the Windows Node.js, which WSL also finds on the `PATH`: it installs Windows builds of native packages (e.g. `better-sqlite3`), which do not load in Linux.
+- After `make install-all`, install the system libraries that Chromium needs for the e2e tests once: `sudo npx playwright install-deps chromium`.
+  The same applies to other Linux machines.
+- `make test-e2e-dev` opens a window, which needs WSLg (Windows 11).
+
+The repository's `.gitattributes` checks out text files with LF line endings on every platform.
+A clone made before that rule existed, with Git for Windows and its default `core.autocrlf=true`, may still have CRLF line endings; clone it again.
+
 ---
 
 ## Project Structure
