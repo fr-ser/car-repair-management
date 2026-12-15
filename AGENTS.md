@@ -32,9 +32,12 @@ Everything else goes in the `Makefile`.
 
 - `README.md`: short overview for people new to the repository (what the app does, quick start, links); keep it short
 - `DEVELOPMENT.md`: developer setup, operating systems, running, testing and building
-- `backend/README.md`: database migrations and the Dropbox integration
+- `backend/README.md`: database migrations, the Dropbox integration and authentication
+- `frontend/README.md`: frontend folder structure
 - `deployment-car-repair/README.md`: production machine, deployment and operations
 - `docs/decisions.md`: architecture decision records; add new decisions there
+
+This file is only for agents: the READMEs and other docs are for humans and must not refer to it, so put anything humans need there instead.
 
 ## Commands
 
@@ -43,12 +46,18 @@ Everything else goes in the `Makefile`.
 ```bash
 make install-all          # Install all dependencies
 make build-all            # Build both for production
+make lint-all             # Lint root, backend, frontend
 make format-all           # Auto-fix lint issues (root, backend, frontend)
-make test-all             # All tests: frontend, backend, e2e
+make test-all             # All tests: frontend, backend, root lint, e2e
+make test-e2e             # Build, then run the Playwright e2e tests
 make test-e2e-dev         # Playwright e2e tests with UI
 ```
 
+The root `npm run test` (and `npm run lint`) lints the e2e tests in `tests/`, `playwright.config.ts` and the scripts in `deployment-car-repair/`.
+
 ### Remote target (Raspberry Pi) — always use the Makefile as reference
+
+For reference only: agents never run these (see "Never run deployment commands" below).
 
 ```bash
 make deploy-build-no-test # Build and upload to production machine, without tests
@@ -204,7 +213,22 @@ Exception: when a file has a single export whose name matches the filename, use 
 All non-user-facing values must be in English: variable names, constants, enum values, database field values, seed data content, comments, commit messages, test descriptions, and any other code-level strings.
 German is only used where it is directly displayed to the end user in the UI (e.g. button labels, column headers, form labels, error messages shown on screen).
 
+### Error handling
+
+- Keep try-catch blocks as small as possible — only the operations that can actually throw should be inside.
+  This makes error attribution clear and avoids the anti-pattern of thoughtless global try-catch sections with generic handling.
+
+### Data validation
+
+- Data already in the database should be considered correct.
+  SQLite's column types are loose, so where that is not enough we rely on backend validation at write time instead.
+- If we find a case where stored data needs to be correct but the write path lacks validation for it, add the missing validation there (DTOs with `class-validator`) rather than re-checking or type-guarding the value every time it is read.
+
 ## AI Agent instructions
+
+- **IMPORTANT: Never run deployment commands.**
+  Do not run the `deploy-*` Makefile targets, the targets in `deployment-car-repair/Makefile`, `scp` or `rsync` transfers, or SSH commands targeting the production machine.
+  Deployment must always be done manually by the user.
 
 - Plans should not include manual testing steps.
   Verification sections should only reference automated tests (unit, e2e).

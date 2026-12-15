@@ -83,13 +83,14 @@ export DROPBOX_REFRESH_TOKEN=<value printed by the script>
 
 ## Authentication
 
-Most endpoints are authenticated and require a JWT to access them.
-
-Locally this token can be used:
+All endpoints except the sign-in need the login cookie, which `POST /api/auth/sign-in` sets.
+Locally, sign in with `curl` and send the cookie with every request:
 
 ```sh
-curl localhost:8080/api/articles -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsImVtYWlsIjoiYWRtaW5AbG9jYWwuY29tIiwiaWF0IjoxNzU2NjU3OTEyLCJleHAiOjY0OTAyOTc5MTJ9.v5yd9UItMQh7Sj48dZn7qC1eIoNZ3iJNJyUH-UBZZ3c'
+curl -c car-repair-session.txt -H 'Content-Type: application/json' \
+  -d '{"userName": "admin", "password": "local"}' localhost:8080/api/auth/sign-in
+curl -b car-repair-session.txt localhost:8080/api/articles
 ```
 
-This token has been manually generated for a very long expiration.
-As long as the JWT secret stays the same it can be used.
+The `task-*` targets in the `Makefile` work the same way and use the same cookie file, which git ignores.
+For the read-only login and production see `deployment-car-repair/README.md`.

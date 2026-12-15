@@ -7,7 +7,7 @@ name: deploy
 #
 # Required configuration in the GitHub environment "production":
 #   secrets.SSH_PRIVATE_KEY          private key of a deploy key authorized on the production machine
-#   secrets.SSH_KNOWN_HOSTS          output of `ssh-keyscan -p <port> <address>`
+#   secrets.SSH_KNOWN_HOSTS          known_hosts entry of the production machine
 #   secrets.SSH_ADDRESS              address of the production machine
 #   secrets.SSH_PORT                 SSH port of the production machine
 #   secrets.SSH_USER                 SSH user on the production machine
@@ -124,6 +124,12 @@ jobs:
             StrictHostKeyChecking yes
           EOF
           chmod 600 ~/.ssh/id_deploy ~/.ssh/config ~/.ssh/known_hosts
+
+          if [ "$SSH_PORT" = 22 ]; then known_host="$SSH_ADDRESS"; else known_host="[$SSH_ADDRESS]:$SSH_PORT"; fi
+          if ! ssh-keygen -F "$known_host" -f ~/.ssh/known_hosts > /dev/null; then
+            echo "::error::secret SSH_KNOWN_HOSTS has no entry for SSH_ADDRESS and SSH_PORT (see deployment-car-repair/README.md)"
+            exit 1
+          fi
 
       - name: Upload
         if: env.ACTION == 'deploy' || env.ACTION == 'upload'

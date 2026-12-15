@@ -34,3 +34,14 @@ jobs:
           directories: frontend
       - name: Run tests
         run: npm run test
+
+  test-root:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Install dependencies
+        uses: ./.github/actions/install-dependencies
+        with:
+          directories: .
+      - name: Run tests
+        run: npm run test
