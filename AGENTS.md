@@ -28,6 +28,14 @@ These stay in `package.json` for familiarity — CI, editors, and developers exp
 When adding a new command: if it is `dev/build/test/lint/format`, add it to the relevant `package.json`.
 Everything else goes in the `Makefile`.
 
+## Documentation
+
+- `README.md`: short overview for people new to the repository (what the app does, quick start, links); keep it short
+- `DEVELOPMENT.md`: developer setup, operating systems, running, testing and building
+- `backend/README.md`: database migrations and the Dropbox integration
+- `deployment-car-repair/README.md`: production machine, deployment and operations
+- `docs/decisions.md`: architecture decision records; add new decisions there
+
 ## Commands
 
 ### Root (Makefile)
@@ -222,7 +230,7 @@ German is only used where it is directly displayed to the end user in the UI (e.
   Do not use browser APIs that require a secure context (e.g. `crypto.randomUUID`, `navigator.clipboard`, Web Bluetooth, etc.).
   Use plain alternatives instead (e.g. a module-level counter or `Math.random()`-based ID for local keys).
 
-- **The local setup must work on macOS and on Linux, including WSL on Windows** (see "Operating systems" in `README.md`).
+- **The local setup must work on macOS and on Linux, including WSL on Windows** (see "Operating systems" in `DEVELOPMENT.md`).
   Do not hard-code absolute paths of tools or files (e.g. `/usr/bin/curl`, `/tmp/...`); put local files in the package folder and add them to `.gitignore`.
   Spawn Node.js with `process.execPath`, not `'node'`.
   `package.json` scripts must also run in `cmd.exe`, which npm uses on Windows: no Unix commands (e.g. `rm`) and no `VAR=value command`; use the `Makefile` instead.
