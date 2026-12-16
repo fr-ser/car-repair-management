@@ -112,6 +112,7 @@ Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each modul
 
 `app-logs/` exposes the application log at `GET /api/logs` (with grep-like filters and a minimum `level`) so it can be read without SSH; see `deployment-car-repair/README.md`.
 `common/app-logger.ts` (`AppLogger`) is the Nest logger: German-time timestamps and the prefix with the level on every line, stack traces included, so filtering by level keeps them.
+`main.ts` sets it before anything else and registers `common/process-error-handlers.ts`, which logs uncaught exceptions and unhandled rejections as `FATAL` and then exits; log through a Nest `Logger`, not `console`, so lines keep the prefix.
 The request log (`common/middleware/request-logger.ts`) logs status 5xx as `ERROR` and scanners and non-browsers as `WARN`; morgan escapes control characters in token values, so the level is added by the format function, not by a token.
 `app-info/` returns `PUBLIC_URL` at `GET /api/app-info`; the frontend's `PublicUrlHint` shows it to users who opened the app by IP address.
 `daily-tasks/dyndns.service.ts` updates the DNSExit entry `DYNDNS_HOST` every 12 minutes, only when the public IP address changed.

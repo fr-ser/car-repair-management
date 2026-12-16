@@ -22,7 +22,13 @@ import {
   initRequestLogger,
   requestLogger,
 } from './common/middleware/request-logger';
+import { registerProcessErrorHandlers } from './common/process-error-handlers';
 import { getConfig } from './config';
+
+// set before anything can log, so every line (also of a failed start) has the prefix with the level
+const appLogger = new AppLogger();
+Logger.overrideLogger(appLogger);
+registerProcessErrorHandlers();
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -57,7 +63,7 @@ async function bootstrap() {
   });
 
   const app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
-    logger: new AppLogger(),
+    logger: appLogger,
   });
 
   initRequestLogger(new Logger('HTTP'));
@@ -85,6 +91,6 @@ async function bootstrap() {
 }
 
 bootstrap().catch((err) => {
-  console.error('Failed to bootstrap application:', err);
+  new Logger('Bootstrap').fatal('Failed to bootstrap application', err);
   process.exit(1);
 });

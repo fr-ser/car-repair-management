@@ -275,8 +275,9 @@ The application log (`app.log`, trimmed daily to the most recent ~670 KB) can be
 It uses the normal login, so the easiest way is to open the URL in a browser that is logged in to the app, e.g. on a phone.
 The app has a hidden debug page (`/debug`) that shows the logs filtered with the options below, or downloads them: double-click or double-tap the title "Web-Verwaltung v2" in the menu bar to show a "Debug" item in the navigation (do it again to hide it).
 
-Every line starts with its level (`LOG`, `WARN` or `ERROR`), including each line of a stack trace.
+Every line starts with its level (`LOG`, `WARN`, `ERROR` or `FATAL`), including each line of a stack trace.
 Failed requests (status 5xx) are logged as `ERROR`, requests from scanners and non-browsers as `WARN`.
+An error that crashes the app (an uncaught exception, an unhandled promise rejection or a failed start) is logged as `FATAL` before pm2 restarts it.
 
 The endpoint returns plain text with color codes removed, and accepts these optional query params:
 
