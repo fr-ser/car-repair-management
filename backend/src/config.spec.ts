@@ -6,26 +6,35 @@ describe('validate config', () => {
   // the unit tests run with .env.test loaded, which is a complete config
   const env = { ...process.env } as Record<string, unknown>;
 
-  it('accepts a config with and without a read-only user', () => {
+  it('accepts a config with and without the optional users', () => {
     expect(() => validate(env)).not.toThrow();
     expect(() =>
       validate({
         ...env,
+        ADMINISTRATION_USERNAME: undefined,
+        ADMINISTRATION_PASSWORD: undefined,
         READONLY_USERNAME: undefined,
         READONLY_PASSWORD: undefined,
       }),
     ).not.toThrow();
   });
 
-  it('requires the read-only username and password together', () => {
-    expect(() => validate({ ...env, READONLY_PASSWORD: undefined })).toThrow(
-      'must be set together',
-    );
-  });
+  it.each(['ADMINISTRATION_PASSWORD', 'READONLY_PASSWORD'])(
+    'requires the username together with %s',
+    (name) => {
+      expect(() => validate({ ...env, [name]: undefined })).toThrow(
+        'must be set together',
+      );
+    },
+  );
 
-  it('rejects a read-only user with the admin username', () => {
-    expect(() => validate({ ...env, READONLY_USERNAME: env.USERNAME })).toThrow(
-      'must differ from USERNAME',
+  it.each([
+    ['ADMINISTRATION_USERNAME', 'USERNAME'],
+    ['READONLY_USERNAME', 'USERNAME'],
+    ['READONLY_USERNAME', 'ADMINISTRATION_USERNAME'],
+  ])('rejects %s equal to %s', (name, other) => {
+    expect(() => validate({ ...env, [name]: env[other] })).toThrow(
+      'must differ',
     );
   });
 

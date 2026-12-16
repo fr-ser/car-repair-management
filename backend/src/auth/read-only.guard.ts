@@ -8,7 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 
 import { ALLOW_READ_ONLY_KEY } from './auth.decorator';
-import { READ_ONLY_ROLE, TokenDto } from './auth.dto';
+import { AuthenticatedUser, READ_ONLY_ROLE } from './auth.dto';
 
 const READ_METHODS = ['GET', 'HEAD'];
 
@@ -19,7 +19,7 @@ export class ReadOnlyGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();
-    const user = request.user as TokenDto | undefined;
+    const user = request.user as AuthenticatedUser | undefined;
 
     if (user?.role !== READ_ONLY_ROLE) return true;
     if (READ_METHODS.includes(request.method)) return true;

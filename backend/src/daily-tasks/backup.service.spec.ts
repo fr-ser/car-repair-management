@@ -155,11 +155,9 @@ describe('BackupService.backupDatabase', () => {
 });
 
 describe('BackupService.run', () => {
-  function makeService() {
+  function makeService(adminEmail = 'admin@example.com') {
     const emailService = { send: vi.fn().mockResolvedValue(undefined) };
-    const configService = {
-      getOrThrow: vi.fn().mockReturnValue('admin@example.com'),
-    };
+    const configService = { get: vi.fn().mockReturnValue(adminEmail) };
     const service = new BackupService(
       {} as never,
       {} as never,
@@ -200,6 +198,23 @@ describe('BackupService.run', () => {
     expect(options.to).toBe('admin@example.com');
     expect(options.subject).toContain('Backup fehlgeschlagen');
     expect(options.text).toContain('Dropbox unreachable');
+  });
+
+  it('skips the email and logs an error when APP_MAIL_ADMIN_TO is not set', async () => {
+    const { service, emailService } = makeService('');
+    vi.spyOn(service, 'backupDatabase').mockRejectedValue(
+      new Error('Dropbox unreachable'),
+    );
+    vi.spyOn(service, 'backupDocuments').mockResolvedValue();
+    const logError = vi.spyOn(Logger.prototype, 'error');
+
+    await expect(service.run(dayjs('2026-03-15'))).rejects.toThrow(
+      'Backup failed',
+    );
+    expect(emailService.send).not.toHaveBeenCalled();
+    expect(logError).toHaveBeenCalledWith(
+      'No backup failure email sent: APP_MAIL_ADMIN_TO is not set',
+    );
   });
 
   it('still rethrows the backup error when sending the email fails', async () => {

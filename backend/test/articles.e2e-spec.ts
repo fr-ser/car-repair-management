@@ -15,7 +15,7 @@ describe('Articles e2e', () => {
     };
 
     await app
-      .asAdmin()
+      .asUser()
       .post('/api/articles')
       .withBody(article)
       .expectStatus(201)
@@ -30,7 +30,7 @@ describe('Articles e2e', () => {
     await app.prisma.article.createMany({ data: articles });
 
     await app
-      .asAdmin()
+      .asUser()
       .get('/api/articles')
       .withQueryParams({ page: 1, limit: 10 })
       .expectStatus(200)
@@ -43,7 +43,7 @@ describe('Articles e2e', () => {
     });
 
     await app
-      .asAdmin()
+      .asUser()
       .patch('/api/articles/foo1')
       .withBody({ description: 'baz', price: '2.4' })
       .expectStatus(200)
@@ -56,7 +56,7 @@ describe('Articles e2e', () => {
     });
 
     await app
-      .asAdmin()
+      .asUser()
       .patch(`/api/articles/${encodeURIComponent('A/1')}`)
       .withBody({ id: 'A/2' })
       .expectStatus(400);
@@ -68,7 +68,7 @@ describe('Articles e2e', () => {
     });
 
     await app
-      .asAdmin()
+      .asUser()
       .patch(`/api/articles/${encodeURIComponent('A/1')}`)
       .withBody({ amount: null })
       .expectStatus(200)

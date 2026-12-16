@@ -5,7 +5,13 @@ import { CookieOptions, Response } from 'express';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
-import { ADMIN_ROLE, LoginDto, READ_ONLY_ROLE, Role } from './auth.dto';
+import {
+  ADMINISTRATION_ROLE,
+  LoginDto,
+  READ_ONLY_ROLE,
+  Role,
+  USER_ROLE,
+} from './auth.dto';
 import { safeCompare } from './basic-auth';
 
 // sameSite 'strict' keeps other sites from sending requests with the login cookie (CSRF)
@@ -31,7 +37,12 @@ export class AuthService {
       {
         userName: this.config.getOrThrow<string>('USERNAME'),
         password: this.config.getOrThrow<string>('PASSWORD'),
-        role: ADMIN_ROLE,
+        role: USER_ROLE,
+      },
+      {
+        userName: this.config.get<string>('ADMINISTRATION_USERNAME'),
+        password: this.config.get<string>('ADMINISTRATION_PASSWORD'),
+        role: ADMINISTRATION_ROLE,
       },
       {
         userName: this.config.get<string>('READONLY_USERNAME'),
@@ -54,7 +65,7 @@ export class AuthService {
 
   async getSignedToken(
     userName: string,
-    role: Role = ADMIN_ROLE,
+    role: Role = USER_ROLE,
   ): Promise<string> {
     const payload = {
       sub: 0,

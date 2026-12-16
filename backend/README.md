@@ -93,4 +93,5 @@ curl -b car-repair-session.txt localhost:8080/api/articles
 ```
 
 The `task-*` targets in the `Makefile` work the same way and use the same cookie file, which git ignores.
+Locally, `admin` is the administration user; the workshop user is `user` (see "User roles" in the root `README.md`).
 For the read-only login and production see `deployment-car-repair/README.md`.

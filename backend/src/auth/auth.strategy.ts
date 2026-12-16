@@ -6,7 +6,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_RENEW_THRESHOLD_S } from '@/src/config';
 
-import { TokenDto } from './auth.dto';
+import { AuthenticatedUser, TokenDto, roleOfToken } from './auth.dto';
 import { AuthService } from './auth.service';
 
 @Injectable()
@@ -25,19 +25,20 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  async validate(req: Request, payload: TokenDto) {
+  async validate(req: Request, payload: TokenDto): Promise<AuthenticatedUser> {
+    const user = { ...payload, role: roleOfToken(payload.role) };
     const currentTime = Math.floor(Date.now() / 1000);
     const timeUntilExpiry = payload.exp - currentTime;
 
-    if (timeUntilExpiry > JWT_RENEW_THRESHOLD_S) return payload;
+    if (timeUntilExpiry > JWT_RENEW_THRESHOLD_S) return user;
 
     const newToken = await this.authService.getSignedToken(
-      payload.userName,
-      payload.role,
+      user.userName,
+      user.role,
     );
 
     this.authService.setAuthCookie(req.res as Response, newToken);
 
-    return payload;
+    return user;
   }
 }

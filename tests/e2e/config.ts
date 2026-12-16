@@ -8,4 +8,4 @@ export const USER_NAME = process.env.USERNAME as string;
 export const PASS_WORD = process.env.PASSWORD as string;
 
 /** Login cookie saved by auth.setup.ts and loaded by every other test */
-export const STORAGE_STATE = 'playwright/.auth/admin.json';
+export const STORAGE_STATE = 'playwright/.auth/user.json';

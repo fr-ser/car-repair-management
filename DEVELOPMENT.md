@@ -79,10 +79,12 @@ On first run, also initialise the local development database:
 cd backend && make db-init
 ```
 
-This creates a seeded database with a default user:
+This creates a seeded database.
+`backend/.env.development` defines a local login for each [user role](README.md#user-roles), all with the password `local`:
 
-- local user: `admin`
-- local password: `local`
+- `user`: the workshop
+- `admin`: the administration, which also sees the debug page
+- `reader`: the read-only API login for AI assistants
 
 ## Build for production
 

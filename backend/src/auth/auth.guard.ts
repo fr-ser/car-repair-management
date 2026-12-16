@@ -11,7 +11,7 @@ import { Request } from 'express';
 import { GLOBAL_API_PREFIX } from '@/src/config';
 
 import { ALLOW_BASIC_AUTH_KEY, IS_PUBLIC_KEY } from './auth.decorator';
-import { READ_ONLY_ROLE, TokenDto } from './auth.dto';
+import { AuthenticatedUser, READ_ONLY_ROLE } from './auth.dto';
 import { getBasicCredentials, isReadOnlyUser } from './basic-auth';
 
 @Injectable()
@@ -48,7 +48,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       if (!allowBasicAuth || !isReadOnlyUser(credentials, userName, password)) {
         throw new UnauthorizedException();
       }
-      const user: TokenDto = {
+      const user: AuthenticatedUser = {
         sub: 0,
         userName: credentials.userName,
         role: READ_ONLY_ROLE,

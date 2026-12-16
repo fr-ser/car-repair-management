@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 
 import { configureApp } from '@/src/app-setup';
 import { AppModule } from '@/src/app.module';
-import { READ_ONLY_ROLE } from '@/src/auth/auth.dto';
+import { ADMINISTRATION_ROLE, READ_ONLY_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import { PrismaService } from '@/src/prisma/prisma.service';
@@ -28,7 +28,8 @@ export async function resetDatabase(prisma: PrismaService) {
  */
 export function setupTestApp({ resetDb = true } = {}) {
   let app: INestApplication;
-  let adminJwt: string;
+  let userJwt: string;
+  let administrationJwt: string;
   let readOnlyJwt: string;
 
   const testApp = {
@@ -38,8 +39,11 @@ export function setupTestApp({ resetDb = true } = {}) {
     },
     /** A setting from the test environment file */
     env: (name: string) => app.get(ConfigService).getOrThrow<string>(name),
-    /** A pactum request with the login cookie of the admin */
-    asAdmin: () => pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, adminJwt),
+    /** A pactum request with the login cookie of the workshop user */
+    asUser: () => pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, userJwt),
+    /** A pactum request with the login cookie of the administration user */
+    asAdministration: () =>
+      pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, administrationJwt),
     /** A pactum request with the login cookie of the read-only user */
     asReadOnly: () =>
       pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, readOnlyJwt),
@@ -57,7 +61,11 @@ export function setupTestApp({ resetDb = true } = {}) {
     pactum.request.setBaseUrl(`http://localhost:${port}`);
 
     const auth = app.get(AuthService);
-    adminJwt = await auth.getSignedToken(testApp.env('USERNAME'));
+    userJwt = await auth.getSignedToken(testApp.env('USERNAME'));
+    administrationJwt = await auth.getSignedToken(
+      testApp.env('ADMINISTRATION_USERNAME'),
+      ADMINISTRATION_ROLE,
+    );
     readOnlyJwt = await auth.getSignedToken(
       testApp.env('READONLY_USERNAME'),
       READ_ONLY_ROLE,

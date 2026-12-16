@@ -1,15 +1,39 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchLogs } from '@/src/services/backend-service';
+import {
+  CurrentUser,
+  fetchCurrentUser,
+  fetchDatabaseOverview,
+  fetchLogs,
+} from '@/src/services/backend-service';
 import { RequestError } from '@/src/types/errors';
 
 import DebugPage from '../DebugPage';
 
 vi.mock('@/src/services/backend-service', async () => {
   const actual = await vi.importActual('@/src/services/backend-service');
-  return { ...actual, fetchLogs: vi.fn() };
+  return {
+    ...actual,
+    fetchCurrentUser: vi.fn(),
+    fetchDatabaseOverview: vi.fn(),
+    fetchLogs: vi.fn(),
+  };
 });
+
+const administration: CurrentUser = {
+  userName: 'admin',
+  role: 'administration',
+};
+
+/** Renders the page and waits until the role of the user is known */
+async function renderAs(user: CurrentUser) {
+  vi.mocked(fetchCurrentUser).mockResolvedValue(user);
+  render(<DebugPage />);
+  await screen.findByText(/Debug/);
+  await vi.waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+}
 
 function fillForm() {
   fireEvent.change(screen.getByLabelText('Filter (Regex)'), {
@@ -24,8 +48,8 @@ function fillForm() {
 }
 
 describe('DebugPage', () => {
-  beforeEach(() => {
-    render(<DebugPage />);
+  beforeEach(async () => {
+    await renderAs(administration);
   });
 
   it('links to the filtered logs for downloading', () => {
@@ -116,11 +140,45 @@ describe('DebugPage', () => {
 });
 
 describe('DebugPage tabs', () => {
-  it('switches to the SQL query', () => {
-    render(<DebugPage />);
+  it('switches to the SQL query', async () => {
+    await renderAs(administration);
     fireEvent.click(screen.getByRole('tab', { name: 'SQL' }));
 
     expect(screen.getByLabelText('SQL (nur lesend)')).toBeInTheDocument();
     expect(screen.queryByLabelText('Filter (Regex)')).toBeNull();
   });
+});
+
+describe('DebugPage database overview', () => {
+  it('shows the count and newest creation time of each table', async () => {
+    vi.mocked(fetchDatabaseOverview).mockResolvedValue([
+      { entity: 'clients', count: 12, lastCreatedAt: '2026-02-01T08:30:00Z' },
+      { entity: 'articles', count: 0, lastCreatedAt: null },
+    ]);
+    await renderAs(administration);
+    fireEvent.click(screen.getByRole('tab', { name: 'Datenbank' }));
+
+    const table = await screen.findByTestId('database-overview');
+    const rows = within(table).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent(
+      `Kunden12${dayjs('2026-02-01T08:30:00Z').format('DD.MM.YYYY HH:mm')}`,
+    );
+    expect(rows[2]).toHaveTextContent('Artikel0–');
+  });
+});
+
+describe('DebugPage access', () => {
+  it.each(['user', 'readonly'] as const)(
+    'shows nothing of the debug tools to the role %s',
+    async (role) => {
+      await renderAs({ userName: 'someone', role });
+
+      expect(
+        screen.getByText(
+          'Diese Seite ist nur für die Administration verfügbar.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'Logs' })).toBeNull();
+    },
+  );
 });

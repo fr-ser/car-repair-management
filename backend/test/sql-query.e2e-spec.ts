@@ -9,7 +9,7 @@ describe('SQL query e2e', () => {
   const app = setupTestApp();
 
   const query = (sql: string) =>
-    app.asAdmin().post('/api/sql').withBody({ sql });
+    app.asAdministration().post('/api/sql').withBody({ sql });
 
   it('requires authentication', async () => {
     await pactum
@@ -17,6 +17,14 @@ describe('SQL query e2e', () => {
       .post('/api/sql')
       .withBody({ sql: 'SELECT 1' })
       .expectStatus(401);
+  });
+
+  it('is not available to the workshop user', async () => {
+    await app
+      .asUser()
+      .post('/api/sql')
+      .withBody({ sql: 'SELECT 1' })
+      .expectStatus(403);
   });
 
   it('is available to the read-only user', async () => {

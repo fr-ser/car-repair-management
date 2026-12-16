@@ -12,10 +12,12 @@ import { ArticlesModule } from './articles/articles.module';
 import { JwtAuthGuard } from './auth/auth.guard';
 import { AuthModule } from './auth/auth.module';
 import { ReadOnlyGuard } from './auth/read-only.guard';
+import { RolesGuard } from './auth/roles.guard';
 import { CarsModule } from './cars/cars.module';
 import { ClientsModule } from './clients/clients.module';
 import { ENV_FILE_PATH, validate } from './config';
 import { DailyTasksModule } from './daily-tasks/daily-tasks.module';
+import { DatabaseOverviewModule } from './database-overview/database-overview.module';
 import { DocumentsModule } from './documents/documents.module';
 import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -62,6 +64,7 @@ import { SqlQueryModule } from './sql-query/sql-query.module';
     DailyTasksModule,
     LogsModule,
     SqlQueryModule,
+    DatabaseOverviewModule,
     AppInfoModule,
   ],
   providers: [
@@ -69,10 +72,14 @@ import { SqlQueryModule } from './sql-query/sql-query.module';
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
-    // must come after JwtAuthGuard, which sets the user it checks
+    // must come after JwtAuthGuard, which sets the user they check
     {
       provide: APP_GUARD,
       useClass: ReadOnlyGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
   ],
 })

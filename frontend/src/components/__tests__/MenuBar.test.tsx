@@ -1,12 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { signOut } from '@/src/services/backend-service';
+import {
+  UserRole,
+  fetchCurrentUser,
+  signOut,
+} from '@/src/services/backend-service';
 
 import MenuBar from '../MenuBar';
 
-vi.mock('@/src/services/backend-service', () => ({ signOut: vi.fn() }));
+vi.mock('@/src/services/backend-service', () => ({
+  fetchCurrentUser: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -14,54 +21,53 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
-function doubleClick(element: HTMLElement) {
-  fireEvent.click(element);
-  vi.advanceTimersByTime(200);
-  fireEvent.click(element);
+function mockRole(role: UserRole) {
+  vi.mocked(fetchCurrentUser).mockResolvedValue({ userName: 'someone', role });
 }
 
-describe('MenuBar debug trigger', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
+beforeEach(() => {
+  mockRole('user');
+});
+
+describe('MenuBar debug item', () => {
+  function renderMenuBar() {
     render(
       <MemoryRouter>
         <MenuBar />
       </MemoryRouter>,
     );
-  });
+  }
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  it('shows the debug navigation item to the administration user', async () => {
+    mockRole('administration');
+    renderMenuBar();
 
-  it('hides the debug navigation item by default', () => {
-    expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
-  });
-
-  it('shows the debug navigation item on a double click on the title without navigating', () => {
-    doubleClick(screen.getByText('Web-Verwaltung v2'));
-
-    expect(mockNavigate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Debug' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Debug' }));
     expect(mockNavigate).toHaveBeenCalledWith('/debug');
   });
 
-  it('hides the debug navigation item again on another double click', () => {
-    const title = screen.getByText('Web-Verwaltung v2');
-    doubleClick(title);
-    vi.advanceTimersByTime(1000);
-    doubleClick(title);
+  it.each(['user', 'readonly'] as const)(
+    'hides the debug navigation item from the role %s',
+    async (role) => {
+      mockRole(role);
+      renderMenuBar();
 
-    expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
-  });
+      await vi.waitFor(() => expect(fetchCurrentUser).toHaveBeenCalled());
+      // let the request resolve before checking that nothing appeared
+      await screen.findByRole('button', { name: 'Kunden' });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
+    },
+  );
 
-  it('ignores clicks on the title that are too far apart', () => {
-    const title = screen.getByText('Web-Verwaltung v2');
-    fireEvent.click(title);
-    vi.advanceTimersByTime(1000);
-    fireEvent.click(title);
+  it('does not ask for the user on the login page', () => {
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <MenuBar />
+      </MemoryRouter>,
+    );
 
-    expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
+    expect(fetchCurrentUser).not.toHaveBeenCalled();
   });
 });
 
@@ -101,10 +107,11 @@ describe('MenuBar active item', () => {
     }
   });
 
-  it('shows the debug item when the page is opened on /debug', () => {
+  it('highlights the debug item on /debug', async () => {
+    mockRole('administration');
     renderAt('/debug');
 
-    expect(screen.getByRole('button', { name: 'Debug' })).toHaveClass(
+    expect(await screen.findByRole('button', { name: 'Debug' })).toHaveClass(
       'MuiButton-contained',
     );
   });
