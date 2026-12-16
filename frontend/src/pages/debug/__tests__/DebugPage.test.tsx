@@ -49,12 +49,39 @@ describe('DebugPage', () => {
     );
     expect(screen.getByText('2 Zeilen')).toBeInTheDocument();
     expect(fetchLogs).toHaveBeenCalledWith({
+      level: '',
       grep: 'error|warn',
       exclude: 'scanner',
       ignoreCase: true,
       context: '5',
       tail: '500',
     });
+  });
+
+  it('searches right away when choosing a level', async () => {
+    vi.mocked(fetchLogs).mockResolvedValue('ERROR one\n');
+    fillForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nur Fehler' }));
+
+    expect(await screen.findByText('1 Zeile')).toBeInTheDocument();
+    expect(fetchLogs).toHaveBeenCalledWith(
+      expect.objectContaining({ level: 'error', grep: 'error|warn' }),
+    );
+    expect(screen.getByRole('button', { name: 'Nur Fehler' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute(
+      'href',
+      '/api/logs?level=error&grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=500&download=true',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
+    await vi.waitFor(() => expect(fetchLogs).toHaveBeenCalledTimes(2));
+    expect(fetchLogs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ level: '' }),
+    );
   });
 
   it('reports when nothing matches', async () => {

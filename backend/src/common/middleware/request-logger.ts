@@ -12,16 +12,21 @@ export function initRequestLogger(nestLogger: Logger) {
   logger = nestLogger;
 }
 
-// Non-printable sentinel embedded by the :req-warn token so the stream
-// can route those lines to logger.warn without a separate log statement.
+// Non-printable sentinels put in front of a line by the format function below, so the stream
+// can log it at warn or error level without a separate log statement.
+// They cannot come from a token: morgan escapes control characters in token values.
 const WARN_SENTINEL = '\x01';
+const ERROR_SENTINEL = '\x02';
 
 const stream = {
   write: (message: string) => {
-    const isWarn = message.startsWith(WARN_SENTINEL);
-    const text = (isWarn ? message.slice(1) : message).trimEnd();
+    const sentinel = message[0];
+    const isWarn = sentinel === WARN_SENTINEL;
+    const isError = sentinel === ERROR_SENTINEL;
+    const text = (isWarn || isError ? message.slice(1) : message).trimEnd();
     if (logger) {
-      if (isWarn) logger.warn(text);
+      if (isError) logger.error(text);
+      else if (isWarn) logger.warn(text);
       else logger.log(text);
     } else {
       process.stdout.write(text + '\n');
@@ -29,20 +34,29 @@ const stream = {
   },
 };
 
-// Every request gets exactly one tag. Max width: '[non-browser]' = 13 chars.
-// The WARN_SENTINEL is embedded here so the stream can route warn-level lines to logger.warn
-// without a separate token (a separate token returning '' would render as '-' in morgan).
-morgan.token('req-tags', (_req: Request, res: Response) => {
+// Server errors are logged at error level, so the log view can filter for them.
+// Scanners and non-browsers are logged at warn level, everything else at log level.
+function levelSentinel(res: Response): string {
+  if (res.statusCode >= 500) return ERROR_SENTINEL;
   const type = res.locals['requestType'] as string | undefined;
-  if (type === 'non-browser') return WARN_SENTINEL + '[non-browser]';
-  if (type === 'scanner') return WARN_SENTINEL + '[scanner]    ';
+  if (type === 'non-browser' || type === 'scanner') return WARN_SENTINEL;
+  return '';
+}
+
+function requestTag(res: Response): string {
+  const type = res.locals['requestType'] as string | undefined;
+  if (type === 'non-browser') return '[non-browser]';
+  if (type === 'scanner') return '[scanner]    ';
   if (type === 'static') return '[static]     ';
   if (type === 'spa') return '[spa]        ';
   if (type === 'api') return '[api]        ';
   if (type === 'https-redirect') return '[redirect]   ';
   if (type === 'acme-challenge') return '[acme]       ';
   return '             ';
-});
+}
+
+// Every request gets exactly one tag. Max width: '[non-browser]' = 13 chars.
+morgan.token('req-tags', (_req: Request, res: Response) => requestTag(res));
 
 morgan.token('res-size', (_req: Request, res: Response) => {
   const bytes = parseInt(res.getHeader('content-length') as string, 10);
@@ -55,12 +69,17 @@ morgan.token('res-size', (_req: Request, res: Response) => {
 // Example log lines (tags padded to 13 chars; asset requests skipped unless LOG_ASSET_REQUESTS=true):
 // [Nest] 19607  - …    WARN [HTTP] [scanner]     ::1 localhost GET /.env - status:401 …
 // [Nest] 19607  - …    WARN [HTTP] [non-browser] ::1 localhost GET /api/orders - status:401 …
+// [Nest] 19607  - …   ERROR [HTTP] [api]         ::1 localhost GET /api/orders - status:500 …
 // [Nest] 19607  - …     LOG [HTTP] [api]         ::1 localhost GET /api/orders - status:200 …
 // [Nest] 19607  - …     LOG [HTTP] [spa]         ::1 localhost GET / - status:200 …
 // [Nest] 19607  - …     LOG [HTTP] [redirect]    ::1 example.com GET /orders - status:301 …
 // [Nest] 19607  - …     LOG [HTTP] [static]      ::1 localhost GET /assets/index-abc.js - status:200 …
-export const requestLogger = morgan(
+const formatLine = morgan.compile<Request, Response>(
   ':req-tags:remote-addr :req[Host] :method :url - status::status size::res-size time::response-time[0]ms',
+);
+
+export const requestLogger = morgan<Request, Response>(
+  (tokens, req, res) => levelSentinel(res) + formatLine(tokens, req, res),
   {
     stream,
     // eslint-disable-next-line  @typescript-eslint/no-unused-vars

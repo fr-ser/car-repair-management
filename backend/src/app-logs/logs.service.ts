@@ -6,7 +6,32 @@ import { readFile } from 'fs/promises';
 // eslint-disable-next-line no-control-regex
 const ANSI_ESCAPE_PATTERN = /\x1b\[[0-9;]*m/g;
 
+// Nest's log levels, least severe first
+export const LOG_LEVELS = [
+  'verbose',
+  'debug',
+  'log',
+  'warn',
+  'error',
+  'fatal',
+] as const;
+export type LogLevelFilter = (typeof LOG_LEVELS)[number];
+
+// The level in a line of Nest's console logger, e.g. "[Nest] 123  - 2024-06-30T14:23:45.678+02:00   ERROR [Context] message"
+const LOG_LINE_LEVEL_PATTERN =
+  /^\[Nest\] \d+ +- (?:.*? )?(VERBOSE|DEBUG|LOG|WARN|ERROR|FATAL) /;
+
+function hasLevel(line: string, minLevel: LogLevelFilter): boolean {
+  const level = LOG_LINE_LEVEL_PATTERN.exec(line)?.[1];
+  if (!level) return false;
+  return (
+    LOG_LEVELS.indexOf(level.toLowerCase() as LogLevelFilter) >=
+    LOG_LEVELS.indexOf(minLevel)
+  );
+}
+
 export type LogFilter = {
+  level?: LogLevelFilter;
   grep?: string;
   exclude?: string;
   ignoreCase?: boolean;
@@ -30,8 +55,14 @@ export function filterLogLines(lines: string[], filter: LogFilter): string[] {
     : null;
   const context = filter.context ?? 0;
 
+  const level = filter.level;
+
+  // Lines without Nest's prefix (e.g. a crash of the process) have no level, so a level filter drops them
   const isMatch = lines.map(
-    (line) => (!grep || grep.test(line)) && (!exclude || !exclude.test(line)),
+    (line) =>
+      (!level || hasLevel(line, level)) &&
+      (!grep || grep.test(line)) &&
+      (!exclude || !exclude.test(line)),
   );
 
   // Context lines are kept even if they match `exclude`, like `grep -v` combined with `-C`

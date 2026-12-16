@@ -1,5 +1,14 @@
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
+
+import { LOG_LEVELS, type LogLevelFilter } from './logs.service';
 
 // Query params arrive as strings, so 'false' would otherwise become true with implicit conversion
 const toBoolean = ({
@@ -15,6 +24,11 @@ export class LogsQueryDto {
   @IsOptional()
   @IsString()
   grep: string | undefined;
+
+  /** Only keep lines of this level or a more severe one (e.g. `warn` keeps WARN, ERROR and FATAL) */
+  @IsOptional()
+  @IsIn(LOG_LEVELS)
+  level: LogLevelFilter | undefined;
 
   /** Drop lines matching this regular expression (like `grep -v -E`) */
   @IsOptional()
