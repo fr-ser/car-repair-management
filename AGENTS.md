@@ -169,6 +169,8 @@ Raw SQL that writes timestamps must use that format too (e.g. `strftime('%Y-%m-%
 Schema changes go through `make db-create-migration` (Prisma migrate) and are committed as `backend/prisma/migrations/<timestamp>_<name>/migration.sql`.
 Never edit a migration that is already on `main`; add a new one instead.
 Data backfills that belong to a schema change go into the same `migration.sql`.
+A migration that changes data gets a spec in `backend/test/` built on `MigrationTestDatabase` (`backend/test/migration-helpers.ts`).
+Data-only fixes (e.g. production typos) are hand-written migrations that only apply while the wrong value is still stored.
 Production applies migrations with `backend/scripts/1970-01-01-migrate.js` (Prisma-compatible, `node:sqlite` only) during `make deploy-upgrade`, because the Prisma CLI cannot run there.
 `make deploy-upgrade` first backs up the live database to `~/apps/database-backups/` and migrates a copy in the uploaded install; it only activates that install if the migrations and checks succeed (`deployment-car-repair/Makefile` and `database.js`).
 See `backend/README.md` for the full workflow.

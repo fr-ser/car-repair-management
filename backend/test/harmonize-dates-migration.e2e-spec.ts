@@ -1,57 +1,27 @@
-import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = resolve('scripts/1970-01-01-migrate.js');
-const MIGRATIONS = resolve('prisma/migrations');
-const INIT_MIGRATION = '20260411135010_init';
+import { MigrationTestDatabase } from './migration-helpers';
+
 const MIGRATION = '20261205120000_harmonize_dates_and_timestamps';
 
-function runMigrate(db: string, migrations: string) {
-  const result = spawnSync(
-    process.execPath,
-    [SCRIPT, '--db', db, '--migrations', migrations],
-    { encoding: 'utf8' },
-  );
-  expect(result.status, result.stderr).toBe(0);
-}
-
 describe(`migration ${MIGRATION}`, () => {
-  let dir: string;
-  let db: string;
+  let testDatabase: MigrationTestDatabase;
   let database: DatabaseSync;
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'harmonize-dates-'));
-    db = join(dir, 'test.db');
-
-    // create the database with the schema as it was before this migration
-    const initOnly = join(dir, 'init-only');
-    mkdirSync(initOnly);
-    cpSync(join(MIGRATIONS, INIT_MIGRATION), join(initOnly, INIT_MIGRATION), {
-      recursive: true,
-    });
-    cpSync(
-      join(MIGRATIONS, 'migration_lock.toml'),
-      join(initOnly, 'migration_lock.toml'),
-    );
-    runMigrate(db, initOnly);
-
-    database = new DatabaseSync(db);
+    // the schema as it was before this migration
+    testDatabase = new MigrationTestDatabase(MIGRATION);
+    database = testDatabase.database;
   });
 
   afterEach(() => {
-    database.close();
-    rmSync(dir, { recursive: true, force: true });
+    testDatabase.remove();
   });
 
   function applyMigration() {
-    database.close();
-    runMigrate(db, MIGRATIONS);
-    database = new DatabaseSync(db);
+    testDatabase.applyMigrations();
+    database = testDatabase.database;
   }
 
   function insertClient(values: {
