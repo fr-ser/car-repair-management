@@ -5,7 +5,7 @@ import { ADMINISTRATION_ROLE, READ_ONLY_ROLE } from '@/src/auth/auth.dto';
 
 import {
   DatabaseOverviewService,
-  EntityOverview,
+  TableOverview,
 } from './database-overview.service';
 
 /** Developer-facing: how many rows the major tables have and when the newest one was created, shown on the debug page */
@@ -17,7 +17,7 @@ export class DatabaseOverviewController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  getOverview(): Promise<EntityOverview[]> {
+  getOverview(): Promise<TableOverview[]> {
     return this.databaseOverviewService.getOverview();
   }
 }

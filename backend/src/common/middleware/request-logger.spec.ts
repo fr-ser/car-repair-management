@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import cookieParser from 'cookie-parser';
 import express from 'express';
 import request from 'supertest';
 import {
@@ -13,16 +14,20 @@ import {
 import { initRequestLogger, requestLogger } from './request-logger';
 
 vi.mock('@/src/config', () => ({
+  AUTH_JWT_COOKIE_KEY: 'car_app_jwt',
   getConfig: () => ({
     DISABLE_REQUEST_LOGGING: false,
     LOG_ASSET_REQUESTS: false,
   }),
 }));
 
-function createApp(status: number, requestType: string) {
+function createApp(status: number, requestType: string, userName?: string) {
   const app = express();
   app.use(requestLogger);
-  app.use((_req, res) => {
+  app.use(cookieParser());
+  app.use((req, res) => {
+    // like the auth guard after a successful sign-in
+    if (userName) req.user = { userName };
     res.locals['requestType'] = requestType;
     res.status(status).end();
   });
@@ -52,7 +57,7 @@ describe('requestLogger', () => {
     await request(createApp(200, 'api')).get('/api/orders');
 
     expect(await loggedLine(log)).toMatch(
-      /^\[api\] +\S+ \S+ GET \/api\/orders - status:200 /,
+      /^\[api\] +\S+ \S+ - GET \/api\/orders - status:200 /,
     );
     expect(warn).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
@@ -80,5 +85,42 @@ describe('requestLogger', () => {
     expect(await loggedLine(error)).toMatch(/^\[scanner\] .*status:503 /);
     expect(log).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  describe('user', () => {
+    it('logs the signed-in user', async () => {
+      await request(createApp(200, 'api', 'admin')).get('/api/orders');
+
+      expect(await loggedLine(log)).toMatch(/ admin GET \/api\/orders /);
+    });
+
+    it('logs rejected credentials of a cookie or Basic auth', async () => {
+      await request(createApp(401, 'api'))
+        .get('/api/orders')
+        .set('Cookie', 'car_app_jwt=expired');
+      expect(await loggedLine(log)).toMatch(
+        / invalid-credentials GET \/api\/orders /,
+      );
+
+      log.mockClear();
+      await request(createApp(401, 'api'))
+        .get('/api/logs')
+        .auth('reader', 'wrong');
+      expect(await loggedLine(log)).toMatch(
+        / invalid-credentials GET \/api\/logs /,
+      );
+    });
+
+    it('logs a dash without credentials or for unauthenticated pages', async () => {
+      await request(createApp(401, 'api')).get('/api/orders');
+      expect(await loggedLine(log)).toMatch(/ - GET \/api\/orders /);
+
+      // the cookie is sent with every request, but only API requests check it
+      log.mockClear();
+      await request(createApp(200, 'spa'))
+        .get('/')
+        .set('Cookie', 'car_app_jwt=x');
+      expect(await loggedLine(log)).toMatch(/ - GET \/ /);
+    });
   });
 });

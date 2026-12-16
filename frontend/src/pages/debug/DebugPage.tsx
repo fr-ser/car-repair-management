@@ -30,7 +30,7 @@ import DatabaseOverview from './DatabaseOverview';
 import SqlQuery from './SqlQuery';
 
 type SearchFilter = Omit<LogFilter, 'download'>;
-type DebugTab = 'logs' | 'sql' | 'database';
+type DebugTab = 'logs' | 'database' | 'sql';
 
 // Developer-facing page, only in the navigation of the administration user (the backend also refuses everyone else)
 export default function DebugPage() {
@@ -75,12 +75,19 @@ function DebugTabs() {
         sx={{ mb: 2 }}
       >
         <Tab label="Logs" value="logs" />
-        <Tab label="SQL" value="sql" />
         <Tab label="Datenbank" value="database" />
+        <Tab label="SQL" value="sql" />
       </Tabs>
-      {tab === 'logs' && <LogSearch />}
-      {tab === 'sql' && <SqlQuery />}
-      {tab === 'database' && <DatabaseOverview />}
+      {/* all tabs stay rendered, so their inputs and results remain when switching */}
+      <Box role="tabpanel" hidden={tab !== 'logs'}>
+        <LogSearch />
+      </Box>
+      <Box role="tabpanel" hidden={tab !== 'database'}>
+        <DatabaseOverview />
+      </Box>
+      <Box role="tabpanel" hidden={tab !== 'sql'}>
+        <SqlQuery />
+      </Box>
     </>
   );
 }
@@ -92,7 +99,7 @@ function LogSearch() {
     exclude: '',
     ignoreCase: true,
     context: '',
-    tail: '500',
+    tail: '30',
   });
   // the filter of the last search; typing in the form does not search by itself
   const [searchedFilter, setSearchedFilter] = useState<SearchFilter | null>(
@@ -124,7 +131,7 @@ function LogSearch() {
     searchWith(filter);
   };
 
-  // a quick filter: choosing a level searches right away
+  // a quick filter: choosing a level searches right away, with the other filters of the form
   const selectLevel = (level: LogLevelFilter | null) => {
     if (level === null) return; // clicking the selected level again keeps it
     const nextFilter = { ...filter, level };
@@ -155,13 +162,13 @@ function LogSearch() {
         </ToggleButtonGroup>
         <TextField
           label="Filter (Regex)"
-          placeholder="status:5|Dropbox"
+          placeholder="z.B. status:5|Dropbox"
           value={filter.grep}
           onChange={(e) => setField('grep', e.target.value)}
         />
         <TextField
           label="Ausschließen (Regex)"
-          placeholder="non-browser|scanner"
+          placeholder="z.B. non-browser|scanner"
           value={filter.exclude}
           onChange={(e) => setField('exclude', e.target.value)}
         />
@@ -193,9 +200,10 @@ function LogSearch() {
           <Button type="submit" variant="contained">
             Suchen
           </Button>
+          {/* the logs of the last search, or before the first one those of the form */}
           <Button
             variant="outlined"
-            href={logsUrl({ ...filter, download: true })}
+            href={logsUrl({ ...(searchedFilter ?? filter), download: true })}
           >
             Herunterladen
           </Button>

@@ -304,6 +304,8 @@ For the administration user the navigation has a "Debug" page (`/debug`) that sh
 
 Every line starts with its level (`LOG`, `WARN`, `ERROR` or `FATAL`), including each line of a stack trace.
 Failed requests (status 5xx) are logged as `ERROR`, requests from scanners and non-browsers as `WARN`.
+Request lines name the user after the host: the signed-in user name, `invalid-credentials` for a rejected token or password, or `-` without one.
+Pages and static files are not authenticated, so their requests always show `-`.
 An error that crashes the app (an uncaught exception, an unhandled promise rejection or a failed start) is logged as `FATAL` before pm2 restarts it.
 
 The endpoint returns plain text with color codes removed, and accepts these optional query params:
@@ -335,8 +337,8 @@ The response holds the column names and at most 1000 rows; `truncated` is `true`
 Like the logs, it is only open to the administration and read-only logins.
 The read-only login can therefore also read tables the API never exposes.
 
-The "Datenbank" tab shows, for clients, cars, orders, documents and articles, how many there are and when the newest one was created (in the browser's time zone).
-It reads `GET /api/database-overview`, which returns the same as JSON with UTC timestamps and is open to the same logins.
+The "Datenbank" tab shows, for clients, cars, articles, orders and documents, their table, how many there are and when the newest one was created (in German local time and how long ago), the most recently created first.
+It reads `GET /api/database-overview`, which returns the same as JSON with UTC timestamps and is open to the same logins, e.g. `[{ "table": "Client", "count": 120, "lastCreatedAt": "2026-02-01T08:00:00.000Z" }, ...]`.
 
 ## Read-only API access for AI assistants
 

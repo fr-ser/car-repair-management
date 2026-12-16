@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import dayjs from 'dayjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CurrentUser,
@@ -35,6 +34,11 @@ async function renderAs(user: CurrentUser) {
   await vi.waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
 }
 
+beforeEach(() => {
+  // the database tab loads when the page opens
+  vi.mocked(fetchDatabaseOverview).mockResolvedValue([]);
+});
+
 function fillForm() {
   fireEvent.change(screen.getByLabelText('Filter (Regex)'), {
     target: { value: 'error|warn' },
@@ -57,7 +61,22 @@ describe('DebugPage', () => {
 
     expect(screen.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute(
       'href',
-      '/api/logs?grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=500&download=true',
+      '/api/logs?grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=30&download=true',
+    );
+  });
+
+  it('links the download to the last searched filter', async () => {
+    vi.mocked(fetchLogs).mockResolvedValue('ERROR one\n');
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
+    await screen.findByText('1 Zeile');
+
+    fireEvent.change(screen.getByLabelText('Filter (Regex)'), {
+      target: { value: 'typed but not searched' },
+    });
+    expect(screen.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute(
+      'href',
+      '/api/logs?grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=30&download=true',
     );
   });
 
@@ -78,7 +97,7 @@ describe('DebugPage', () => {
       exclude: 'scanner',
       ignoreCase: true,
       context: '5',
-      tail: '500',
+      tail: '30',
     });
   });
 
@@ -98,7 +117,7 @@ describe('DebugPage', () => {
     );
     expect(screen.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute(
       'href',
-      '/api/logs?level=error&grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=500&download=true',
+      '/api/logs?level=error&grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=30&download=true',
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
@@ -140,30 +159,55 @@ describe('DebugPage', () => {
 });
 
 describe('DebugPage tabs', () => {
-  it('switches to the SQL query', async () => {
+  it('shows the logs first and keeps the inputs of a tab when switching', async () => {
     await renderAs(administration);
-    fireEvent.click(screen.getByRole('tab', { name: 'SQL' }));
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Logs',
+      'Datenbank',
+      'SQL',
+    ]);
+    fireEvent.change(screen.getByLabelText('Filter (Regex)'), {
+      target: { value: 'Dropbox' },
+    });
 
-    expect(screen.getByLabelText('SQL (nur lesend)')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Filter (Regex)')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'SQL' }));
+    expect(screen.getByLabelText('SQL (nur lesend)')).toBeVisible();
+    expect(screen.getByLabelText('Filter (Regex)')).not.toBeVisible();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Logs' }));
+    expect(screen.getByLabelText('Filter (Regex)')).toBeVisible();
+    expect(screen.getByLabelText('Filter (Regex)')).toHaveValue('Dropbox');
   });
 });
 
 describe('DebugPage database overview', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows the count and newest creation time of each table', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-02-01T11:30:00Z'));
     vi.mocked(fetchDatabaseOverview).mockResolvedValue([
-      { entity: 'clients', count: 12, lastCreatedAt: '2026-02-01T08:30:00Z' },
-      { entity: 'articles', count: 0, lastCreatedAt: null },
+      { table: 'Client', count: 1234, lastCreatedAt: '2026-02-01T08:30:00Z' },
+      { table: 'Article', count: 0, lastCreatedAt: null },
+      { table: 'Order', count: 3, lastCreatedAt: '2026-02-01T11:00:00Z' },
     ]);
     await renderAs(administration);
     fireEvent.click(screen.getByRole('tab', { name: 'Datenbank' }));
 
     const table = await screen.findByTestId('database-overview');
     const rows = within(table).getAllByRole('row');
+    expect(rows[0]).toHaveTextContent('DatenTabelleAnzahlZuletzt erstellt');
+    // in German local time, and how long before loading it was
+    // the most recently created first, empty tables last
     expect(rows[1]).toHaveTextContent(
-      `Kunden12${dayjs('2026-02-01T08:30:00Z').format('DD.MM.YYYY HH:mm')}`,
+      'AufträgeOrder3Zuletzt erstellt: 01.02.2026, 12:00 (vor 30 Minuten)',
     );
-    expect(rows[2]).toHaveTextContent('Artikel0–');
+    expect(rows[2]).toHaveTextContent(
+      'KundenClient1.234Zuletzt erstellt: 01.02.2026, 09:30 (vor 3 Stunden)',
+    );
+    expect(rows[3]).toHaveTextContent('ArtikelArticle0Zuletzt erstellt: –');
   });
 });
 
