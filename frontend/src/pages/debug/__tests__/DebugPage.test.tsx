@@ -191,6 +191,7 @@ describe('DebugPage database overview', () => {
     vi.mocked(fetchDatabaseOverview).mockResolvedValue([
       { table: 'Client', count: 1234, lastCreatedAt: '2026-02-01T08:30:00Z' },
       { table: 'Article', count: 0, lastCreatedAt: null },
+      { table: 'Order', count: 3, lastCreatedAt: '2026-02-01T11:00:00Z' },
     ]);
     await renderAs(administration);
     fireEvent.click(screen.getByRole('tab', { name: 'Datenbank' }));
@@ -199,10 +200,14 @@ describe('DebugPage database overview', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows[0]).toHaveTextContent('DatenTabelleAnzahlZuletzt erstellt');
     // in German local time, and how long before loading it was
+    // the most recently created first, empty tables last
     expect(rows[1]).toHaveTextContent(
+      'AufträgeOrder3Zuletzt erstellt: 01.02.2026, 12:00 (vor 30 Minuten)',
+    );
+    expect(rows[2]).toHaveTextContent(
       'KundenClient1.234Zuletzt erstellt: 01.02.2026, 09:30 (vor 3 Stunden)',
     );
-    expect(rows[2]).toHaveTextContent('ArtikelArticle0Zuletzt erstellt: –');
+    expect(rows[3]).toHaveTextContent('ArtikelArticle0Zuletzt erstellt: –');
   });
 });
 

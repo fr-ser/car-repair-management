@@ -83,6 +83,12 @@ export default function DatabaseOverview() {
   });
   // the ages refer to when the overview was loaded, so they do not change until it is reloaded
   const loadedAt = query.dataUpdatedAt;
+  // the most recently created first, empty tables (without a timestamp) last; ISO timestamps in UTC sort as text
+  const rows = query.data
+    ? [...query.data].sort((a, b) =>
+        (b.lastCreatedAt ?? '').localeCompare(a.lastCreatedAt ?? ''),
+      )
+    : undefined;
 
   return (
     <Box>
@@ -99,7 +105,7 @@ export default function DatabaseOverview() {
           {query.error.message}
         </Alert>
       )}
-      {query.data && !query.isError && (
+      {rows && !query.isError && (
         <Table size="small" sx={tableSx} data-testid="database-overview">
           <TableHead>
             <TableRow>
@@ -112,7 +118,7 @@ export default function DatabaseOverview() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {query.data.map((row) => (
+            {rows.map((row) => (
               <TableRow key={row.table}>
                 <TableCell>{TABLE_LABELS[row.table]}</TableCell>
                 <TableCell

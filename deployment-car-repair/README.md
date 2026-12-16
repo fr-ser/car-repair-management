@@ -337,7 +337,7 @@ The response holds the column names and at most 1000 rows; `truncated` is `true`
 Like the logs, it is only open to the administration and read-only logins.
 The read-only login can therefore also read tables the API never exposes.
 
-The "Datenbank" tab shows, for clients, cars, articles, orders and documents, their table, how many there are and when the newest one was created (in German local time and how long ago).
+The "Datenbank" tab shows, for clients, cars, articles, orders and documents, their table, how many there are and when the newest one was created (in German local time and how long ago), the most recently created first.
 It reads `GET /api/database-overview`, which returns the same as JSON with UTC timestamps and is open to the same logins, e.g. `[{ "table": "Client", "count": 120, "lastCreatedAt": "2026-02-01T08:00:00.000Z" }, ...]`.
 
 ## Read-only API access for AI assistants
