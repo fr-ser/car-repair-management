@@ -99,7 +99,7 @@ function LogSearch() {
     exclude: '',
     ignoreCase: true,
     context: '',
-    tail: '500',
+    tail: '30',
   });
   // the filter of the last search; typing in the form does not search by itself
   const [searchedFilter, setSearchedFilter] = useState<SearchFilter | null>(

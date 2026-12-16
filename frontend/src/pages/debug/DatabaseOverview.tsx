@@ -7,6 +7,7 @@ import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import type { Theme } from '@mui/material/styles';
 import { useQuery } from '@tanstack/react-query';
 
 import {
@@ -45,6 +46,35 @@ function formatAge(timestamp: string, loadedAt: number): string {
 
 const headerSx = { fontWeight: 'bold', whiteSpace: 'nowrap' } as const;
 
+// on small screens each table gets two lines instead of four columns: label, table name and count, then the creation time
+const tableSx = (theme: Theme) => ({
+  mt: 2,
+  width: 'auto',
+  [theme.breakpoints.down('sm')]: {
+    // the header stays for screen readers
+    '& thead': {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+      clipPath: 'inset(50%)',
+    },
+    '& tbody': { display: 'block' },
+    '& tbody tr': {
+      display: 'grid',
+      gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+      alignItems: 'baseline',
+      columnGap: 1.5,
+      py: 0.75,
+      borderBottom: 1,
+      borderColor: 'divider',
+    },
+    '& tbody td': { display: 'block', p: 0, border: 0 },
+    '& tbody td.table-name': { color: 'text.secondary' },
+    '& tbody td.created': { gridColumn: '1 / -1' },
+  },
+});
+
 /** How many rows the major tables have and when the newest one was created (in German local time) */
 export default function DatabaseOverview() {
   const query = useQuery({
@@ -70,11 +100,7 @@ export default function DatabaseOverview() {
         </Alert>
       )}
       {query.data && !query.isError && (
-        <Table
-          size="small"
-          sx={{ mt: 2, width: 'auto' }}
-          data-testid="database-overview"
-        >
+        <Table size="small" sx={tableSx} data-testid="database-overview">
           <TableHead>
             <TableRow>
               <TableCell sx={headerSx}>Daten</TableCell>
@@ -89,22 +115,42 @@ export default function DatabaseOverview() {
             {query.data.map((row) => (
               <TableRow key={row.table}>
                 <TableCell>{TABLE_LABELS[row.table]}</TableCell>
-                <TableCell sx={{ fontFamily: 'monospace' }}>
+                <TableCell
+                  className="table-name"
+                  sx={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }}
+                >
                   {row.table}
                 </TableCell>
                 <TableCell align="right">
                   {row.count.toLocaleString('de-DE')}
                 </TableCell>
-                {row.lastCreatedAt === null ? (
-                  <TableCell sx={{ color: 'text.disabled' }}>–</TableCell>
-                ) : (
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                    {dateTimeFormat.format(new Date(row.lastCreatedAt))}{' '}
-                    <Box component="span" sx={{ color: 'text.secondary' }}>
-                      ({formatAge(row.lastCreatedAt, loadedAt)})
+                <TableCell
+                  className="created"
+                  sx={{ whiteSpace: { sm: 'nowrap' } }}
+                >
+                  {/* on small screens the header is hidden */}
+                  <Box
+                    component="span"
+                    sx={{
+                      display: { sm: 'none' },
+                      color: 'text.secondary',
+                    }}
+                  >
+                    Zuletzt erstellt:{' '}
+                  </Box>
+                  {row.lastCreatedAt === null ? (
+                    <Box component="span" sx={{ color: 'text.disabled' }}>
+                      –
                     </Box>
-                  </TableCell>
-                )}
+                  ) : (
+                    <>
+                      {dateTimeFormat.format(new Date(row.lastCreatedAt))}{' '}
+                      <Box component="span" sx={{ color: 'text.secondary' }}>
+                        ({formatAge(row.lastCreatedAt, loadedAt)})
+                      </Box>
+                    </>
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

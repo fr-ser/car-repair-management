@@ -61,7 +61,7 @@ describe('DebugPage', () => {
 
     expect(screen.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute(
       'href',
-      '/api/logs?grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=500&download=true',
+      '/api/logs?grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=30&download=true',
     );
   });
 
@@ -76,7 +76,7 @@ describe('DebugPage', () => {
     });
     expect(screen.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute(
       'href',
-      '/api/logs?grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=500&download=true',
+      '/api/logs?grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=30&download=true',
     );
   });
 
@@ -97,7 +97,7 @@ describe('DebugPage', () => {
       exclude: 'scanner',
       ignoreCase: true,
       context: '5',
-      tail: '500',
+      tail: '30',
     });
   });
 
@@ -117,7 +117,7 @@ describe('DebugPage', () => {
     );
     expect(screen.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute(
       'href',
-      '/api/logs?level=error&grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=500&download=true',
+      '/api/logs?level=error&grep=error%7Cwarn&exclude=scanner&ignoreCase=true&context=5&tail=30&download=true',
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
@@ -200,9 +200,9 @@ describe('DebugPage database overview', () => {
     expect(rows[0]).toHaveTextContent('DatenTabelleAnzahlZuletzt erstellt');
     // in German local time, and how long before loading it was
     expect(rows[1]).toHaveTextContent(
-      'KundenClient1.23401.02.2026, 09:30 (vor 3 Stunden)',
+      'KundenClient1.234Zuletzt erstellt: 01.02.2026, 09:30 (vor 3 Stunden)',
     );
-    expect(rows[2]).toHaveTextContent('ArtikelArticle0–');
+    expect(rows[2]).toHaveTextContent('ArtikelArticle0Zuletzt erstellt: –');
   });
 });
 
