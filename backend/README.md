@@ -32,6 +32,7 @@ The schema lives in `prisma/schema.prisma` and every change to it ships as a Pri
 3. Review the generated SQL and commit it together with the schema change.
    SQLite cannot alter columns in place, so Prisma often rebuilds the whole table (`RedefineTables`); check that existing data is copied over as intended.
 4. If existing rows need new values (backfills), add the SQL to the same `migration.sql` before committing.
+   Test data changes with a spec in `test/` (e.g. `test/fix-legacy-timestamps-migration.e2e-spec.ts`): `MigrationTestDatabase` from `test/migration-helpers.ts` creates a database with the schema before the migration, the spec inserts rows, then applies all migrations.
 
 Never edit a migration once it is on `main`: deployments refuse to run when an applied migration's checksum changed.
 Fix mistakes with a new migration instead.
