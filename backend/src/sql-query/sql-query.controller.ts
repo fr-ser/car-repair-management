@@ -1,6 +1,11 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 
-import { AllowBasicAuth, AllowReadOnly } from '@/src/auth/auth.decorator';
+import {
+  AllowBasicAuth,
+  AllowReadOnly,
+  Roles,
+} from '@/src/auth/auth.decorator';
+import { ADMINISTRATION_ROLE, READ_ONLY_ROLE } from '@/src/auth/auth.dto';
 
 import { SqlQueryDto } from './sql-query.dto';
 import type { SqlQueryResult } from './sql-query.dto';
@@ -11,6 +16,7 @@ import { SqlQueryService } from './sql-query.service';
  * It is POST only to send the SQL in the body, and the connection cannot change the database.
  */
 @Controller('sql')
+@Roles(ADMINISTRATION_ROLE, READ_ONLY_ROLE)
 @AllowBasicAuth()
 export class SqlQueryController {
   constructor(private sqlQueryService: SqlQueryService) {}

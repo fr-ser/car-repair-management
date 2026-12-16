@@ -72,7 +72,18 @@ class EnvironmentVariables {
   @IsString()
   declare LOG_FILE_PATH: string;
 
-  // Optional second login that may only read data (see READ_ONLY_ROLE)
+  // Optional login for maintaining the app, with the debug endpoints (see ADMINISTRATION_ROLE)
+  @IsOptional()
+  @IsNotEmpty()
+  @IsString()
+  declare ADMINISTRATION_USERNAME?: string;
+
+  @IsOptional()
+  @IsNotEmpty()
+  @IsString()
+  declare ADMINISTRATION_PASSWORD?: string;
+
+  // Optional API login for AI assistants and tools, which may only read data (see READ_ONLY_ROLE)
   @IsOptional()
   @IsNotEmpty()
   @IsString()
@@ -231,6 +242,14 @@ export function validate(config: Record<string, unknown>) {
     throw new Error(errors.toString());
   }
   if (
+    !validatedConfig.ADMINISTRATION_USERNAME !==
+    !validatedConfig.ADMINISTRATION_PASSWORD
+  ) {
+    throw new Error(
+      'ADMINISTRATION_USERNAME and ADMINISTRATION_PASSWORD must be set together',
+    );
+  }
+  if (
     !validatedConfig.READONLY_USERNAME !== !validatedConfig.READONLY_PASSWORD
   ) {
     throw new Error(
@@ -240,8 +259,16 @@ export function validate(config: Record<string, unknown>) {
   if (!validatedConfig.DYNDNS_API_KEY !== !validatedConfig.DYNDNS_HOST) {
     throw new Error('DYNDNS_API_KEY and DYNDNS_HOST must be set together');
   }
-  if (validatedConfig.READONLY_USERNAME === validatedConfig.USERNAME) {
-    throw new Error('READONLY_USERNAME must differ from USERNAME');
+  // the sign-in finds the role by the username
+  const userNames = [
+    validatedConfig.USERNAME,
+    validatedConfig.ADMINISTRATION_USERNAME,
+    validatedConfig.READONLY_USERNAME,
+  ].filter((userName) => userName !== undefined);
+  if (new Set(userNames).size !== userNames.length) {
+    throw new Error(
+      'USERNAME, ADMINISTRATION_USERNAME and READONLY_USERNAME must differ',
+    );
   }
   return validatedConfig;
 }

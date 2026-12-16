@@ -1,15 +1,32 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchLogs } from '@/src/services/backend-service';
+import {
+  CurrentUser,
+  fetchCurrentUser,
+  fetchLogs,
+} from '@/src/services/backend-service';
 import { RequestError } from '@/src/types/errors';
 
 import DebugPage from '../DebugPage';
 
 vi.mock('@/src/services/backend-service', async () => {
   const actual = await vi.importActual('@/src/services/backend-service');
-  return { ...actual, fetchLogs: vi.fn() };
+  return { ...actual, fetchCurrentUser: vi.fn(), fetchLogs: vi.fn() };
 });
+
+const administration: CurrentUser = {
+  userName: 'admin',
+  role: 'administration',
+};
+
+/** Renders the page and waits until the role of the user is known */
+async function renderAs(user: CurrentUser) {
+  vi.mocked(fetchCurrentUser).mockResolvedValue(user);
+  render(<DebugPage />);
+  await screen.findByText(/Debug/);
+  await vi.waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+}
 
 function fillForm() {
   fireEvent.change(screen.getByLabelText('Filter (Regex)'), {
@@ -24,8 +41,8 @@ function fillForm() {
 }
 
 describe('DebugPage', () => {
-  beforeEach(() => {
-    render(<DebugPage />);
+  beforeEach(async () => {
+    await renderAs(administration);
   });
 
   it('links to the filtered logs for downloading', () => {
@@ -116,11 +133,27 @@ describe('DebugPage', () => {
 });
 
 describe('DebugPage tabs', () => {
-  it('switches to the SQL query', () => {
-    render(<DebugPage />);
+  it('switches to the SQL query', async () => {
+    await renderAs(administration);
     fireEvent.click(screen.getByRole('tab', { name: 'SQL' }));
 
     expect(screen.getByLabelText('SQL (nur lesend)')).toBeInTheDocument();
     expect(screen.queryByLabelText('Filter (Regex)')).toBeNull();
   });
+});
+
+describe('DebugPage access', () => {
+  it.each(['user', 'readonly'] as const)(
+    'shows nothing of the debug tools to the role %s',
+    async (role) => {
+      await renderAs({ userName: 'someone', role });
+
+      expect(
+        screen.getByText(
+          'Diese Seite ist nur für die Administration verfügbar.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'Logs' })).toBeNull();
+    },
+  );
 });

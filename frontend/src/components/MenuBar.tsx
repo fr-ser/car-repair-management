@@ -22,16 +22,26 @@ import ListItemText from '@mui/material/ListItemText';
 import Toolbar from '@mui/material/Toolbar';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
 import * as React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { signOut } from '@/src/services/backend-service';
-
-// Two clicks or taps on the title within this window show (or hide) the hidden debug page in the navigation.
-// Counted manually because mobile browsers do not reliably fire `dblclick` on a double tap.
-const DOUBLE_CLICK_MS = 500;
+import { fetchCurrentUser, signOut } from '@/src/services/backend-service';
 
 export default function MenuBar() {
+  const [queryClient] = React.useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={queryClient}>
+      <MenuBarContent />
+    </QueryClientProvider>
+  );
+}
+
+function MenuBarContent() {
   const redirect = useNavigate();
 
   // derived from the router, so it also follows redirects, links and browser navigation
@@ -39,7 +49,15 @@ export default function MenuBar() {
   const isActive = (link: string) =>
     pathname === link || pathname.startsWith(`${link}/`);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const [showDebug, setShowDebug] = React.useState(pathname === '/debug');
+  // not on the login page, where the request would fail and redirect to it again;
+  // after the login it is fetched anew, as the user may have changed
+  const { data: currentUser } = useQuery({
+    queryKey: ['current-user'],
+    queryFn: fetchCurrentUser,
+    enabled: pathname !== '/login',
+  });
+  // only the administration may use the debug page
+  const showDebug = currentUser?.role === 'administration';
 
   const navigationItems = [
     { label: 'Kunden', icon: <PeopleIcon />, link: '/clients' },
@@ -74,17 +92,6 @@ export default function MenuBar() {
     setDrawerOpen(false);
   };
 
-  const lastTitleClickRef = React.useRef(-Infinity);
-  const onTitleClick = () => {
-    const now = Date.now();
-    if (now - lastTitleClickRef.current < DOUBLE_CLICK_MS) {
-      lastTitleClickRef.current = -Infinity;
-      setShowDebug((current) => !current);
-    } else {
-      lastTitleClickRef.current = now;
-    }
-  };
-
   return (
     <>
       <AppBar
@@ -100,14 +107,7 @@ export default function MenuBar() {
             >
               <MenuIcon />
             </IconButton>
-            <Typography
-              variant="h6"
-              onClick={onTitleClick}
-              // prevent double-tap zoom and text selection on the hidden debug trigger
-              sx={{ userSelect: 'none', touchAction: 'manipulation' }}
-            >
-              Web-Verwaltung v2
-            </Typography>
+            <Typography variant="h6">Web-Verwaltung v2</Typography>
           </Box>
           <Box sx={{ flexGrow: 1 }} />
 

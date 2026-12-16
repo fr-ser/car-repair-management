@@ -65,7 +65,7 @@ describe('Orders e2e', () => {
 
   async function createOrder(dto: CreateOrderDto): Promise<number> {
     const response = await app
-      .asAdmin()
+      .asUser()
       .post('/api/orders')
       .withBody(dto)
       .expectStatus(201)
@@ -84,7 +84,7 @@ describe('Orders e2e', () => {
 
   it('numbers a new order and takes its articles out of stock', async () => {
     const response = await app
-      .asAdmin()
+      .asUser()
       .post('/api/orders')
       .withBody(
         orderWith([
@@ -122,7 +122,7 @@ describe('Orders e2e', () => {
 
     // more oil, the filter replaced by a bulb
     await app
-      .asAdmin()
+      .asUser()
       .patch(`/api/orders/${id}`)
       .withBody({ positions: [item(0, 'OIL', '5'), item(1, 'BULB', '1')] })
       .expectStatus(200);
@@ -138,7 +138,7 @@ describe('Orders e2e', () => {
     const id = await createOrder(orderWith([item(0, 'OIL', '4')]));
 
     await app
-      .asAdmin()
+      .asUser()
       .patch(`/api/orders/${id}`)
       .withBody({ title: 'Renamed', status: OrderStatus.DONE })
       .expectStatus(200)
@@ -156,7 +156,7 @@ describe('Orders e2e', () => {
       orderWith([item(0, 'OIL', '4'), item(1, 'FILTER/1', '2')]),
     );
 
-    await app.asAdmin().delete(`/api/orders/${id}`).expectStatus(200);
+    await app.asUser().delete(`/api/orders/${id}`).expectStatus(200);
 
     expect(await stock()).toEqual({
       BULB: null,
@@ -167,7 +167,7 @@ describe('Orders e2e', () => {
   });
 
   it('returns 404 when deleting an unknown order', async () => {
-    await app.asAdmin().delete('/api/orders/999999').expectStatus(404);
+    await app.asUser().delete('/api/orders/999999').expectStatus(404);
   });
 
   it('lists only orders in progress in the pending overview', async () => {
@@ -184,7 +184,7 @@ describe('Orders e2e', () => {
     });
 
     const response = await app
-      .asAdmin()
+      .asUser()
       .get('/api/orders/overview/pending')
       .expectStatus(200)
       .toss();
@@ -210,7 +210,7 @@ describe('Orders e2e', () => {
     });
 
     await app
-      .asAdmin()
+      .asUser()
       .get('/api/orders')
       .withQueryParams({ carId: otherCar.id })
       .expectStatus(200)

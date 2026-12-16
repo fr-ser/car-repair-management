@@ -15,7 +15,7 @@ describe('Clients e2e', () => {
     };
 
     await app
-      .asAdmin()
+      .asUser()
       .post('/api/clients')
       .withBody(client)
       .expectStatus(201)
@@ -30,7 +30,7 @@ describe('Clients e2e', () => {
     await app.prisma.client.createMany({ data: clients });
 
     await app
-      .asAdmin()
+      .asUser()
       .get('/api/clients')
       .withQueryParams({ page: 1, limit: 10 })
       .expectStatus(200)
@@ -45,7 +45,7 @@ describe('Clients e2e', () => {
     await app.prisma.car.create({ data: { ...car, clientId: client.id } });
 
     await app
-      .asAdmin()
+      .asUser()
       .get(`/api/clients/${client.id}`)
       .expectStatus(200)
       .expectJsonLike({ firstName: 'Test', cars: [car] });
@@ -61,7 +61,7 @@ describe('Clients e2e', () => {
     };
 
     await app
-      .asAdmin()
+      .asUser()
       .patch(`/api/clients/${client.id}`)
       .withBody(newFields)
       .expectStatus(200)
@@ -78,7 +78,7 @@ describe('Clients e2e', () => {
     });
 
     await app
-      .asAdmin()
+      .asUser()
       .patch(`/api/clients/${client.id}`)
       .withBody({ city: null, phoneNumber: '0123', email: null })
       .expectStatus(200)
@@ -93,7 +93,7 @@ describe('Clients e2e', () => {
       });
 
       await app
-        .asAdmin()
+        .asUser()
         .patch(`/api/clients/${client.id}`)
         .withBody(body)
         .expectStatus(400);

@@ -29,9 +29,14 @@ describe('Logs e2e', () => {
     await pactum.spec().get('/api/logs').expectStatus(401);
   });
 
+  it('is only available to the administration and read-only users', async () => {
+    await app.asUser().get('/api/logs').expectStatus(403);
+    await app.asReadOnly().get('/api/logs').expectStatus(200);
+  });
+
   it('returns the whole log as plain text without color codes', async () => {
     await app
-      .asAdmin()
+      .asAdministration()
       .get('/api/logs')
       .expectStatus(200)
       .expectHeaderContains('content-type', 'text/plain')
@@ -48,7 +53,7 @@ describe('Logs e2e', () => {
 
   it('filters with grep, exclude, ignoreCase, context and tail', async () => {
     await app
-      .asAdmin()
+      .asAdministration()
       .get('/api/logs')
       .withQueryParams({ grep: 'error', ignoreCase: 'true', context: 1 })
       .expectStatus(200)
@@ -62,7 +67,7 @@ describe('Logs e2e', () => {
       );
 
     await app
-      .asAdmin()
+      .asAdministration()
       .get('/api/logs')
       .withQueryParams({ exclude: 'HTTP', tail: 1 })
       .expectStatus(200)
@@ -71,7 +76,7 @@ describe('Logs e2e', () => {
 
   it('filters by level', async () => {
     await app
-      .asAdmin()
+      .asAdministration()
       .get('/api/logs')
       .withQueryParams({ level: 'error' })
       .expectStatus(200)
@@ -80,7 +85,7 @@ describe('Logs e2e', () => {
 
   it('rejects an unknown level', async () => {
     await app
-      .asAdmin()
+      .asAdministration()
       .get('/api/logs')
       .withQueryParams({ level: 'severe' })
       .expectStatus(400);
@@ -88,7 +93,7 @@ describe('Logs e2e', () => {
 
   it('treats ignoreCase=false as false', async () => {
     await app
-      .asAdmin()
+      .asAdministration()
       .get('/api/logs')
       .withQueryParams({ grep: 'error', ignoreCase: 'false' })
       .expectStatus(200)
@@ -97,7 +102,7 @@ describe('Logs e2e', () => {
 
   it('offers the logs as a file download', async () => {
     await app
-      .asAdmin()
+      .asAdministration()
       .get('/api/logs')
       .withQueryParams({ download: 'true' })
       .expectStatus(200)
@@ -106,7 +111,7 @@ describe('Logs e2e', () => {
 
   it('rejects an invalid regular expression', async () => {
     await app
-      .asAdmin()
+      .asAdministration()
       .get('/api/logs')
       .withQueryParams({ grep: '(' })
       .expectStatus(400);
@@ -114,6 +119,10 @@ describe('Logs e2e', () => {
 
   it('returns an empty body when the log file does not exist', async () => {
     await rm(logFilePath(), { force: true });
-    await app.asAdmin().get('/api/logs').expectStatus(200).expectBody('');
+    await app
+      .asAdministration()
+      .get('/api/logs')
+      .expectStatus(200)
+      .expectBody('');
   });
 });

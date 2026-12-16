@@ -1,16 +1,18 @@
 import { Controller, Get, Header, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 
-import { AllowBasicAuth } from '@/src/auth/auth.decorator';
+import { AllowBasicAuth, Roles } from '@/src/auth/auth.decorator';
+import { ADMINISTRATION_ROLE, READ_ONLY_ROLE } from '@/src/auth/auth.dto';
 
 import { LogsQueryDto } from './logs.dto';
 import { LogsService } from './logs.service';
 
 /**
  * Developer-facing access to the application log, so it can be read without SSH.
- * Open e.g. `/api/logs?grep=error&ignoreCase=true&context=5` in a logged-in browser.
+ * Open e.g. `/api/logs?grep=error&ignoreCase=true&context=5` in a browser logged in as the administration user.
  */
 @Controller('logs')
+@Roles(ADMINISTRATION_ROLE, READ_ONLY_ROLE)
 @AllowBasicAuth()
 export class LogsController {
   constructor(private logsService: LogsService) {}

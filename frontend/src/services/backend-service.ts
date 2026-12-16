@@ -55,6 +55,15 @@ export async function signIn(userName: string, password: string) {
   }
 }
 
+/** The roles of the backend (see the README): the workshop, the administration and the read-only API login */
+export type UserRole = 'user' | 'administration' | 'readonly';
+
+export type CurrentUser = { userName: string; role: UserRole };
+
+export function fetchCurrentUser() {
+  return apiFetch<CurrentUser>('/api/auth/me');
+}
+
 export async function signOut() {
   await fetch(`/api/auth/sign-out`, { method: 'POST' });
   // a full page load also drops all cached data of the previous user

@@ -16,11 +16,12 @@ import {
   QueryClientProvider,
   useQuery,
 } from '@tanstack/react-query';
-import { FormEvent, useState } from 'react';
+import { FormEvent, ReactNode, useState } from 'react';
 
 import {
   LogFilter,
   LogLevelFilter,
+  fetchCurrentUser,
   fetchLogs,
   logsUrl,
 } from '@/src/services/backend-service';
@@ -29,25 +30,53 @@ import SqlQuery from './SqlQuery';
 
 type SearchFilter = Omit<LogFilter, 'download'>;
 
-// Developer-facing page, shown in the navigation after double-clicking the title in the menu bar
+// Developer-facing page, only in the navigation of the administration user (the backend also refuses everyone else)
 export default function DebugPage() {
   const [queryClient] = useState(() => new QueryClient());
-  const [tab, setTab] = useState<'logs' | 'sql'>('logs');
   return (
     <QueryClientProvider client={queryClient}>
       <Box sx={{ p: 2 }}>
         <Typography variant="h6">Debug</Typography>
-        <Tabs
-          value={tab}
-          onChange={(_, value: 'logs' | 'sql') => setTab(value)}
-          sx={{ mb: 2 }}
-        >
-          <Tab label="Logs" value="logs" />
-          <Tab label="SQL" value="sql" />
-        </Tabs>
-        {tab === 'logs' ? <LogSearch /> : <SqlQuery />}
+        <AdministrationOnly>
+          <DebugTabs />
+        </AdministrationOnly>
       </Box>
     </QueryClientProvider>
+  );
+}
+
+function AdministrationOnly({ children }: { children: ReactNode }) {
+  const { data: currentUser, error } = useQuery({
+    queryKey: ['current-user'],
+    queryFn: fetchCurrentUser,
+  });
+
+  if (error) return <Alert severity="error">{error.message}</Alert>;
+  if (!currentUser) return <LinearProgress />;
+  if (currentUser.role !== 'administration') {
+    return (
+      <Alert severity="info">
+        Diese Seite ist nur für die Administration verfügbar.
+      </Alert>
+    );
+  }
+  return children;
+}
+
+function DebugTabs() {
+  const [tab, setTab] = useState<'logs' | 'sql'>('logs');
+  return (
+    <>
+      <Tabs
+        value={tab}
+        onChange={(_, value: 'logs' | 'sql') => setTab(value)}
+        sx={{ mb: 2 }}
+      >
+        <Tab label="Logs" value="logs" />
+        <Tab label="SQL" value="sql" />
+      </Tabs>
+      {tab === 'logs' ? <LogSearch /> : <SqlQuery />}
+    </>
   );
 }
 

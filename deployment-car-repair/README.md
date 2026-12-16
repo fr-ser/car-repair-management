@@ -12,7 +12,8 @@ When the environment files need to be updated it has to be done in two places:
 - `.env` - remote
   - This needs to be done on the remote before restarting the backend.
   - Make sure `STATIC_FILE_ROOT=dist/static` is set in the remote `.env`.
-  - `READONLY_USERNAME` and `READONLY_PASSWORD` are optional and add a [read-only user](#read-only-api-access).
+  - `ADMINISTRATION_USERNAME` and `ADMINISTRATION_PASSWORD` are optional and add the administration user, the only one with the debug page (see "User roles" in the root `README.md`).
+  - `READONLY_USERNAME` and `READONLY_PASSWORD` are optional and add the [read-only API login for AI assistants](#read-only-api-access-for-ai-assistants).
   - Each upgrade carries it over from the previous install.
 
 ## Node.js version
@@ -272,8 +273,8 @@ Backup and notification jobs run inside the NestJS process via `@nestjs/schedule
 ## Reading logs without SSH
 
 The application log (`app.log`, trimmed daily to the most recent ~670 KB) can be read through `GET /api/logs`.
-It uses the normal login, so the easiest way is to open the URL in a browser that is logged in to the app, e.g. on a phone.
-The app has a hidden debug page (`/debug`) that shows the logs filtered with the options below, or downloads them: double-click or double-tap the title "Web-Verwaltung v2" in the menu bar to show a "Debug" item in the navigation (do it again to hide it).
+Only the administration and read-only logins may read it (the workshop user gets `403`), so the easiest way is to open the URL in a browser that is logged in as the administration user, e.g. on a phone.
+For the administration user the navigation has a "Debug" page (`/debug`) that shows the logs filtered with the options below, or downloads them.
 
 Every line starts with its level (`LOG`, `WARN`, `ERROR` or `FATAL`), including each line of a stack trace.
 Failed requests (status 5xx) are logged as `ERROR`, requests from scanners and non-browsers as `WARN`.
@@ -305,13 +306,16 @@ Examples (URL-encode special characters such as `|` as `%7C`):
 The "SQL" tab of the debug page runs one SQL statement against the live database through `POST /api/sql` (body `{"sql": "SELECT ..."}`).
 It opens a separate read-only SQLite connection, so anything that would change the database fails, and it only accepts statements that return rows.
 The response holds the column names and at most 1000 rows; `truncated` is `true` if more were dropped.
-The read-only login may use it too, which means it can also read tables the API never exposes, such as the password hashes.
+Like the logs, it is only open to the administration and read-only logins.
+The read-only login can therefore also read tables the API never exposes.
 
-## Read-only API access
+## Read-only API access for AI assistants
 
-Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a second login that can read all data but change nothing.
+Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a login for AI assistants (e.g. a Claude cloud session) and other tools, which can read all data but change nothing.
+The variables keep their general names, but this is its purpose; people use the workshop or the administration login.
 It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
 It may also run read-only SQL through `POST /api/sql`.
+It can sign in to the browser app too, but does not see the debug page there, which only the administration user does.
 For these two debug endpoints it may also skip the sign-in and send HTTP Basic auth (`curl -u`) with every request instead (see below).
 Restart the backend after changing the `.env`.
 
@@ -328,7 +332,7 @@ curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?level=error"
 ```
 
 The debug endpoints `POST /api/sql` and `GET /api/logs` also accept the read-only credentials as HTTP Basic auth.
-All other endpoints reject Basic auth with `401`, as do the admin credentials.
+All other endpoints reject Basic auth with `401`, as do the credentials of the workshop and administration users.
 Requests with valid read-only Basic auth pass the browser check, so they need no `Accept-Language` header:
 
 ```bash

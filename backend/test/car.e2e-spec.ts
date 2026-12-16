@@ -15,7 +15,7 @@ describe('Cars e2e', () => {
     };
 
     const result = await app
-      .asAdmin()
+      .asUser()
       .post('/api/cars')
       .withBody(car)
       .expectStatus(201)

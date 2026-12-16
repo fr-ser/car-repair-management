@@ -53,6 +53,6 @@ describe('Auth e2e', () => {
   });
 
   it('should allow access to protected endpoints with valid cookie', async () => {
-    await app.asAdmin().get('/api/articles').expectStatus(200);
+    await app.asUser().get('/api/articles').expectStatus(200);
   });
 });

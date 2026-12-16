@@ -57,7 +57,7 @@ describe('Documents e2e', () => {
 
   async function createDocument(dto: CreateDocumentDto) {
     const response = await app
-      .asAdmin()
+      .asUser()
       .post('/api/documents')
       .withBody(dto)
       .expectStatus(201)
@@ -74,7 +74,7 @@ describe('Documents e2e', () => {
     expect(invoice.documentNumber).toBe('26-03-001');
 
     await app
-      .asAdmin()
+      .asUser()
       .patch(`/api/orders/${orderId}`)
       .withBody({
         positions: [
@@ -89,16 +89,16 @@ describe('Documents e2e', () => {
       })
       .expectStatus(200);
     await app
-      .asAdmin()
+      .asUser()
       .patch(`/api/clients/${clientId}`)
       .withBody({ lastName: 'Jones', city: 'Othertown' })
       .expectStatus(200);
     await app
-      .asAdmin()
+      .asUser()
       .patch(`/api/cars/${carId}`)
       .withBody({ licensePlate: 'NEW 2' })
       .expectStatus(200);
-    await app.asAdmin().delete(`/api/orders/${orderId}`).expectStatus(200);
+    await app.asUser().delete(`/api/orders/${orderId}`).expectStatus(200);
 
     const expectedInvoice = {
       documentNumber: '26-03-001',
@@ -115,7 +115,7 @@ describe('Documents e2e', () => {
       ],
     };
     const response = await app
-      .asAdmin()
+      .asUser()
       .get(`/api/documents/${invoice.id}`)
       .expectStatus(200)
       .expectJsonLike(expectedInvoice)
@@ -125,7 +125,7 @@ describe('Documents e2e', () => {
     );
 
     await app
-      .asAdmin()
+      .asUser()
       .get(`/api/documents/by-order/${orderId}`)
       .expectStatus(200)
       .expectJsonLike([{ id: invoice.id }]);
@@ -161,7 +161,7 @@ describe('Documents e2e', () => {
     await app.prisma.orderPosition.deleteMany({ where: { type: 'item' } });
 
     await app
-      .asAdmin()
+      .asUser()
       .post('/api/documents')
       .withBody({ orderId, type: DOCUMENT_TYPE.INVOICE })
       .expectStatus(400);
@@ -171,7 +171,7 @@ describe('Documents e2e', () => {
 
   it('returns 404 for an unknown order', async () => {
     await app
-      .asAdmin()
+      .asUser()
       .post('/api/documents')
       .withBody({ orderId: 999999, type: DOCUMENT_TYPE.OFFER })
       .expectStatus(404);
@@ -190,7 +190,7 @@ describe('Documents e2e', () => {
     });
 
     const single = await app
-      .asAdmin()
+      .asUser()
       .get(`/api/documents/${invoice.id}/pdf`)
       .expectStatus(200)
       .expectHeader('content-type', 'application/pdf')
@@ -204,7 +204,7 @@ describe('Documents e2e', () => {
     expect(singlePdf.includes('factur-x.xml')).toBe(true);
 
     const bulk = await app
-      .asAdmin()
+      .asUser()
       .post('/api/documents/bulk-pdf')
       .withBody({ ids: [invoice.id, offer.id] })
       .expectStatus(201)

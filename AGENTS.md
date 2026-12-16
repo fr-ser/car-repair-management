@@ -101,7 +101,12 @@ npm run format  # Auto-fix ESLint + Prettier
 
 - **Backend**: NestJS 12, TypeScript, Prisma ORM, SQLite
 - **Frontend**: React 19, React Router v7, TanStack Query v5, MUI v7, Vite 8
-- **Auth**: credentials come from the environment (`USERNAME`/`PASSWORD`, compared in constant time; there is no user table), JWT in an `httpOnly`, `SameSite=Strict` cookie, global `JwtAuthGuard` on all routes, plus an optional read-only login (`READONLY_USERNAME`/`READONLY_PASSWORD`) enforced by the global `ReadOnlyGuard`; on routes marked `@AllowBasicAuth()` (the debug endpoints `/api/sql` and `/api/logs`) the read-only user may also send HTTP Basic auth instead of the cookie.
+- **Auth**: credentials come from the environment (compared in constant time; there is no user table), JWT in an `httpOnly`, `SameSite=Strict` cookie, global `JwtAuthGuard` on all routes.
+  There are three roles (`backend/src/auth/auth.dto.ts`, documented under "User roles" in `README.md`): `user` (`USERNAME`/`PASSWORD`, the workshop), the optional `administration` (`ADMINISTRATION_USERNAME`/`ADMINISTRATION_PASSWORD`, like `user` plus the debug tools) and the optional `readonly` (`READONLY_USERNAME`/`READONLY_PASSWORD`, the API login for AI assistants), enforced by the global `ReadOnlyGuard`.
+  `@Roles(...)` from `auth.decorator.ts` limits an endpoint to some roles (global `RolesGuard`); the debug endpoints `/api/sql` and `/api/logs` are limited to `administration` and `readonly`.
+  Tokens from before the roles carry `admin` or no role and count as `user` (`roleOfToken`).
+  `GET /api/auth/me` returns the user name and role for the frontend.
+  On routes marked `@AllowBasicAuth()` (the debug endpoints) the read-only user may also send HTTP Basic auth instead of the cookie.
   `POST /api/auth/sign-out` clears the cookie ("Abmelden" in the `MenuBar`)
 - **Testing**: Vitest (unit + backend e2e), Playwright (full e2e)
 - **Package manager**: npm
@@ -116,8 +121,8 @@ Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each modul
 The request log (`common/middleware/request-logger.ts`) logs status 5xx as `ERROR` and scanners and non-browsers as `WARN`; morgan escapes control characters in token values, so the level is added by the format function, not by a token.
 `app-info/` returns `PUBLIC_URL` at `GET /api/app-info`; the frontend's `PublicUrlHint` shows it to users who opened the app by IP address.
 `daily-tasks/dyndns.service.ts` updates the DNSExit entry `DYNDNS_HOST` every 12 minutes, only when the public IP address changed.
-`sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`, so the read-only user may call it too.
-The frontend has a hidden debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads them (its level buttons search right away), and an "SQL" tab for `/api/sql`; double-clicking the title in the `MenuBar` shows or hides its "Debug" navigation item.
+`sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`, so the read-only user may call it too (with `@AllowReadOnly()`).
+The frontend has a debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads them (its level buttons search right away), and an "SQL" tab for `/api/sql`; only the administration user sees its "Debug" navigation item in the `MenuBar` and its content.
 
 Key cross-cutting concerns in `common/`:
 
@@ -191,7 +196,7 @@ The `deploy` job deliberately does not use it: production builds always start fr
 - Dev DB: `backend/dev.db`, Test DB: `backend/test.db`
 - Dev env file: `backend/.env.development`; test env: `backend/.env.test`
 - Dev log file: `make start-be` also appends the backend output to `backend/car-repair-dev.log` (`LOG_FILE_PATH` in `.env.development`), so `/api/logs` and the debug page work locally
-- Default local credentials: `admin` / `local`
+- Default local credentials: `user` / `local` (workshop), `admin` / `local` (administration), `reader` / `local` (read-only)
 
 ### Import ordering (Prettier)
 
