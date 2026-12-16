@@ -30,6 +30,7 @@ export default function SqlQuery() {
 
   const run = (event?: FormEvent) => {
     event?.preventDefault();
+    if (!sql.trim() || query.isPending) return;
     query.mutate(sql);
   };
 
@@ -50,13 +51,17 @@ export default function SqlQuery() {
           value={sql}
           onChange={(e) => setSql(e.target.value)}
           onKeyDown={runOnCtrlEnter}
-          helperText="Strg+Enter zum Ausführen"
+          helperText="Strg/Cmd + Enter zum Ausführen"
           slotProps={{
             htmlInput: { style: { fontFamily: 'monospace' } },
           }}
         />
         <Box>
-          <Button type="submit" variant="contained" disabled={!sql.trim()}>
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={!sql.trim() || query.isPending}
+          >
             Ausführen
           </Button>
         </Box>
@@ -72,8 +77,7 @@ export default function SqlQuery() {
         <Box sx={{ mt: 2 }}>
           <Typography variant="body2" color="text.secondary" gutterBottom>
             {rowCount === 1 ? '1 Zeile' : `${rowCount} Zeilen`}
-            {result.truncated &&
-              ' (gekürzt, weitere Zeilen wurden ausgelassen)'}
+            {result.truncated && ' (gekürzt, es gibt weitere Zeilen)'}
           </Typography>
           <TableContainer sx={{ maxHeight: '70vh' }}>
             <Table size="small" stickyHeader data-testid="sql-result">

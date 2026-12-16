@@ -20,14 +20,14 @@ describe('Database overview e2e', () => {
       .expectStatus(200)
       .expectJson([
         {
-          entity: 'clients',
+          table: 'Client',
           count: 2,
           lastCreatedAt: '2026-02-01T08:00:00.000Z',
         },
-        { entity: 'cars', count: 0, lastCreatedAt: null },
-        { entity: 'orders', count: 0, lastCreatedAt: null },
-        { entity: 'documents', count: 0, lastCreatedAt: null },
-        { entity: 'articles', count: 0, lastCreatedAt: null },
+        { table: 'Car', count: 0, lastCreatedAt: null },
+        { table: 'Article', count: 0, lastCreatedAt: null },
+        { table: 'Order', count: 0, lastCreatedAt: null },
+        { table: 'Document', count: 0, lastCreatedAt: null },
       ]);
   });
 

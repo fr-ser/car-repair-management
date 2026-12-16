@@ -2,7 +2,9 @@ import { Logger } from '@nestjs/common';
 import { Request, Response } from 'express';
 import morgan from 'morgan';
 
-import { getConfig } from '@/src/config';
+import type { AuthenticatedUser } from '@/src/auth/auth.dto';
+import { getBasicCredentials } from '@/src/auth/basic-auth';
+import { AUTH_JWT_COOKIE_KEY, getConfig } from '@/src/config';
 
 // Lazily set after NestJS initializes so request logs share the same
 // format (timestamp, level, context) as all other Nest log lines.
@@ -66,16 +68,34 @@ morgan.token('res-size', (_req: Request, res: Response) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)}mb`;
 });
 
+/**
+ * The signed-in user, `invalid-credentials` if a rejected request sent a token or Basic auth, or `-`.
+ * Morgan logs when the response finishes, so the auth guard has set `request.user` by then.
+ * Only API requests are authenticated: pages and static files are logged with `-`.
+ */
+export function getRequestUser(req: Request, res: Response): string {
+  const user = req.user as AuthenticatedUser | undefined;
+  if (user) return user.userName;
+  const sentCredentials =
+    (req.cookies as Record<string, string> | undefined)?.[
+      AUTH_JWT_COOKIE_KEY
+    ] !== undefined || getBasicCredentials(req) !== undefined;
+  if (res.statusCode === 401 && sentCredentials) return 'invalid-credentials';
+  return '-';
+}
+morgan.token('user', getRequestUser);
+
 // Example log lines (tags padded to 13 chars; asset requests skipped unless LOG_ASSET_REQUESTS=true):
-// [Nest] 19607  - …    WARN [HTTP] [scanner]     ::1 localhost GET /.env - status:401 …
-// [Nest] 19607  - …    WARN [HTTP] [non-browser] ::1 localhost GET /api/orders - status:401 …
-// [Nest] 19607  - …   ERROR [HTTP] [api]         ::1 localhost GET /api/orders - status:500 …
-// [Nest] 19607  - …     LOG [HTTP] [api]         ::1 localhost GET /api/orders - status:200 …
-// [Nest] 19607  - …     LOG [HTTP] [spa]         ::1 localhost GET / - status:200 …
-// [Nest] 19607  - …     LOG [HTTP] [redirect]    ::1 example.com GET /orders - status:301 …
-// [Nest] 19607  - …     LOG [HTTP] [static]      ::1 localhost GET /assets/index-abc.js - status:200 …
+// [Nest] 19607  - …    WARN [HTTP] [scanner]     ::1 localhost - GET /.env - status:401 …
+// [Nest] 19607  - …    WARN [HTTP] [non-browser] ::1 localhost - GET /api/orders - status:401 …
+// [Nest] 19607  - …   ERROR [HTTP] [api]         ::1 localhost user GET /api/orders - status:500 …
+// [Nest] 19607  - …     LOG [HTTP] [api]         ::1 localhost user GET /api/orders - status:200 …
+// [Nest] 19607  - …     LOG [HTTP] [api]         ::1 localhost invalid-credentials GET /api/orders - status:401 …
+// [Nest] 19607  - …     LOG [HTTP] [spa]         ::1 localhost - GET / - status:200 …
+// [Nest] 19607  - …     LOG [HTTP] [redirect]    ::1 example.com - GET /orders - status:301 …
+// [Nest] 19607  - …     LOG [HTTP] [static]      ::1 localhost - GET /assets/index-abc.js - status:200 …
 const formatLine = morgan.compile<Request, Response>(
-  ':req-tags:remote-addr :req[Host] :method :url - status::status size::res-size time::response-time[0]ms',
+  ':req-tags:remote-addr :req[Host] :user :method :url - status::status size::res-size time::response-time[0]ms',
 );
 
 export const requestLogger = morgan<Request, Response>(

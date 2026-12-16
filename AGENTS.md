@@ -119,10 +119,13 @@ Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each modul
 `common/app-logger.ts` (`AppLogger`) is the Nest logger: German-time timestamps and the prefix with the level on every line, stack traces included, so filtering by level keeps them.
 `main.ts` sets it before anything else and registers `common/process-error-handlers.ts`, which logs uncaught exceptions and unhandled rejections as `FATAL` and then exits; log through a Nest `Logger`, not `console`, so lines keep the prefix.
 The request log (`common/middleware/request-logger.ts`) logs status 5xx as `ERROR` and scanners and non-browsers as `WARN`; morgan escapes control characters in token values, so the level is added by the format function, not by a token.
+Each request line names the user (`getRequestUser`): the user name the auth guard put on `request.user`, `invalid-credentials` for a 401 to a request with a token or Basic auth, otherwise `-` (also for pages and static files, which are not authenticated).
 `app-info/` returns `PUBLIC_URL` at `GET /api/app-info`; the frontend's `PublicUrlHint` shows it to users who opened the app by IP address.
 `daily-tasks/dyndns.service.ts` updates the DNSExit entry `DYNDNS_HOST` every 12 minutes, only when the public IP address changed.
 `sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`, so the read-only user may call it too (with `@AllowReadOnly()`).
-The frontend has a debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads them (its level buttons search right away), an "SQL" tab for `/api/sql` and a "Datenbank" tab with the count and newest `createdAt` of the major tables (`database-overview/`, `GET /api/database-overview`); only the administration user sees its "Debug" navigation item in the `MenuBar` and its content.
+The frontend has a debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads those of the last search (its level buttons search right away), a "Datenbank" tab with the count and newest `createdAt` of the major tables (`database-overview/`, `GET /api/database-overview`) and an "SQL" tab for `/api/sql`; only the administration user sees its "Debug" navigation item in the `MenuBar` and its content.
+The debug page of the sibling project `scaffolding-management` has the same tabs, labels and behavior: keep both aligned when changing one.
+All tabs stay rendered (hidden when inactive), so their inputs and results remain when switching.
 
 Key cross-cutting concerns in `common/`:
 

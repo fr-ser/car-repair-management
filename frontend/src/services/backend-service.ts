@@ -345,15 +345,16 @@ export function runSqlQuery(sql: string) {
   });
 }
 
-export type EntityOverview = {
-  entity: 'clients' | 'cars' | 'orders' | 'documents' | 'articles';
+export type TableOverview = {
+  /** The name of the table in the database */
+  table: 'Client' | 'Car' | 'Article' | 'Order' | 'Document';
   count: number;
   /** ISO timestamp of the newest row, or null if the table is empty */
   lastCreatedAt: string | null;
 };
 
 export function fetchDatabaseOverview() {
-  return apiFetch<EntityOverview[]>('/api/database-overview');
+  return apiFetch<TableOverview[]>('/api/database-overview');
 }
 
 export type AppInfo = {
