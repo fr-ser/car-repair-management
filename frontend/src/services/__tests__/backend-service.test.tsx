@@ -101,6 +101,7 @@ describe('PDF downloads', () => {
 
 describe('logsUrl', () => {
   const empty = {
+    level: '' as const,
     grep: '',
     exclude: '',
     ignoreCase: false,
@@ -116,6 +117,7 @@ describe('logsUrl', () => {
   it('encodes every filter as a query param', () => {
     const url = new URL(
       logsUrl({
+        level: 'warn',
         grep: 'error|warn',
         exclude: 'scanner',
         ignoreCase: true,
@@ -127,6 +129,7 @@ describe('logsUrl', () => {
     );
     expect(url.pathname).toBe('/api/logs');
     expect(Object.fromEntries(url.searchParams)).toEqual({
+      level: 'warn',
       grep: 'error|warn',
       exclude: 'scanner',
       ignoreCase: 'true',

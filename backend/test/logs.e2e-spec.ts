@@ -69,6 +69,23 @@ describe('Logs e2e', () => {
       .expectBody('    at someFunction (file.js:1:1)\n');
   });
 
+  it('filters by level', async () => {
+    await app
+      .asAdmin()
+      .get('/api/logs')
+      .withQueryParams({ level: 'error' })
+      .expectStatus(200)
+      .expectBody('[Nest] 1  - ERROR [ExceptionsHandler] boom\n');
+  });
+
+  it('rejects an unknown level', async () => {
+    await app
+      .asAdmin()
+      .get('/api/logs')
+      .withQueryParams({ level: 'severe' })
+      .expectStatus(400);
+  });
+
   it('treats ignoreCase=false as false', async () => {
     await app
       .asAdmin()

@@ -8,6 +8,8 @@ import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import TextField from '@mui/material/TextField';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import {
   QueryClient,
@@ -16,7 +18,12 @@ import {
 } from '@tanstack/react-query';
 import { FormEvent, useState } from 'react';
 
-import { LogFilter, fetchLogs, logsUrl } from '@/src/services/backend-service';
+import {
+  LogFilter,
+  LogLevelFilter,
+  fetchLogs,
+  logsUrl,
+} from '@/src/services/backend-service';
 
 import SqlQuery from './SqlQuery';
 
@@ -46,6 +53,7 @@ export default function DebugPage() {
 
 function LogSearch() {
   const [filter, setFilter] = useState<SearchFilter>({
+    level: '',
     grep: '',
     exclude: '',
     ignoreCase: true,
@@ -68,14 +76,26 @@ function LogSearch() {
   const setField = (field: keyof SearchFilter, value: string | boolean) =>
     setFilter((current) => ({ ...current, [field]: value }));
 
-  const search = (event: FormEvent) => {
-    event.preventDefault();
+  const searchWith = (nextFilter: SearchFilter) => {
     // searching again with the same filter loads the latest log lines
-    if (JSON.stringify(filter) === JSON.stringify(searchedFilter)) {
+    if (JSON.stringify(nextFilter) === JSON.stringify(searchedFilter)) {
       void logs.refetch();
     } else {
-      setSearchedFilter({ ...filter });
+      setSearchedFilter({ ...nextFilter });
     }
+  };
+
+  const search = (event: FormEvent) => {
+    event.preventDefault();
+    searchWith(filter);
+  };
+
+  // a quick filter: choosing a level searches right away
+  const selectLevel = (level: LogLevelFilter | null) => {
+    if (level === null) return; // clicking the selected level again keeps it
+    const nextFilter = { ...filter, level };
+    setFilter(nextFilter);
+    searchWith(nextFilter);
   };
 
   const lineCount = logs.data ? logs.data.split('\n').length - 1 : 0;
@@ -88,9 +108,20 @@ function LogSearch() {
         spacing={2}
         sx={{ maxWidth: 500 }}
       >
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          aria-label="Level"
+          value={filter.level}
+          onChange={(_, level: LogLevelFilter | null) => selectLevel(level)}
+        >
+          <ToggleButton value="">Alle</ToggleButton>
+          <ToggleButton value="warn">Warnungen und Fehler</ToggleButton>
+          <ToggleButton value="error">Nur Fehler</ToggleButton>
+        </ToggleButtonGroup>
         <TextField
           label="Filter (Regex)"
-          placeholder="error|warn"
+          placeholder="status:5|Dropbox"
           value={filter.grep}
           onChange={(e) => setField('grep', e.target.value)}
         />

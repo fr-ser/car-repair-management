@@ -285,7 +285,11 @@ function handleErrorResponse(response: Response, responseData: unknown) {
   throw new Errors.RequestError(`Error! ${errorMessage}`);
 }
 
+/** Minimum level of the log lines; empty for all lines, including those without a level */
+export type LogLevelFilter = '' | 'warn' | 'error';
+
 export type LogFilter = {
+  level: LogLevelFilter;
   grep: string;
   exclude: string;
   ignoreCase: boolean;
@@ -296,6 +300,7 @@ export type LogFilter = {
 
 export function logsUrl(filter: LogFilter) {
   const params = new URLSearchParams();
+  if (filter.level) params.append('level', filter.level);
   if (filter.grep) params.append('grep', filter.grep);
   if (filter.exclude) params.append('exclude', filter.exclude);
   if (filter.ignoreCase) params.append('ignoreCase', 'true');

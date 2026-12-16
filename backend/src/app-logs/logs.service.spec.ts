@@ -63,6 +63,39 @@ describe('filterLogLines', () => {
     ]);
   });
 
+  describe('level', () => {
+    const NEST_LINES = [
+      '[Nest] 7  - 2026-12-16T06:00:00.000+01:00     LOG [HTTP] GET /api/errors - status:200',
+      '[Nest] 7  - 2026-12-16T06:00:00.000+01:00    WARN [HTTP] [scanner] GET /.env',
+      '[Nest] 7  - 2026-12-16T06:00:00.000+01:00   ERROR [ExceptionsHandler] boom',
+      '[Nest] 7  - 2026-12-16T06:00:00.000+01:00   ERROR [ExceptionsHandler]     at stack frame',
+      '[Nest] 7  - 2026-12-16T06:00:00.000+01:00   FATAL [Bootstrap] gone',
+      'output without a prefix: ERROR',
+    ];
+
+    it('keeps lines of the level and more severe ones', () => {
+      expect(filterLogLines(NEST_LINES, { level: 'error' })).toEqual(
+        NEST_LINES.slice(2, 5),
+      );
+      expect(filterLogLines(NEST_LINES, { level: 'warn' })).toEqual(
+        NEST_LINES.slice(1, 5),
+      );
+      expect(filterLogLines(NEST_LINES, { level: 'log' })).toEqual(
+        NEST_LINES.slice(0, 5),
+      );
+    });
+
+    it('combines with grep and context', () => {
+      expect(
+        filterLogLines(NEST_LINES, {
+          level: 'error',
+          grep: 'stack',
+          context: 1,
+        }),
+      ).toEqual(NEST_LINES.slice(2, 5));
+    });
+  });
+
   it('rejects an invalid regular expression', () => {
     expect(() => filterLogLines(LINES, { grep: '(' })).toThrow(
       BadRequestException,
