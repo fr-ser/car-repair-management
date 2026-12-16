@@ -124,7 +124,6 @@ Each request line names the user (`getRequestUser`): the user name the auth guar
 `daily-tasks/dyndns.service.ts` updates the DNSExit entry `DYNDNS_HOST` every 12 minutes, only when the public IP address changed.
 `sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`, so the read-only user may call it too (with `@AllowReadOnly()`).
 The frontend has a debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads those of the last search (its level buttons search right away), a "Datenbank" tab with the count and newest `createdAt` of the major tables (`database-overview/`, `GET /api/database-overview`) and an "SQL" tab for `/api/sql`; only the administration user sees its "Debug" navigation item in the `MenuBar` and its content.
-The debug page of the sibling project `scaffolding-management` has the same tabs, labels and behavior: keep both aligned when changing one.
 All tabs stay rendered (hidden when inactive), so their inputs and results remain when switching.
 
 Key cross-cutting concerns in `common/`:
