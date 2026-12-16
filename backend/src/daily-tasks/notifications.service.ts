@@ -41,6 +41,12 @@ export class NotificationsService {
     });
 
     const to = this.configService.get<string>('APP_MAIL_NOTIFICATION_TO');
+    if (!to) {
+      this.logger.error(
+        'Birthday reminder not sent: APP_MAIL_NOTIFICATION_TO is not set',
+      );
+      return;
+    }
     await this.emailService.send({
       to,
       subject: `Geburtstag: ${matches.length} Kunde(n) haben heute Geburtstag`,
@@ -78,6 +84,12 @@ export class NotificationsService {
     });
 
     const to = this.configService.get<string>('APP_MAIL_NOTIFICATION_TO');
+    if (!to) {
+      this.logger.error(
+        'TÜV reminder not sent: APP_MAIL_NOTIFICATION_TO is not set',
+      );
+      return;
+    }
     await this.emailService.send({
       to,
       subject: `TÜV: ${matches.length} Fahrzeug(e) zur Hauptuntersuchung fällig`,

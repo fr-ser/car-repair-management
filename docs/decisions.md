@@ -19,7 +19,7 @@ The deployment script only runs `npm ci` when the lockfile has changed; code-onl
 **Date:** 2026-12-16
 
 **Decision:** Keep the logins in the backend's environment and give each a fixed role: `user` (the workshop), `administration` (maintaining the app, with the debug tools) and `readonly` (API access for AI assistants).
-The debug endpoints `/api/logs` and `/api/sql` are only open to `administration` and `readonly`, and only `administration` sees the debug page in the browser.
+The debug endpoints `/api/logs`, `/api/sql` and `/api/database-overview` are only open to `administration` and `readonly`, and only `administration` sees the debug page in the browser.
 
 **Context:** The debug page used to be hidden behind a double click on the title, but the workshop login could still open it and call its endpoints.
 The app has a handful of known users, so a user table with an administration UI would add more than it helps.

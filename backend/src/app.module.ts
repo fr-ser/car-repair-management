@@ -17,6 +17,7 @@ import { CarsModule } from './cars/cars.module';
 import { ClientsModule } from './clients/clients.module';
 import { ENV_FILE_PATH, validate } from './config';
 import { DailyTasksModule } from './daily-tasks/daily-tasks.module';
+import { DatabaseOverviewModule } from './database-overview/database-overview.module';
 import { DocumentsModule } from './documents/documents.module';
 import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -63,6 +64,7 @@ import { SqlQueryModule } from './sql-query/sql-query.module';
     DailyTasksModule,
     LogsModule,
     SqlQueryModule,
+    DatabaseOverviewModule,
     AppInfoModule,
   ],
   providers: [

@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CurrentUser,
   fetchCurrentUser,
+  fetchDatabaseOverview,
   fetchLogs,
 } from '@/src/services/backend-service';
 import { RequestError } from '@/src/types/errors';
@@ -12,7 +14,12 @@ import DebugPage from '../DebugPage';
 
 vi.mock('@/src/services/backend-service', async () => {
   const actual = await vi.importActual('@/src/services/backend-service');
-  return { ...actual, fetchCurrentUser: vi.fn(), fetchLogs: vi.fn() };
+  return {
+    ...actual,
+    fetchCurrentUser: vi.fn(),
+    fetchDatabaseOverview: vi.fn(),
+    fetchLogs: vi.fn(),
+  };
 });
 
 const administration: CurrentUser = {
@@ -139,6 +146,24 @@ describe('DebugPage tabs', () => {
 
     expect(screen.getByLabelText('SQL (nur lesend)')).toBeInTheDocument();
     expect(screen.queryByLabelText('Filter (Regex)')).toBeNull();
+  });
+});
+
+describe('DebugPage database overview', () => {
+  it('shows the count and newest creation time of each table', async () => {
+    vi.mocked(fetchDatabaseOverview).mockResolvedValue([
+      { entity: 'clients', count: 12, lastCreatedAt: '2026-02-01T08:30:00Z' },
+      { entity: 'articles', count: 0, lastCreatedAt: null },
+    ]);
+    await renderAs(administration);
+    fireEvent.click(screen.getByRole('tab', { name: 'Datenbank' }));
+
+    const table = await screen.findByTestId('database-overview');
+    const rows = within(table).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent(
+      `Kunden12${dayjs('2026-02-01T08:30:00Z').format('DD.MM.YYYY HH:mm')}`,
+    );
+    expect(rows[2]).toHaveTextContent('Artikel0–');
   });
 });
 

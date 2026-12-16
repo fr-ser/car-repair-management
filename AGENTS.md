@@ -103,7 +103,7 @@ npm run format  # Auto-fix ESLint + Prettier
 - **Frontend**: React 19, React Router v7, TanStack Query v5, MUI v7, Vite 8
 - **Auth**: credentials come from the environment (compared in constant time; there is no user table), JWT in an `httpOnly`, `SameSite=Strict` cookie, global `JwtAuthGuard` on all routes.
   There are three roles (`backend/src/auth/auth.dto.ts`, documented under "User roles" in `README.md`): `user` (`USERNAME`/`PASSWORD`, the workshop), the optional `administration` (`ADMINISTRATION_USERNAME`/`ADMINISTRATION_PASSWORD`, like `user` plus the debug tools) and the optional `readonly` (`READONLY_USERNAME`/`READONLY_PASSWORD`, the API login for AI assistants), enforced by the global `ReadOnlyGuard`.
-  `@Roles(...)` from `auth.decorator.ts` limits an endpoint to some roles (global `RolesGuard`); the debug endpoints `/api/sql` and `/api/logs` are limited to `administration` and `readonly`.
+  `@Roles(...)` from `auth.decorator.ts` limits an endpoint to some roles (global `RolesGuard`); the debug endpoints `/api/sql`, `/api/logs` and `/api/database-overview` are limited to `administration` and `readonly`.
   Tokens from before the roles carry `admin` or no role and count as `user` (`roleOfToken`).
   `GET /api/auth/me` returns the user name and role for the frontend.
   On routes marked `@AllowBasicAuth()` (the debug endpoints) the read-only user may also send HTTP Basic auth instead of the cookie.
@@ -122,7 +122,7 @@ The request log (`common/middleware/request-logger.ts`) logs status 5xx as `ERRO
 `app-info/` returns `PUBLIC_URL` at `GET /api/app-info`; the frontend's `PublicUrlHint` shows it to users who opened the app by IP address.
 `daily-tasks/dyndns.service.ts` updates the DNSExit entry `DYNDNS_HOST` every 12 minutes, only when the public IP address changed.
 `sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`, so the read-only user may call it too (with `@AllowReadOnly()`).
-The frontend has a debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads them (its level buttons search right away), and an "SQL" tab for `/api/sql`; only the administration user sees its "Debug" navigation item in the `MenuBar` and its content.
+The frontend has a debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads them (its level buttons search right away), an "SQL" tab for `/api/sql` and a "Datenbank" tab with the count and newest `createdAt` of the major tables (`database-overview/`, `GET /api/database-overview`); only the administration user sees its "Debug" navigation item in the `MenuBar` and its content.
 
 Key cross-cutting concerns in `common/`:
 

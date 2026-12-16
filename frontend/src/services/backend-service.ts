@@ -345,6 +345,17 @@ export function runSqlQuery(sql: string) {
   });
 }
 
+export type EntityOverview = {
+  entity: 'clients' | 'cars' | 'orders' | 'documents' | 'articles';
+  count: number;
+  /** ISO timestamp of the newest row, or null if the table is empty */
+  lastCreatedAt: string | null;
+};
+
+export function fetchDatabaseOverview() {
+  return apiFetch<EntityOverview[]>('/api/database-overview');
+}
+
 export type AppInfo = {
   /** Address of the app by domain (PUBLIC_URL on the server), or null if not configured */
   publicUrl: string | null;

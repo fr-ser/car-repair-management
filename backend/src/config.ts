@@ -40,7 +40,7 @@ class EnvironmentVariables {
   @IsNotEmpty() @IsString() declare APP_MAIL_USER: string;
   @IsNotEmpty() @IsString() declare APP_MAIL_PASSWORD: string;
   @IsNotEmpty() @IsString() declare APP_MAIL_FROM: string;
-  // Optional so the app still starts without them; sending that email then fails and is logged
+  // Optional so the app still starts without them; that email is then skipped and an error logged
   @IsOptional()
   @IsNotEmpty()
   @IsString()

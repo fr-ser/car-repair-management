@@ -12,9 +12,35 @@ When the environment files need to be updated it has to be done in two places:
 - `.env` - remote
   - This needs to be done on the remote before restarting the backend.
   - Make sure `STATIC_FILE_ROOT=dist/static` is set in the remote `.env`.
-  - `ADMINISTRATION_USERNAME` and `ADMINISTRATION_PASSWORD` are optional and add the administration user, the only one with the debug page (see "User roles" in the root `README.md`).
-  - `READONLY_USERNAME` and `READONLY_PASSWORD` are optional and add the [read-only API login for AI assistants](#read-only-api-access-for-ai-assistants).
+  - [Backend variables](#backend-variables) lists the variables that are optional or need explaining.
   - Each upgrade carries it over from the previous install.
+
+### Backend variables
+
+The backend checks its variables at startup and does not start if a required one is missing or a value is invalid.
+Variables that are self-explanatory and required (e.g. `PORT`, `DATABASE_URL`) are left out.
+
+| Variable                                                                                | Required | Default           | Meaning                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------- | -------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STATIC_FILE_ROOT`                                                                      | yes      |                   | Folder of the built frontend, relative to the backend; `dist/static` in production                                                                                                                 |
+| `LOG_FILE_PATH`                                                                         | yes      |                   | File the application log is written to, which `/api/logs` and the debug page read (see [Reading logs without SSH](#reading-logs-without-ssh))                                                      |
+| `JWT_SECRET`                                                                            | yes      |                   | Signs the login cookies; changing it signs everyone out                                                                                                                                            |
+| `USERNAME`, `PASSWORD`                                                                  | yes      |                   | Login of the workshop (see "User roles" in the root `README.md`)                                                                                                                                   |
+| `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD`                                    | no       | none              | Login of the administration, the only one with the debug page; set both or neither                                                                                                                 |
+| `READONLY_USERNAME`, `READONLY_PASSWORD`                                                | no       | none              | [Read-only API login for AI assistants](#read-only-api-access-for-ai-assistants); set both or neither                                                                                              |
+| `LOGIN_THROTTLE_LIMIT_PER_MINUTE`                                                       | no       | `10`              | Sign-in attempts per minute and IP address; further attempts get `429`                                                                                                                             |
+| `BLOCK_NON_BROWSERS`                                                                    | no       | `false`           | `true` answers `401` to requests without the headers of a browser (`Sec-Fetch-Dest` or `Accept-Language`), except those with the read-only Basic auth; they are logged as `non-browser` either way |
+| `APP_MAIL_HOST`, `APP_MAIL_PORT`, `APP_MAIL_USER`, `APP_MAIL_PASSWORD`, `APP_MAIL_FROM` | yes      |                   | SMTP server and sender address of the emails of the daily tasks                                                                                                                                    |
+| `APP_MAIL_NOTIFICATION_TO`                                                              | no       | none              | Recipient of the birthday and TÜV reminders; without it they are not sent and an `ERROR` is logged                                                                                                 |
+| `APP_MAIL_ADMIN_TO`                                                                     | no       | none              | Recipient of the email about a failed backup; without it the email is not sent and an `ERROR` is logged                                                                                            |
+| `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET`, `DROPBOX_REFRESH_TOKEN`                   | yes      |                   | Dropbox app of the backups (see "Dropbox" in `backend/README.md`)                                                                                                                                  |
+| `DROPBOX_PATH_PREFIX`                                                                   | no       | empty             | Put in front of every Dropbox path (e.g. `/test` makes the backups go to `/test/backups/...`), to keep the backups of another installation apart                                                   |
+| `USE_HTTPS`, `HTTPS_PORT`, `HTTPS_PUBLIC_PORT`, `HTTPS_KEY_PATH`, `HTTPS_CERT_PATH`     | no       | `USE_HTTPS=false` | See [HTTPS](#https)                                                                                                                                                                                |
+| `PUBLIC_URL`                                                                            | no       | none              | See [Hint to the domain](#hint-to-the-domain)                                                                                                                                                      |
+| `DYNDNS_API_KEY`, `DYNDNS_HOST`                                                         | no       | none              | See [Dynamic DNS](#dynamic-dns); set both or neither                                                                                                                                               |
+| `DISABLE_REQUEST_LOGGING`                                                               | no       | `false`           | `true` stops logging HTTP requests                                                                                                                                                                 |
+| `LOG_ASSET_REQUESTS`                                                                    | no       | `false`           | `true` also logs the requests for the frontend's files under `/assets`                                                                                                                             |
+| `DOC_*`                                                                                 | yes      |                   | Company details printed on invoices and offers                                                                                                                                                     |
 
 ## Node.js version
 
@@ -46,13 +72,13 @@ Plain HTTP always stays on, so the app can still be opened by IP address in the 
 
 The remote `.env` settings (all except `USE_HTTPS` only needed with `USE_HTTPS=true`):
 
-| Variable            | Content                                                                       |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `USE_HTTPS`         | `true` to start the HTTPS server and the redirect (default `false`)           |
-| `HTTPS_PORT`        | Port the HTTPS server listens on, e.g. `8443` (the app user cannot bind 443)  |
+| Variable            | Content                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| `USE_HTTPS`         | `true` to start the HTTPS server and the redirect (default `false`)                    |
+| `HTTPS_PORT`        | Port the HTTPS server listens on, e.g. `8443` (the app user cannot bind 443)           |
 | `HTTPS_PUBLIC_PORT` | Port browsers use for HTTPS, which the router forwards to `HTTPS_PORT` (default `443`) |
-| `HTTPS_KEY_PATH`    | `/home/pi/apps/certificates/privkey.pem`                                      |
-| `HTTPS_CERT_PATH`   | `/home/pi/apps/certificates/fullchain.pem`                                    |
+| `HTTPS_KEY_PATH`    | `/home/pi/apps/certificates/privkey.pem`                                               |
+| `HTTPS_CERT_PATH`   | `/home/pi/apps/certificates/fullchain.pem`                                             |
 
 ### One-time setup
 
@@ -128,14 +154,14 @@ Restrict the `production` environment's deployment branches to `main`, so its se
 
 It needs these secrets in the `production` GitHub environment:
 
-| Secret                    | Content                                                         |
-| ------------------------- | --------------------------------------------------------------- |
-| `SSH_PRIVATE_KEY`         | Private key of a dedicated deploy key (see below)               |
-| `SSH_KNOWN_HOSTS`         | `known_hosts` entry of the production machine (see below)       |
-| `SSH_ADDRESS`             | Address of the production machine                               |
-| `SSH_PORT`                | SSH port of the production machine                              |
-| `SSH_USER`                | SSH user on the production machine                              |
-| `FRONTEND_ENV_PRODUCTION` | Full content of `frontend/.env.production`                      |
+| Secret                    | Content                                                   |
+| ------------------------- | --------------------------------------------------------- |
+| `SSH_PRIVATE_KEY`         | Private key of a dedicated deploy key (see below)         |
+| `SSH_KNOWN_HOSTS`         | `known_hosts` entry of the production machine (see below) |
+| `SSH_ADDRESS`             | Address of the production machine                         |
+| `SSH_PORT`                | SSH port of the production machine                        |
+| `SSH_USER`                | SSH user on the production machine                        |
+| `FRONTEND_ENV_PRODUCTION` | Full content of `frontend/.env.production`                |
 
 Each secret is only passed to the single step that needs it, so dependency install scripts and the build never see the SSH details.
 The connection details are written to `~/.ssh/config` as the host alias `production`, and the Makefile connects via `SSH_HOST=production`, so they never appear in env vars or command logs.
@@ -309,14 +335,17 @@ The response holds the column names and at most 1000 rows; `truncated` is `true`
 Like the logs, it is only open to the administration and read-only logins.
 The read-only login can therefore also read tables the API never exposes.
 
+The "Datenbank" tab shows, for clients, cars, orders, documents and articles, how many there are and when the newest one was created (in the browser's time zone).
+It reads `GET /api/database-overview`, which returns the same as JSON with UTC timestamps and is open to the same logins.
+
 ## Read-only API access for AI assistants
 
 Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a login for AI assistants (e.g. a Claude cloud session) and other tools, which can read all data but change nothing.
 The variables keep their general names, but this is its purpose; people use the workshop or the administration login.
 It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
-It may also run read-only SQL through `POST /api/sql`.
+It may also run read-only SQL through `POST /api/sql` and read `GET /api/database-overview`.
 It can sign in to the browser app too, but does not see the debug page there, which only the administration user does.
-For these two debug endpoints it may also skip the sign-in and send HTTP Basic auth (`curl -u`) with every request instead (see below).
+For these three debug endpoints it may also skip the sign-in and send HTTP Basic auth (`curl -u`) with every request instead (see below).
 Restart the backend after changing the `.env`.
 
 The login works like the normal one: sign in once, then send the returned cookie with every request.
@@ -331,7 +360,7 @@ curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?level=error"
 ```
 
-The debug endpoints `POST /api/sql` and `GET /api/logs` also accept the read-only credentials as HTTP Basic auth.
+The debug endpoints `POST /api/sql`, `GET /api/logs` and `GET /api/database-overview` also accept the read-only credentials as HTTP Basic auth.
 All other endpoints reject Basic auth with `401`, as do the credentials of the workshop and administration users.
 Requests with valid read-only Basic auth pass the browser check, so they need no `Accept-Language` header:
 

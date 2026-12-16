@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import dayjs from 'dayjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -46,6 +47,21 @@ describe('NotificationsService.sendBirthdayReminder', () => {
       { subject: string },
     ];
     expect(options.subject).toContain('Geburtstag');
+  });
+
+  it('skips the email and logs an error when APP_MAIL_NOTIFICATION_TO is not set', async () => {
+    mockPrisma.client.findMany.mockResolvedValue([
+      { id: 1, firstName: 'Max', birthday: '1990-03-15' },
+    ]);
+    mockConfigService.get.mockReturnValueOnce(undefined);
+    const logError = vi.spyOn(Logger.prototype, 'error');
+
+    await makeService().sendBirthdayReminder(dayjs('2024-03-15'));
+
+    expect(mockEmailService.send).not.toHaveBeenCalled();
+    expect(logError).toHaveBeenCalledWith(
+      'Birthday reminder not sent: APP_MAIL_NOTIFICATION_TO is not set',
+    );
   });
 
   it('does not send email when no client has birthday today', async () => {

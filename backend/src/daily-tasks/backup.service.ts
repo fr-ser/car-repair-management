@@ -47,10 +47,17 @@ export class BackupService {
     today: dayjs.Dayjs,
     failures: unknown[],
   ): Promise<void> {
+    const to = this.configService.get<string>('APP_MAIL_ADMIN_TO');
+    if (!to) {
+      this.logger.error(
+        'No backup failure email sent: APP_MAIL_ADMIN_TO is not set',
+      );
+      return;
+    }
     const details = failures.map(describeError).join('\n\n');
     try {
       await this.emailService.send({
-        to: this.configService.getOrThrow<string>('APP_MAIL_ADMIN_TO'),
+        to,
         subject: `Backup fehlgeschlagen (${today.format('DD.MM.YYYY')})`,
         text: `Das Backup vom ${today.format('DD.MM.YYYY')} ist fehlgeschlagen:\n\n${details}`,
       });

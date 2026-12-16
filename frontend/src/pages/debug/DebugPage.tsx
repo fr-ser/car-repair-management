@@ -26,9 +26,11 @@ import {
   logsUrl,
 } from '@/src/services/backend-service';
 
+import DatabaseOverview from './DatabaseOverview';
 import SqlQuery from './SqlQuery';
 
 type SearchFilter = Omit<LogFilter, 'download'>;
+type DebugTab = 'logs' | 'sql' | 'database';
 
 // Developer-facing page, only in the navigation of the administration user (the backend also refuses everyone else)
 export default function DebugPage() {
@@ -64,18 +66,21 @@ function AdministrationOnly({ children }: { children: ReactNode }) {
 }
 
 function DebugTabs() {
-  const [tab, setTab] = useState<'logs' | 'sql'>('logs');
+  const [tab, setTab] = useState<DebugTab>('logs');
   return (
     <>
       <Tabs
         value={tab}
-        onChange={(_, value: 'logs' | 'sql') => setTab(value)}
+        onChange={(_, value: DebugTab) => setTab(value)}
         sx={{ mb: 2 }}
       >
         <Tab label="Logs" value="logs" />
         <Tab label="SQL" value="sql" />
+        <Tab label="Datenbank" value="database" />
       </Tabs>
-      {tab === 'logs' ? <LogSearch /> : <SqlQuery />}
+      {tab === 'logs' && <LogSearch />}
+      {tab === 'sql' && <SqlQuery />}
+      {tab === 'database' && <DatabaseOverview />}
     </>
   );
 }
