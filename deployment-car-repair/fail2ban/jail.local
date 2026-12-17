@@ -9,7 +9,7 @@ findtime = 1h
 bantime.increment = true
 bantime.maxtime   = 1w
 
-# Failed SSH logins, read from the systemd journal, as current Raspberry Pi OS writes no /var/log/auth.log
+# Failed SSH logins, read from the systemd journal (needs python3-systemd), with or without /var/log/auth.log
 [sshd]
 enabled   = true
 backend   = systemd
