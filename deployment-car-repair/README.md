@@ -356,6 +356,7 @@ Every deployment copies them to `~/apps/deployment-car-repair/fail2ban/`, and `m
 The ports of the app are not in the public repository: they are set only on the production machine, in `/etc/fail2ban/jail.d/car-repair-ports.local`.
 Without that file the `car-repair` jail blocks every port.
 The jail blocks the ports the app listens on (`PORT` and `HTTPS_PORT` in `.env`), not the external ones of the router.
+List `HTTPS_PORT` even while `USE_HTTPS` is off, so that the jail covers HTTPS as soon as it is turned on, and change the file whenever one of the ports changes.
 
 To set it up on the production machine, after a deployment or `make deploy-upload` has copied the `deployment-car-repair` folder there:
 
@@ -364,7 +365,7 @@ sudo apt-get install -y fail2ban python3-systemd
 sudo ln -sf ~/apps/deployment-car-repair/fail2ban/jail.local /etc/fail2ban/jail.local
 sudo ln -sf ~/apps/deployment-car-repair/fail2ban/filter.d/car-repair.conf /etc/fail2ban/filter.d/car-repair.conf
 sudo ln -sf ~/apps/deployment-car-repair/fail2ban/filter.d/sshd.local /etc/fail2ban/filter.d/sshd.local
-# PORT and HTTPS_PORT of the app, comma-separated (`sudo ss -tlnp | grep node` lists them)
+# PORT and HTTPS_PORT of the app, comma-separated, e.g. 8080,8443 (`sudo ss -tlnp | grep node` lists those in use)
 printf '[car-repair]\nport = %s\n' '<ports>' | sudo tee /etc/fail2ban/jail.d/car-repair-ports.local
 cd ~/apps/deployment-car-repair && make fail2ban-reload
 ```
