@@ -357,6 +357,35 @@ export function fetchDatabaseOverview() {
   return apiFetch<TableOverview[]>('/api/database-overview');
 }
 
+/** An IP address that a fail2ban jail blocks in the firewall */
+export type Fail2banBan = {
+  ip: string;
+  /** ISO timestamp */
+  bannedSince: string;
+  /** ISO timestamp, or null for a permanent ban */
+  bannedUntil: string | null;
+};
+
+/** A fail2ban jail, which bans IP addresses after too many failed logins of one kind (e.g. SSH) */
+export type Fail2banJail = {
+  name: string;
+  /** Failed logins within the jail's time window, which count towards a ban */
+  currentlyFailed: number;
+  totalFailed: number;
+  totalBanned: number;
+  bans: Fail2banBan[];
+};
+
+/** fail2ban on the production machine: not installed (e.g. in development), not running or not reachable, or its jails */
+export type Fail2banStatus =
+  | { state: 'not_installed' }
+  | { state: 'not_running'; detail: string }
+  | { state: 'running'; jails: Fail2banJail[] };
+
+export function fetchFail2banStatus() {
+  return apiFetch<Fail2banStatus>('/api/fail2ban/status');
+}
+
 export type AppInfo = {
   /** Address of the app by domain (PUBLIC_URL on the server), or null if not configured */
   publicUrl: string | null;

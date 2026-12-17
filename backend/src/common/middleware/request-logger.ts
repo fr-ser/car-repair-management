@@ -3,7 +3,7 @@ import { Request, Response } from 'express';
 import morgan from 'morgan';
 
 import type { AuthenticatedUser } from '@/src/auth/auth.dto';
-import { getBasicCredentials } from '@/src/auth/basic-auth';
+import { hasInvalidCredentials } from '@/src/auth/invalid-credentials';
 import { AUTH_JWT_COOKIE_KEY, getConfig } from '@/src/config';
 
 // Lazily set after NestJS initializes so request logs share the same
@@ -37,9 +37,10 @@ const stream = {
 };
 
 // Server errors are logged at error level, so the log view can filter for them.
-// Scanners and non-browsers are logged at warn level, everything else at log level.
+// Rejected logins, scanners and non-browsers are logged at warn level, everything else at log level.
 function levelSentinel(res: Response): string {
   if (res.statusCode >= 500) return ERROR_SENTINEL;
+  if (hasInvalidCredentials(res)) return WARN_SENTINEL;
   const type = res.locals['requestType'] as string | undefined;
   if (type === 'non-browser' || type === 'scanner') return WARN_SENTINEL;
   return '';
@@ -69,18 +70,22 @@ morgan.token('res-size', (_req: Request, res: Response) => {
 });
 
 /**
- * The signed-in user, `invalid-credentials` if a rejected request sent a token or Basic auth, or `-`.
+ * The signed-in user, `invalid-credentials` if a username and password were rejected (a failed sign-in or
+ * wrong Basic auth), `invalid-token` if a rejected request sent a login cookie (e.g. an expired one), or `-`.
+ * fail2ban blocks IP addresses after too many `invalid-credentials` lines, so a change of the request line
+ * needs the same change in `deployment-car-repair/fail2ban/filter.d/car-repair.conf`.
  * Morgan logs when the response finishes, so the auth guard has set `request.user` by then.
  * Only API requests are authenticated: pages and static files are logged with `-`.
  */
 export function getRequestUser(req: Request, res: Response): string {
   const user = req.user as AuthenticatedUser | undefined;
   if (user) return user.userName;
-  const sentCredentials =
+  if (hasInvalidCredentials(res)) return 'invalid-credentials';
+  const sentToken =
     (req.cookies as Record<string, string> | undefined)?.[
       AUTH_JWT_COOKIE_KEY
-    ] !== undefined || getBasicCredentials(req) !== undefined;
-  if (res.statusCode === 401 && sentCredentials) return 'invalid-credentials';
+    ] !== undefined;
+  if (res.statusCode === 401 && sentToken) return 'invalid-token';
   return '-';
 }
 morgan.token('user', getRequestUser);
@@ -90,7 +95,8 @@ morgan.token('user', getRequestUser);
 // [Nest] 19607  - …    WARN [HTTP] [non-browser] ::1 localhost - GET /api/orders - status:401 …
 // [Nest] 19607  - …   ERROR [HTTP] [api]         ::1 localhost user GET /api/orders - status:500 …
 // [Nest] 19607  - …     LOG [HTTP] [api]         ::1 localhost user GET /api/orders - status:200 …
-// [Nest] 19607  - …     LOG [HTTP] [api]         ::1 localhost invalid-credentials GET /api/orders - status:401 …
+// [Nest] 19607  - …    WARN [HTTP] [api]         ::1 localhost invalid-credentials POST /api/auth/sign-in - status:401 …
+// [Nest] 19607  - …     LOG [HTTP] [api]         ::1 localhost invalid-token GET /api/orders - status:401 …
 // [Nest] 19607  - …     LOG [HTTP] [spa]         ::1 localhost - GET / - status:200 …
 // [Nest] 19607  - …     LOG [HTTP] [redirect]    ::1 example.com - GET /orders - status:301 …
 // [Nest] 19607  - …     LOG [HTTP] [static]      ::1 localhost - GET /assets/index-abc.js - status:200 …

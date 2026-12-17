@@ -29,11 +29,6 @@ class EnvironmentVariables {
   @IsString()
   declare DATABASE_URL: string;
 
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  declare LOGIN_THROTTLE_LIMIT_PER_MINUTE?: number;
-
   // Mail and Dropbox are needed by the daily tasks (reminders and backups)
   @IsNotEmpty() @IsString() declare APP_MAIL_HOST: string;
   @IsInt() @Min(1) declare APP_MAIL_PORT: number;

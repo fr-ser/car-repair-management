@@ -14,6 +14,7 @@ import {
   TableOverview,
   fetchDatabaseOverview,
 } from '@/src/services/backend-service';
+import { formatDateTime, formatRelativeTime } from '@/src/utils/dates';
 
 const TABLE_LABELS: Record<TableOverview['table'], string> = {
   Client: 'Kunden',
@@ -22,27 +23,6 @@ const TABLE_LABELS: Record<TableOverview['table'], string> = {
   Order: 'Aufträge',
   Document: 'Dokumente',
 };
-
-const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Europe/Berlin',
-});
-const relativeTimeFormat = new Intl.RelativeTimeFormat('de');
-
-/** How long before `loadedAt` (in milliseconds) the timestamp was, e.g. "vor 3 Stunden" */
-function formatAge(timestamp: string, loadedAt: number): string {
-  const minutes = Math.round(
-    (new Date(timestamp).getTime() - loadedAt) / 60_000,
-  );
-  if (minutes === 0) return 'gerade eben';
-  if (Math.abs(minutes) < 60) {
-    return relativeTimeFormat.format(minutes, 'minute');
-  }
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return relativeTimeFormat.format(hours, 'hour');
-  return relativeTimeFormat.format(Math.round(hours / 24), 'day');
-}
 
 const headerSx = { fontWeight: 'bold', whiteSpace: 'nowrap' } as const;
 
@@ -150,9 +130,9 @@ export default function DatabaseOverview() {
                     </Box>
                   ) : (
                     <>
-                      {dateTimeFormat.format(new Date(row.lastCreatedAt))}{' '}
+                      {formatDateTime(row.lastCreatedAt)}{' '}
                       <Box component="span" sx={{ color: 'text.secondary' }}>
-                        ({formatAge(row.lastCreatedAt, loadedAt)})
+                        ({formatRelativeTime(row.lastCreatedAt, loadedAt)})
                       </Box>
                     </>
                   )}

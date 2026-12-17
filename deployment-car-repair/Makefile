@@ -18,6 +18,7 @@ update: prepare-next stop-production
 	$(MAKE) activate-next
 	$(MAKE) start-production
 	$(MAKE) ensure-boot-startup
+	$(MAKE) fail2ban-reload
 
 start-production:
 	pm2 start pm2.config.js
@@ -41,6 +42,13 @@ ensure-boot-startup:
 				exit 1; \
 			}; \
 		fi
+
+# Applies the fail2ban configuration in fail2ban/, which the symlinks in /etc/fail2ban point to (see "fail2ban" in README.md).
+# A deployment copies a new version of it here, so `update` runs this too; without fail2ban it does nothing.
+# It runs after the app is up again, so a failure does not affect the app; `fail2ban-client -t` checks the configuration first.
+fail2ban-reload:
+	@if ! command -v fail2ban-client > /dev/null; then echo "fail2ban is not installed: skipping its reload"; exit 0; fi; \
+		sudo -n fail2ban-client -t && sudo -n systemctl reload-or-restart fail2ban && systemctl is-active fail2ban
 
 restart-after-failure:
 	@echo ""

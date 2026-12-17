@@ -36,7 +36,7 @@ There is no user table: every login is a username and password in the backend's 
 | Read-only      | `READONLY_USERNAME`, `READONLY_PASSWORD`             | AI assistants and other tools, via the API | read all data and use the debug endpoints, but change nothing  |
 
 The administration and read-only logins are optional; each needs both of its variables, and all usernames must differ.
-The debug endpoints (`GET /api/logs`, `POST /api/sql` and `GET /api/database-overview`) are only open to the administration and read-only roles; the workshop user gets `403`.
+The debug endpoints (`GET /api/logs`, `POST /api/sql`, `GET /api/database-overview` and `GET /api/fail2ban/status`) are only open to the administration and read-only roles; the workshop user gets `403`.
 In the browser only the administration user sees the "Debug" page.
 The read-only login is meant for API access by AI assistants (despite its general name): it may also send HTTP Basic auth to the debug endpoints instead of signing in.
 See [deployment-car-repair/README.md](deployment-car-repair/README.md#read-only-api-access-for-ai-assistants) for how to set them up in production and how to use the API.

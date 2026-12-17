@@ -45,13 +45,10 @@ describe('validate config', () => {
     },
   );
 
-  it('rejects an invalid mail port or login throttle limit', () => {
+  it('rejects an invalid mail port', () => {
     expect(() => validate({ ...env, APP_MAIL_PORT: 'smtp' })).toThrow(
       'APP_MAIL_PORT',
     );
-    expect(() =>
-      validate({ ...env, LOGIN_THROTTLE_LIMIT_PER_MINUTE: '0' }),
-    ).toThrow('LOGIN_THROTTLE_LIMIT_PER_MINUTE');
   });
 
   it('requires the HTTPS port and certificate paths only with USE_HTTPS', () => {

@@ -51,7 +51,7 @@ describe('User roles e2e', () => {
         userName: app.env('ADMINISTRATION_USERNAME'),
         password: app.env('PASSWORD'),
       })
-      .expectStatus(403);
+      .expectStatus(401);
   });
 
   it('lets the administration user change data', async () => {

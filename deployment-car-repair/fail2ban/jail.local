@@ -1,0 +1,30 @@
+# Symlinked to /etc/fail2ban/jail.local on the production machine, see "fail2ban" in deployment-car-repair/README.md.
+
+[DEFAULT]
+# only localhost: the admins have dynamic IP addresses
+ignoreip = 127.0.0.1/8 ::1
+bantime  = 1h
+findtime = 1h
+# repeat offenders get longer bans each time (1h, 2h, 4h, ... up to a week)
+bantime.increment = true
+bantime.maxtime   = 1w
+
+# Failed SSH logins, read from the systemd journal, as current Raspberry Pi OS writes no /var/log/auth.log
+[sshd]
+enabled   = true
+backend   = systemd
+maxretry  = 5
+# every port, so the SSH port need not be named here
+banaction = %(banaction_allports)s
+
+# Failed logins to the app (sign-in and Basic auth), in the log that PM2 writes
+[car-repair]
+enabled  = true
+filter   = car-repair
+logpath  = /home/pi/apps/car-repair/app.log
+# polling, because every deployment moves the whole ~/apps/car-repair folder
+backend  = polling
+maxretry = 10
+# Every port until /etc/fail2ban/jail.d/car-repair-ports.local, which only exists on the production machine,
+# narrows it to the ports of the app: then someone who mistyped the app password can still use SSH.
+port     = 0:65535

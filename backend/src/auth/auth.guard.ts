@@ -6,13 +6,14 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
-import { Request } from 'express';
+import type { Request, Response } from 'express';
 
 import { GLOBAL_API_PREFIX } from '@/src/config';
 
 import { ALLOW_BASIC_AUTH_KEY, IS_PUBLIC_KEY } from './auth.decorator';
 import { AuthenticatedUser, READ_ONLY_ROLE } from './auth.dto';
 import { getBasicCredentials, isReadOnlyUser } from './basic-auth';
+import { markInvalidCredentials } from './invalid-credentials';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
@@ -45,9 +46,12 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       );
       const userName = this.config.get<string>('READONLY_USERNAME');
       const password = this.config.get<string>('READONLY_PASSWORD');
-      if (!allowBasicAuth || !isReadOnlyUser(credentials, userName, password)) {
+      if (!isReadOnlyUser(credentials, userName, password)) {
+        // a wrong password counts for fail2ban, a right one on a route without Basic auth does not
+        markInvalidCredentials(context.switchToHttp().getResponse<Response>());
         throw new UnauthorizedException();
       }
+      if (!allowBasicAuth) throw new UnauthorizedException();
       const user: AuthenticatedUser = {
         sub: 0,
         userName: credentials.userName,

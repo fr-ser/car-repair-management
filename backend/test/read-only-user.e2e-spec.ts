@@ -34,7 +34,7 @@ describe('Read-only user e2e', () => {
         userName: app.env('READONLY_USERNAME'),
         password: app.env('PASSWORD'),
       })
-      .expectStatus(403);
+      .expectStatus(401);
   });
 
   it('reads data', async () => {
