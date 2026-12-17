@@ -348,7 +348,7 @@ The app itself does not limit failed logins.
 - `car-repair` jail: 10 failed app logins within an hour block the IP address on the ports of the app, so someone who mistyped the app password can still log in over SSH to lift the ban.
   It reads the request lines with the user `invalid-credentials` (a failed sign-in or wrong Basic auth, see [Reading logs without SSH](#reading-logs-without-ssh)) in `~/apps/car-repair/app.log`.
   Expired login cookies do not count.
-- A ban lasts a day, and every further ban of the same address lasts twice as long as the one before, up to a week.
+- A ban lasts an hour, and every further ban of the same address lasts twice as long as the one before, up to a week.
 - The Pi itself and the local network (`192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`) are never banned, so the workshop cannot lock itself out.
   This relies on the router passing on the public address of requests from the internet, as the request log shows; if they all came from the router's address, the app jail would block nobody.
 

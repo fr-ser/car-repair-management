@@ -4,9 +4,9 @@
 # never the Pi itself or the local network, so the workshop cannot lock itself out
 # (the router passes on the public address of requests from the internet)
 ignoreip = 127.0.0.1/8 ::1 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12
-bantime  = 1d
+bantime  = 1h
 findtime = 1h
-# repeat offenders get longer bans each time (1d, 2d, 4d, ... up to a week)
+# repeat offenders get longer bans each time (1h, 2h, 4h, ... up to a week)
 bantime.increment = true
 bantime.maxtime   = 1w
 
