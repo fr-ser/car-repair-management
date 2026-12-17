@@ -103,7 +103,7 @@ npm run format  # Auto-fix ESLint + Prettier
 - **Frontend**: React 19, React Router v7, TanStack Query v5, MUI v7, Vite 8
 - **Auth**: credentials come from the environment (compared in constant time; there is no user table), JWT in an `httpOnly`, `SameSite=Strict` cookie, global `JwtAuthGuard` on all routes.
   There are three roles (`backend/src/auth/auth.dto.ts`, documented under "User roles" in `README.md`): `user` (`USERNAME`/`PASSWORD`, the workshop), the optional `administration` (`ADMINISTRATION_USERNAME`/`ADMINISTRATION_PASSWORD`, like `user` plus the debug tools) and the optional `readonly` (`READONLY_USERNAME`/`READONLY_PASSWORD`, the API login for AI assistants), enforced by the global `ReadOnlyGuard`.
-  `@Roles(...)` from `auth.decorator.ts` limits an endpoint to some roles (global `RolesGuard`); the debug endpoints `/api/sql`, `/api/logs` and `/api/database-overview` are limited to `administration` and `readonly`.
+  `@Roles(...)` from `auth.decorator.ts` limits an endpoint to some roles (global `RolesGuard`); the debug endpoints `/api/sql`, `/api/logs`, `/api/database-overview` and `/api/fail2ban/status` are limited to `administration` and `readonly`.
   Tokens from before the roles carry `admin` or no role and count as `user` (`roleOfToken`).
   `GET /api/auth/me` returns the user name and role for the frontend.
   On routes marked `@AllowBasicAuth()` (the debug endpoints) the read-only user may also send HTTP Basic auth instead of the cookie.
@@ -118,12 +118,15 @@ Domain modules: `auth/`, `cars/`, `clients/`, `articles/`, `orders/`. Each modul
 `app-logs/` exposes the application log at `GET /api/logs` (with grep-like filters and a minimum `level`) so it can be read without SSH; see `deployment-car-repair/README.md`.
 `common/app-logger.ts` (`AppLogger`) is the Nest logger: German-time timestamps and the prefix with the level on every line, stack traces included, so filtering by level keeps them.
 `main.ts` sets it before anything else and registers `common/process-error-handlers.ts`, which logs uncaught exceptions and unhandled rejections as `FATAL` and then exits; log through a Nest `Logger`, not `console`, so lines keep the prefix.
-The request log (`common/middleware/request-logger.ts`) logs status 5xx as `ERROR` and scanners and non-browsers as `WARN`; morgan escapes control characters in token values, so the level is added by the format function, not by a token.
-Each request line names the user (`getRequestUser`): the user name the auth guard put on `request.user`, `invalid-credentials` for a 401 to a request with a token or Basic auth, otherwise `-` (also for pages and static files, which are not authenticated).
+The request log (`common/middleware/request-logger.ts`) logs status 5xx as `ERROR` and rejected logins, scanners and non-browsers as `WARN`; morgan escapes control characters in token values, so the level is added by the format function, not by a token.
+Each request line names the user (`getRequestUser`): the user name the auth guard put on `request.user`, `invalid-credentials` (at `WARN`) when a username and password were checked and rejected (`markInvalidCredentials` in `auth/invalid-credentials.ts`, called by the sign-in and the Basic auth check), `invalid-token` for a 401 to a request with a login cookie, otherwise `-` (also for pages and static files, which are not authenticated).
+fail2ban on the production machine blocks IP addresses after too many `invalid-credentials` lines (see "fail2ban" in `deployment-car-repair/README.md`), so the app has no login limit of its own.
+Its filter (`deployment-car-repair/fail2ban/filter.d/car-repair.conf`) matches the colored request lines of the log file, so a change of the request line or of `AppLogger`'s prefix needs a change there too; `test/fail2ban-filter.e2e-spec.ts` checks the filter against real log lines.
+`fail2ban/` returns the jails and bans at `GET /api/fail2ban/status` by running `fail2ban-client` with `sudo -n`, because the app does not run as root.
 `app-info/` returns `PUBLIC_URL` at `GET /api/app-info`; the frontend's `PublicUrlHint` shows it to users who opened the app by IP address.
 `daily-tasks/dyndns.service.ts` updates the DNSExit entry `DYNDNS_HOST` every 12 minutes, only when the public IP address changed.
 `sql-query/` runs one read-only SQL statement at `POST /api/sql` on a separate `better-sqlite3` connection opened with `readonly: true`, so the read-only user may call it too (with `@AllowReadOnly()`).
-The frontend has a debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads those of the last search (its level buttons search right away), a "Datenbank" tab with the count and newest `createdAt` of the major tables (`database-overview/`, `GET /api/database-overview`) and an "SQL" tab for `/api/sql`; only the administration user sees its "Debug" navigation item in the `MenuBar` and its content.
+The frontend has a debug page (`frontend/src/pages/debug/`) with a "Logs" tab, which shows the filtered logs inline or downloads those of the last search (its level buttons search right away), a "fail2ban" tab with the jails and bans (it loads when first opened, as `fail2ban-client` starts slowly on the Pi), a "Datenbank" tab with the count and newest `createdAt` of the major tables (`database-overview/`, `GET /api/database-overview`) and an "SQL" tab for `/api/sql`; only the administration user sees its "Debug" navigation item in the `MenuBar` and its content.
 All tabs stay rendered (hidden when inactive), so their inputs and results remain when switching.
 
 Key cross-cutting concerns in `common/`:
@@ -133,6 +136,7 @@ Key cross-cutting concerns in `common/`:
 - Global JWT auth guard applied to all endpoints
 - Global validation pipe with `transform: true`
 - `src/app-setup.ts` (`configureApp`) holds the setup shared by `main.ts` and the backend e2e tests (`test/helpers.ts`); add app-wide setup there so tests run the same app
+- `createExpressServer` in `src/app-setup.ts` builds the Express server with the middleware that runs before Nest's (request logger, HTTPS redirect, browser and scanner checks); tests that need the request log lines use it too
 - Request logging via morgan middleware
 
 The backend also serves the compiled frontend as static files.

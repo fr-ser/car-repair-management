@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 
+import { markInvalidCredentials } from '@/src/auth/invalid-credentials';
+
 import { initRequestLogger, requestLogger } from './request-logger';
 
 vi.mock('@/src/config', () => ({
@@ -21,13 +23,20 @@ vi.mock('@/src/config', () => ({
   }),
 }));
 
-function createApp(status: number, requestType: string, userName?: string) {
+function createApp(
+  status: number,
+  requestType: string,
+  userName?: string,
+  { invalidCredentials = false } = {},
+) {
   const app = express();
   app.use(requestLogger);
   app.use(cookieParser());
   app.use((req, res) => {
     // like the auth guard after a successful sign-in
     if (userName) req.user = { userName };
+    // like the sign-in or the auth guard after checking a password
+    if (invalidCredentials) markInvalidCredentials(res);
     res.locals['requestType'] = requestType;
     res.status(status).end();
   });
@@ -94,21 +103,26 @@ describe('requestLogger', () => {
       expect(await loggedLine(log)).toMatch(/ admin GET \/api\/orders /);
     });
 
-    it('logs rejected credentials of a cookie or Basic auth', async () => {
+    it('logs rejected credentials at warn level, for fail2ban', async () => {
+      await request(
+        createApp(401, 'api', undefined, { invalidCredentials: true }),
+      ).post('/api/auth/sign-in');
+
+      expect(await loggedLine(warn)).toMatch(
+        /^\[api\] .* invalid-credentials POST \/api\/auth\/sign-in - status:401 /,
+      );
+      expect(log).not.toHaveBeenCalled();
+    });
+
+    it('logs a rejected login cookie as an invalid token, not as invalid credentials', async () => {
       await request(createApp(401, 'api'))
         .get('/api/orders')
         .set('Cookie', 'car_app_jwt=expired');
-      expect(await loggedLine(log)).toMatch(
-        / invalid-credentials GET \/api\/orders /,
-      );
 
-      log.mockClear();
-      await request(createApp(401, 'api'))
-        .get('/api/logs')
-        .auth('reader', 'wrong');
       expect(await loggedLine(log)).toMatch(
-        / invalid-credentials GET \/api\/logs /,
+        / invalid-token GET \/api\/orders /,
       );
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it('logs a dash without credentials or for unauthenticated pages', async () => {

@@ -28,3 +28,18 @@ The app has a handful of known users, so a user table with an administration UI 
 Roles are checked with `@Roles(...)` and the global `RolesGuard`, next to the `ReadOnlyGuard`.
 Login tokens issued before the roles count as the workshop user.
 The `READONLY_*` variables keep their names, although the login is now meant for AI assistants.
+
+## ADR-003: fail2ban instead of a login limit in the app
+
+**Date:** 2026-12-17
+
+**Decision:** fail2ban on the production machine blocks IP addresses in the firewall after too many failed logins, to the app and over SSH, and the app drops its own sign-in limit (`@nestjs/throttler`, `LOGIN_THROTTLE_LIMIT_PER_MINUTE`).
+
+**Context:** The app and SSH are reachable from the internet.
+The throttler only limited sign-ins per minute, kept its count in memory (lost on every restart) and never blocked an address for longer, and nothing protected SSH.
+scaffolding-management already runs fail2ban with the same setup.
+
+**Consequences:** The request log marks rejected usernames and passwords with the user `invalid-credentials`, which the fail2ban filter matches; expired login cookies are logged as `invalid-token` and do not count.
+A failed sign-in now answers `401` instead of `403`.
+The configuration lives in `deployment-car-repair/fail2ban/` and every deployment applies it; the ports of the app are only set on the production machine.
+The app runs `fail2ban-client` with `sudo -n` to show the jails and bans on the debug page.

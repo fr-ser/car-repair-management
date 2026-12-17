@@ -28,7 +28,6 @@ Variables that are self-explanatory and required (e.g. `PORT`, `DATABASE_URL`) a
 | `USERNAME`, `PASSWORD`                                                                  | yes      |                   | Login of the workshop (see "User roles" in the root `README.md`)                                                                                                                                   |
 | `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD`                                    | no       | none              | Login of the administration, the only one with the debug page; set both or neither                                                                                                                 |
 | `READONLY_USERNAME`, `READONLY_PASSWORD`                                                | no       | none              | [Read-only API login for AI assistants](#read-only-api-access-for-ai-assistants); set both or neither                                                                                              |
-| `LOGIN_THROTTLE_LIMIT_PER_MINUTE`                                                       | no       | `10`              | Sign-in attempts per minute and IP address; further attempts get `429`                                                                                                                             |
 | `BLOCK_NON_BROWSERS`                                                                    | no       | `false`           | `true` answers `401` to requests without the headers of a browser (`Sec-Fetch-Dest` or `Accept-Language`), except those with the read-only Basic auth; they are logged as `non-browser` either way |
 | `APP_MAIL_HOST`, `APP_MAIL_PORT`, `APP_MAIL_USER`, `APP_MAIL_PASSWORD`, `APP_MAIL_FROM` | yes      |                   | SMTP server and sender address of the emails of the daily tasks                                                                                                                                    |
 | `APP_MAIL_NOTIFICATION_TO`                                                              | no       | none              | Recipient of the birthday and TÜV reminders; without it they are not sent and an `ERROR` is logged                                                                                                 |
@@ -303,8 +302,8 @@ Only the administration and read-only logins may read it (the workshop user gets
 For the administration user the navigation has a "Debug" page (`/debug`) that shows the logs filtered with the options below, or downloads them.
 
 Every line starts with its level (`LOG`, `WARN`, `ERROR` or `FATAL`), including each line of a stack trace.
-Failed requests (status 5xx) are logged as `ERROR`, requests from scanners and non-browsers as `WARN`.
-Request lines name the user after the host: the signed-in user name, `invalid-credentials` for a rejected token or password, or `-` without one.
+Failed requests (status 5xx) are logged as `ERROR`, rejected logins and requests from scanners and non-browsers as `WARN`.
+Request lines name the user after the host: the signed-in user name, `invalid-credentials` for a rejected username and password (a failed sign-in or wrong Basic auth, which [fail2ban](#fail2ban) counts), `invalid-token` for a rejected login cookie (e.g. an expired one), or `-` without one.
 Pages and static files are not authenticated, so their requests always show `-`.
 An error that crashes the app (an uncaught exception, an unhandled promise rejection or a failed start) is logged as `FATAL` before pm2 restarts it.
 
@@ -340,14 +339,67 @@ The read-only login can therefore also read tables the API never exposes.
 The "Datenbank" tab shows, for clients, cars, articles, orders and documents, their table, how many there are and when the newest one was created (in German local time and how long ago), the most recently created first.
 It reads `GET /api/database-overview`, which returns the same as JSON with UTC timestamps and is open to the same logins, e.g. `[{ "table": "Client", "count": 120, "lastCreatedAt": "2026-02-01T08:00:00.000Z" }, ...]`.
 
+## fail2ban
+
+[fail2ban](https://github.com/fail2ban/fail2ban) blocks IP addresses in the firewall after too many failed logins, both to the app and over SSH.
+The app itself does not limit failed logins.
+
+- `sshd` jail: 5 failed SSH logins within an hour, read from the systemd journal, block the IP address on every port.
+- `car-repair` jail: 10 failed app logins within an hour block the IP address on the ports of the app, so someone who mistyped the app password can still log in over SSH to lift the ban.
+  It reads the request lines with the user `invalid-credentials` (a failed sign-in or wrong Basic auth, see [Reading logs without SSH](#reading-logs-without-ssh)) in `~/apps/car-repair/app.log`.
+  Expired login cookies do not count.
+- A ban lasts an hour, and every further ban of the same address lasts twice as long as the one before, up to a week.
+- The Pi itself and the local network (`192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`) are never banned, so the workshop cannot lock itself out.
+  This relies on the router passing on the public address of requests from the internet, as the request log shows; if they all came from the router's address, the app jail would block nobody.
+
+The configuration is in [`fail2ban/`](./fail2ban), laid out like `/etc/fail2ban`, which links to these files.
+Every deployment copies them to `~/apps/deployment-car-repair/fail2ban/`, and `make update` (the `deploy-upgrade` step) applies them with `make fail2ban-reload`, which checks the configuration first.
+The ports of the app are not in the public repository: they are set only on the production machine, in `/etc/fail2ban/jail.d/car-repair-ports.local`.
+Without that file the `car-repair` jail blocks every port.
+The jail blocks the ports the app listens on (`PORT` and `HTTPS_PORT` in `.env`), not the external ones of the router.
+List `HTTPS_PORT` even while `USE_HTTPS` is off, so that the jail covers HTTPS as soon as it is turned on, and change the file whenever one of the ports changes.
+
+To set it up on the production machine, after a deployment or `make deploy-upload` has copied the `deployment-car-repair` folder there:
+
+```bash
+sudo apt-get install -y fail2ban python3-systemd
+sudo ln -sf ~/apps/deployment-car-repair/fail2ban/jail.local /etc/fail2ban/jail.local
+sudo ln -sf ~/apps/deployment-car-repair/fail2ban/filter.d/car-repair.conf /etc/fail2ban/filter.d/car-repair.conf
+sudo ln -sf ~/apps/deployment-car-repair/fail2ban/filter.d/sshd.local /etc/fail2ban/filter.d/sshd.local
+# PORT and HTTPS_PORT of the app, comma-separated, e.g. 8080,8443 (`sudo ss -tlnp | grep node` lists those in use)
+printf '[car-repair]\nport = %s\n' '<ports>' | sudo tee /etc/fail2ban/jail.d/car-repair-ports.local
+cd ~/apps/deployment-car-repair && make fail2ban-reload
+```
+
+To check it and lift a ban:
+
+```bash
+sudo fail2ban-client status sshd
+sudo fail2ban-client status car-repair            # failed logins and banned addresses
+sudo fail2ban-client set car-repair unbanip <ip>  # e.g. someone who mistyped the app password
+sudo tail -n 50 /var/log/fail2ban.log             # bans, and logins of localhost it ignored
+```
+
+The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the failed logins and the banned addresses, with when each ban started and ends (UTC timestamps, `null` for a permanent ban), e.g. `{ "state": "running", "jails": [{ "name": "sshd", "currentlyFailed": 2, "totalFailed": 7, "totalBanned": 1, "bans": [{ "ip": "203.0.113.5", "bannedSince": "2026-12-17T10:20:01.000Z", "bannedUntil": "2026-12-17T11:20:01.000Z" }] }] }`.
+`state` is `not_installed` without fail2ban, or `not_running` with a `detail` if `fail2ban-client` fails.
+Only the administration and read-only logins may use them.
+
+`fail2ban-client` needs root, so the app runs it with `sudo -n`, as do `make fail2ban-reload` and the deployment.
+The default user `pi` may use `sudo` without a password; for a user that may not, allow exactly these commands with `sudo visudo -f /etc/sudoers.d/car-repair-fail2ban`:
+
+```text
+<user> ALL=(root) NOPASSWD: /usr/bin/fail2ban-client status, /usr/bin/fail2ban-client status *, /usr/bin/fail2ban-client get * banip --with-time, /usr/bin/fail2ban-client -t, /usr/bin/systemctl reload-or-restart fail2ban
+```
+
 ## Read-only API access for AI assistants
 
 Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a login for AI assistants (e.g. a Claude cloud session) and other tools, which can read all data but change nothing.
 The variables keep their general names, but this is its purpose; people use the workshop or the administration login.
 It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
 It may also run read-only SQL through `POST /api/sql` and read `GET /api/database-overview`.
+It may also read the [fail2ban](#fail2ban) status through `GET /api/fail2ban/status`.
 It can sign in to the browser app too, but does not see the debug page there, which only the administration user does.
-For these three debug endpoints it may also skip the sign-in and send HTTP Basic auth (`curl -u`) with every request instead (see below).
+For these debug endpoints it may also skip the sign-in and send HTTP Basic auth (`curl -u`) with every request instead (see below).
 Restart the backend after changing the `.env`.
 
 The login works like the normal one: sign in once, then send the returned cookie with every request.
@@ -362,7 +414,7 @@ curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?level=error"
 ```
 
-The debug endpoints `POST /api/sql`, `GET /api/logs` and `GET /api/database-overview` also accept the read-only credentials as HTTP Basic auth.
+The debug endpoints `POST /api/sql`, `GET /api/logs`, `GET /api/database-overview` and `GET /api/fail2ban/status` also accept the read-only credentials as HTTP Basic auth.
 All other endpoints reject Basic auth with `401`, as do the credentials of the workshop and administration users.
 Requests with valid read-only Basic auth pass the browser check, so they need no `Accept-Language` header:
 

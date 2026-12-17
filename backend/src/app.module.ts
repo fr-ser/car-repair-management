@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ServeStaticModule } from '@nestjs/serve-static';
-import { ThrottlerModule } from '@nestjs/throttler';
 import { join } from 'path';
 import { cwd } from 'process';
 
@@ -19,25 +18,13 @@ import { ENV_FILE_PATH, validate } from './config';
 import { DailyTasksModule } from './daily-tasks/daily-tasks.module';
 import { DatabaseOverviewModule } from './database-overview/database-overview.module';
 import { DocumentsModule } from './documents/documents.module';
+import { Fail2banModule } from './fail2ban/fail2ban.module';
 import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SqlQueryModule } from './sql-query/sql-query.module';
 
 @Module({
   imports: [
-    ThrottlerModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => [
-        {
-          ttl: 60_000,
-          limit: configService.get<number>(
-            'LOGIN_THROTTLE_LIMIT_PER_MINUTE',
-            10,
-          ),
-        },
-      ],
-    }),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ENV_FILE_PATH,
@@ -65,6 +52,7 @@ import { SqlQueryModule } from './sql-query/sql-query.module';
     LogsModule,
     SqlQueryModule,
     DatabaseOverviewModule,
+    Fail2banModule,
     AppInfoModule,
   ],
   providers: [

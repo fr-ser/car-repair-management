@@ -27,10 +27,11 @@ import {
 } from '@/src/services/backend-service';
 
 import DatabaseOverview from './DatabaseOverview';
+import Fail2banOverview from './Fail2banOverview';
 import SqlQuery from './SqlQuery';
 
 type SearchFilter = Omit<LogFilter, 'download'>;
-type DebugTab = 'logs' | 'database' | 'sql';
+type DebugTab = 'logs' | 'fail2ban' | 'database' | 'sql';
 
 // Developer-facing page, only in the navigation of the administration user (the backend also refuses everyone else)
 export default function DebugPage() {
@@ -67,20 +68,31 @@ function AdministrationOnly({ children }: { children: ReactNode }) {
 
 function DebugTabs() {
   const [tab, setTab] = useState<DebugTab>('logs');
+  // the fail2ban status loads when its tab is first opened, as fail2ban-client starts slowly on the Raspberry Pi
+  const [fail2banOpened, setFail2banOpened] = useState(false);
+  const selectTab = (value: DebugTab) => {
+    setTab(value);
+    if (value === 'fail2ban') setFail2banOpened(true);
+  };
   return (
     <>
       <Tabs
         value={tab}
-        onChange={(_, value: DebugTab) => setTab(value)}
+        onChange={(_, value: DebugTab) => selectTab(value)}
+        variant="scrollable"
         sx={{ mb: 2 }}
       >
         <Tab label="Logs" value="logs" />
+        <Tab label="fail2ban" value="fail2ban" />
         <Tab label="Datenbank" value="database" />
         <Tab label="SQL" value="sql" />
       </Tabs>
       {/* all tabs stay rendered, so their inputs and results remain when switching */}
       <Box role="tabpanel" hidden={tab !== 'logs'}>
         <LogSearch />
+      </Box>
+      <Box role="tabpanel" hidden={tab !== 'fail2ban'}>
+        <Fail2banOverview enabled={fail2banOpened} />
       </Box>
       <Box role="tabpanel" hidden={tab !== 'database'}>
         <DatabaseOverview />

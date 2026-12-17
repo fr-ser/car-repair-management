@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  Fail2banClient,
+  getFail2banStatus,
+  parseBans,
+  parseJailNames,
+} from './fail2ban.service';
+
+// output of fail2ban-client 1.0.2
+const STATUS =
+  'Status\n|- Number of jail:\t2\n`- Jail list:\tcar-repair, sshd\n';
+const SSHD_STATUS = [
+  'Status for the jail: sshd',
+  '|- Filter',
+  '|  |- Currently failed:\t2',
+  '|  |- Total failed:\t7',
+  '|  `- Journal matches:\t_SYSTEMD_UNIT=sshd.service + _COMM=sshd',
+  '`- Actions',
+  '   |- Currently banned:\t1',
+  '   |- Total banned:\t3',
+  '   `- Banned IP list:\t203.0.113.5',
+  '',
+].join('\n');
+const SSHD_BANS =
+  '203.0.113.5 \t2026-12-17 10:20:01 + 7200 = 2026-12-17 12:20:01\n';
+const CAR_REPAIR_STATUS = SSHD_STATUS.replace('sshd', 'car-repair')
+  .replace('Currently failed:\t2', 'Currently failed:\t0')
+  .replace('Total failed:\t7', 'Total failed:\t1')
+  .replace('Total banned:\t3', 'Total banned:\t0');
+// a jail without bans prints an empty line
+const NO_BANS = '\n';
+
+/** fail2ban prints the local time of the server; the expected values follow the time zone of the test */
+function localTime(hours: number, minutes: number, seconds: number) {
+  return new Date(2026, 11, 17, hours, minutes, seconds);
+}
+
+/** A client that answers like a running fail2ban with the jails above */
+function fakeClient(outputs: Record<string, string>): Fail2banClient {
+  return (args) => {
+    const output = outputs[args.join(' ')];
+    if (output === undefined) {
+      return Promise.reject(
+        new Error(`Unexpected fail2ban-client ${args.join(' ')}`),
+      );
+    }
+    return Promise.resolve(output);
+  };
+}
+
+describe('parseJailNames', () => {
+  it('reads the jail list', () => {
+    expect(parseJailNames(STATUS)).toEqual(['car-repair', 'sshd']);
+  });
+
+  it('returns no jails for an empty list', () => {
+    expect(
+      parseJailNames('Status\n|- Number of jail:\t0\n`- Jail list:\t\n'),
+    ).toEqual([]);
+  });
+
+  it('fails on unexpected output', () => {
+    expect(() => parseJailNames('something else')).toThrow('Unexpected output');
+  });
+});
+
+describe('parseBans', () => {
+  it('reads the IP addresses with the start and end of their bans', () => {
+    const output = [
+      '198.51.100.7 \t2026-12-17 10:41:26 + 600 = 2026-12-17 10:51:26',
+      '2001:db8::9 \t2026-12-17 10:41:26 + 1200 = 2026-12-17 11:01:26',
+      '',
+    ].join('\n');
+    expect(parseBans(output)).toEqual([
+      {
+        ip: '198.51.100.7',
+        bannedSince: localTime(10, 41, 26),
+        bannedUntil: localTime(10, 51, 26),
+      },
+      {
+        ip: '2001:db8::9',
+        bannedSince: localTime(10, 41, 26),
+        bannedUntil: localTime(11, 1, 26),
+      },
+    ]);
+  });
+
+  it('reads a permanent ban', () => {
+    const output =
+      '203.0.113.5 \t2026-12-17 10:20:01 + -1 = 9999-12-31 23:59:59\n';
+    expect(parseBans(output)).toEqual([
+      {
+        ip: '203.0.113.5',
+        bannedSince: localTime(10, 20, 1),
+        bannedUntil: null,
+      },
+    ]);
+  });
+
+  it('returns no bans for empty output', () => {
+    expect(parseBans(NO_BANS)).toEqual([]);
+  });
+
+  it('fails on an unexpected line', () => {
+    expect(() => parseBans('203.0.113.5')).toThrow('Unexpected ban');
+  });
+});
+
+describe('getFail2banStatus', () => {
+  it('returns the counters and bans of every jail', async () => {
+    const client = fakeClient({
+      status: STATUS,
+      'status sshd': SSHD_STATUS,
+      'get sshd banip --with-time': SSHD_BANS,
+      'status car-repair': CAR_REPAIR_STATUS,
+      'get car-repair banip --with-time': NO_BANS,
+    });
+    expect(await getFail2banStatus(client)).toEqual({
+      state: 'running',
+      jails: [
+        {
+          name: 'car-repair',
+          currentlyFailed: 0,
+          totalFailed: 1,
+          totalBanned: 0,
+          bans: [],
+        },
+        {
+          name: 'sshd',
+          currentlyFailed: 2,
+          totalFailed: 7,
+          totalBanned: 3,
+          bans: [
+            {
+              ip: '203.0.113.5',
+              bannedSince: localTime(10, 20, 1),
+              bannedUntil: localTime(12, 20, 1),
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('reports that fail2ban is not installed', async () => {
+    const client: Fail2banClient = () =>
+      Promise.reject(
+        Object.assign(new Error('fail2ban-client is not on the PATH'), {
+          code: 'ENOENT',
+        }),
+      );
+    expect(await getFail2banStatus(client)).toEqual({
+      state: 'not_installed',
+    });
+  });
+
+  it('reports why fail2ban does not answer, without the prefix of its log line', async () => {
+    const stderr =
+      '2026-12-17 09:53:46,143 fail2ban                [2098384]: ERROR   ' +
+      'Failed to access socket path: /var/run/fail2ban/fail2ban.sock. Is fail2ban running?\n';
+    const client: Fail2banClient = () =>
+      Promise.reject(
+        Object.assign(new Error('Command failed'), { code: 255, stderr }),
+      );
+    expect(await getFail2banStatus(client)).toEqual({
+      state: 'not_running',
+      detail:
+        'Failed to access socket path: /var/run/fail2ban/fail2ban.sock. Is fail2ban running?',
+    });
+  });
+
+  it('reports that sudo does not allow the app to run fail2ban-client', async () => {
+    const client: Fail2banClient = () =>
+      Promise.reject(
+        Object.assign(new Error('Command failed'), {
+          code: 1,
+          stderr: 'sudo: a password is required\n',
+        }),
+      );
+    expect(await getFail2banStatus(client)).toEqual({
+      state: 'not_running',
+      detail: 'sudo: a password is required',
+    });
+  });
+
+  it('reports a client that does not answer in time', async () => {
+    const client: Fail2banClient = () =>
+      Promise.reject(
+        Object.assign(new Error('Command failed'), {
+          killed: true,
+          stderr: '',
+        }),
+      );
+    expect(await getFail2banStatus(client)).toEqual({
+      state: 'not_running',
+      detail: 'fail2ban-client did not answer within 10 seconds',
+    });
+  });
+});

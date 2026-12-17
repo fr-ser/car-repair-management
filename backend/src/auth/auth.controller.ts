@@ -6,27 +6,31 @@ import {
   Post,
   Req,
   Res,
-  UseGuards,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 
 import { Public } from './auth.decorator';
 import { AuthenticatedUser, LoginDto } from './auth.dto';
 import { AuthService } from './auth.service';
+import { markInvalidCredentials } from './invalid-credentials';
 
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
 
+  // Failed sign-ins are not limited here: fail2ban blocks the IP address after too many (see invalid-credentials.ts)
   @Public()
-  @UseGuards(ThrottlerGuard)
   @Post('sign-in')
   async signIn(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) response: Response,
   ) {
     const token = await this.authService.signIn(dto);
+    if (token === undefined) {
+      markInvalidCredentials(response);
+      throw new UnauthorizedException('Credentials incorrect');
+    }
     this.authService.setAuthCookie(response, token);
   }
 

@@ -45,7 +45,7 @@ describe('Auth e2e', () => {
       .spec()
       .post('/api/auth/sign-in')
       .withBody({ ...credentials(), password: 'wrong' })
-      .expectStatus(403);
+      .expectStatus(401);
   });
 
   it('should block access to protected endpoints without cookie', async () => {

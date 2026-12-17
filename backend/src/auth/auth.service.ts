@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { CookieOptions, Response } from 'express';
@@ -32,7 +32,8 @@ export class AuthService {
     private config: ConfigService,
   ) {}
 
-  async signIn(dto: LoginDto) {
+  /** The token of the user with these credentials, or undefined if they match no user */
+  async signIn(dto: LoginDto): Promise<string | undefined> {
     const users: { userName?: string; password?: string; role: Role }[] = [
       {
         userName: this.config.getOrThrow<string>('USERNAME'),
@@ -60,7 +61,7 @@ export class AuthService {
       }
     }
 
-    throw new ForbiddenException('Credentials incorrect');
+    return undefined;
   }
 
   async getSignedToken(
