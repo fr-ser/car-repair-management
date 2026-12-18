@@ -1,7 +1,7 @@
 import express from 'express';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { type Server, request } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { type AddressInfo, connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -101,6 +101,22 @@ describe('HTTPS middlewares', () => {
       expect(response.text).toBe('app');
     },
   );
+
+  // HTTP/1.0 allows leaving out the Host header (Node.js answers 400 to HTTP/1.1 without one), and scanners do
+  it('passes HTTP/1.0 requests without a Host header on to the app', async () => {
+    const response = await new Promise<string>((resolve, reject) => {
+      let text = '';
+      const socket = connect(port, 'localhost', () => {
+        socket.end('GET /admin/config.php HTTP/1.0\r\n\r\n');
+      });
+      socket
+        .on('data', (chunk) => (text += chunk.toString()))
+        .on('end', () => resolve(text))
+        .on('error', reject);
+    });
+    expect(response).toMatch(/^HTTP\/1\.1 200 /);
+    expect(response).toMatch(/\r\n\r\napp$/);
+  });
 
   it('does not redirect without USE_HTTPS', async () => {
     config.USE_HTTPS = false;

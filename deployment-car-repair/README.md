@@ -66,6 +66,7 @@ Plain HTTP always stays on, so the app can still be opened by IP address in the 
 
 - Requests over plain HTTP for a host name (the domain) are redirected to HTTPS, so the login is never sent unencrypted over the internet.
 - Requests over plain HTTP for an IP address are not redirected, because the certificate does not cover the IP address.
+- Requests over plain HTTP without a `Host` header, which only scanners send, are not redirected either, as there is no host to redirect to; the browser check and the scanner check handle them like any other request.
 - The login cookie is marked `Secure` when it is set over HTTPS.
 - `/.well-known/acme-challenge/` is served from `STATIC_FILE_ROOT` over plain HTTP, without login and without the browser check, so Let's Encrypt can validate the domain.
 

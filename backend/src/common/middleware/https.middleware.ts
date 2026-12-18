@@ -43,6 +43,8 @@ function isIpAddress(hostname: string): boolean {
  * It redirects to HTTPS_PUBLIC_PORT, the port the router forwards to HTTPS_PORT (default 443).
  * Requests to an IP address stay on plain HTTP, because the certificate does not cover the IP address:
  * the app can still be opened in the local network by IP, also when the domain or certificate is broken.
+ * Requests without a Host header (sent only by scanners, never by browsers) have no host to redirect to,
+ * so they go on to the browser and scanner checks.
  */
 export function httpsRedirectMiddleware(
   req: Request,
@@ -50,7 +52,7 @@ export function httpsRedirectMiddleware(
   next: NextFunction,
 ) {
   const { USE_HTTPS, HTTPS_PUBLIC_PORT } = getConfig();
-  if (!USE_HTTPS || req.secure || isIpAddress(req.hostname)) {
+  if (!USE_HTTPS || req.secure || !req.hostname || isIpAddress(req.hostname)) {
     next();
     return;
   }
