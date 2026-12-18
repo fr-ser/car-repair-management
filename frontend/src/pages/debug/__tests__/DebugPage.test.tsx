@@ -260,6 +260,13 @@ describe('DebugPage fail2ban', () => {
           bans: [],
         },
         {
+          name: 'car-repair-scanner',
+          currentlyFailed: 0,
+          totalFailed: 55,
+          totalBanned: 18,
+          bans: [],
+        },
+        {
           name: 'sshd',
           currentlyFailed: 0,
           totalFailed: 7,
@@ -289,6 +296,12 @@ describe('DebugPage fail2ban', () => {
       'Fehlversuche, die für eine Sperre zählen3Fehlversuche seit dem Start von fail2ban1.234Sperren seit dem Start von fail2ban0',
     );
     expect(app).toHaveTextContent('Keine gesperrten Adressen.');
+
+    expect(
+      within(screen.getByTestId('fail2ban-jail-car-repair-scanner')).getByRole(
+        'heading',
+      ),
+    ).toHaveTextContent('Angriffsversuche auf die App car-repair-scanner');
 
     const ssh = screen.getByTestId('fail2ban-jail-sshd');
     expect(within(ssh).getByRole('heading')).toHaveTextContent(

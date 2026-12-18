@@ -40,6 +40,7 @@ The throttler only limited sign-ins per minute, kept its count in memory (lost o
 scaffolding-management already runs fail2ban with the same setup.
 
 **Consequences:** The request log marks rejected usernames and passwords with the user `invalid-credentials`, which the fail2ban filter matches; expired login cookies are logged as `invalid-token` and do not count.
+Two more jails block scanners (`[scanner]` request lines) and, more leniently, other tools rejected for lacking browser headers (`[non-browser]`), which made up almost all rejected requests while no bot tried to log in.
 A failed sign-in now answers `401` instead of `403`.
 The configuration lives in `deployment-car-repair/fail2ban/` and every deployment applies it; the ports of the app are only set on the production machine.
 The app runs `fail2ban-client` with `sudo -n` to show the jails and bans on the debug page.

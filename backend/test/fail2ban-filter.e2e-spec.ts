@@ -12,31 +12,42 @@ import { AppModule } from '@/src/app.module';
 import { AuthService } from '@/src/auth/auth.service';
 import { AppLogger } from '@/src/common/app-logger';
 import { initRequestLogger } from '@/src/common/middleware/request-logger';
-import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
+import { AUTH_JWT_COOKIE_KEY, getConfig } from '@/src/config';
 
-/** The fail2ban filter that blocks IP addresses after too many rejected logins (see deployment-car-repair/README.md) */
+/** The fail2ban filter of the jails that block IP addresses after too many rejected requests (see deployment-car-repair/README.md) */
 const FILTER_PATH = path.join(
   __dirname,
   '../../deployment-car-repair/fail2ban/filter.d/car-repair.conf',
 );
 
-/** A one-line setting of the filter, e.g. `failregex`, with `%%` unescaped */
+/** The value of the filter parameter `mode`, which selects the requests of a jail */
+type FilterMode = 'login' | 'scanner' | 'non-browser';
+
+/** A one-line setting of the filter, e.g. `datepattern`, with `%%` unescaped and references like `%(_start)s` resolved */
 function readFilterSetting(name: string): string {
   const line = fs
     .readFileSync(FILTER_PATH, 'utf8')
     .split('\n')
     .find((text) => text.startsWith(`${name} `));
-  return line!.replace(/^\S+\s*=\s*/, '').replaceAll('%%', '%');
+  expect(line, `no setting ${name} in the filter`).toBeDefined();
+  return line!
+    .replace(/^\S+\s*=\s*/, '')
+    .replace(/%\(([\w-]+)\)s/g, (_, reference: string) =>
+      readFilterSetting(reference),
+    )
+    .replaceAll('%%', '%');
 }
 
 /**
- * The `failregex` of the filter as a JavaScript regular expression.
+ * The `failregex` of the filter in the given mode as a JavaScript regular expression.
  * fail2ban replaces `<HOST>` with an IP address pattern that also accepts the `::ffff:` prefix
  * of IPv4 addresses on a dual-stack socket, as Node logs them.
  */
-function readFailRegex(): RegExp {
+function readFailRegex(mode: FilterMode): RegExp {
+  // fail2ban replaces the tag with the setting of the mode
+  expect(readFilterSetting('failregex')).toBe('<failregex-<mode>>');
   return new RegExp(
-    readFilterSetting('failregex').replace(
+    readFilterSetting(`failregex-${mode}`).replace(
       '<HOST>',
       '(?:::f{4,6}:)?(?<host>[0-9a-fA-F.:]+)',
     ),
@@ -61,8 +72,11 @@ function readDateRegex(): RegExp {
 // eslint-disable-next-line no-control-regex
 const COLOR_CODES = /\x1b\[[\d;]*m/g;
 
-/** The address fail2ban would ban for the log line, or `undefined` if the filter does not match */
-function getBannedHost(line: string): string | undefined {
+/** The address fail2ban would ban for the log line, or `undefined` if the filter in that mode does not match */
+function getBannedHost(
+  line: string,
+  mode: FilterMode = 'login',
+): string | undefined {
   // without a date fail2ban counts no failure
   // with the flag `d`, the match has the start and end of each group
   const date = readDateRegex().exec(line) as
@@ -71,7 +85,7 @@ function getBannedHost(line: string): string | undefined {
   // fail2ban matches the failregex on the line without the date
   const [start, end] = date!.indices[1];
   const withoutDate = line.slice(0, start) + line.slice(end);
-  return readFailRegex().exec(withoutDate)?.groups?.host;
+  return readFailRegex(mode).exec(withoutDate)?.groups?.host;
 }
 
 type RequestOptions = {
@@ -148,6 +162,17 @@ describe('fail2ban filter', () => {
     await vi.waitFor(() => expect(lines).toHaveLength(1));
     write.mockRestore();
     return lines[0];
+  }
+
+  /** Runs the request like on the production machine, which rejects requests without browser headers before the auth guard */
+  async function blockingNonBrowsers<T>(request: () => Promise<T>) {
+    const config = getConfig();
+    config.BLOCK_NON_BROWSERS = true;
+    try {
+      return await request();
+    } finally {
+      config.BLOCK_NON_BROWSERS = false;
+    }
   }
 
   const signIn = (password: string, headers: Record<string, string> = {}) =>
@@ -227,5 +252,96 @@ describe('fail2ban filter', () => {
 
     expect(line).toContain('status:200');
     expect(getBannedHost(line)).toBeUndefined();
+  });
+
+  it('counts rejected logins without a mode', () => {
+    expect(readFilterSetting('mode')).toBe('login');
+  });
+
+  describe('in the scanner mode', () => {
+    it('matches requests for paths of known attacks, also without browser headers', async () => {
+      const line = await blockingNonBrowsers(() => getRequestLogLine('/.env'));
+
+      expect(line).toContain('[scanner]');
+      expect(getBannedHost(line, 'scanner')).toMatch(/^(127\.0\.0\.1|::1)$/);
+      expect(
+        getBannedHost(line.replace(COLOR_CODES, ''), 'scanner'),
+      ).toBeDefined();
+      // they are no failed logins
+      expect(getBannedHost(line)).toBeUndefined();
+    });
+
+    it('matches them also from a browser', async () => {
+      const line = await getRequestLogLine('/wp-login.php', {
+        headers: { 'Accept-Language': 'de' },
+      });
+
+      expect(getBannedHost(line, 'scanner')).toBeDefined();
+    });
+
+    it('ignores other rejected requests', async () => {
+      const line = await getRequestLogLine('/api/orders');
+
+      expect(line).toContain('status:401');
+      expect(getBannedHost(line, 'scanner')).toBeUndefined();
+    });
+  });
+
+  describe('in the non-browser mode', () => {
+    it('matches rejected requests without browser headers', async () => {
+      const line = await blockingNonBrowsers(() =>
+        getRequestLogLine('/robots.txt'),
+      );
+
+      expect(line).toContain('[non-browser]');
+      expect(line).toContain('status:401');
+      expect(getBannedHost(line, 'non-browser')).toMatch(
+        /^(127\.0\.0\.1|::1)$/,
+      );
+      expect(
+        getBannedHost(line.replace(COLOR_CODES, ''), 'non-browser'),
+      ).toBeDefined();
+      expect(getBannedHost(line)).toBeUndefined();
+    });
+
+    it('ignores the failed logins of a non-browser, which the login mode counts', async () => {
+      // the browser check lets through only the Basic auth of the read-only user, so a failed sign-in
+      // of a non-browser only reaches the app if it does not block non-browsers
+      const line = await signIn('wrong');
+
+      expect(line).toContain('[non-browser]');
+      expect(getBannedHost(line, 'non-browser')).toBeUndefined();
+    });
+
+    it('ignores scanners and rejected requests of browsers', async () => {
+      const scanner = await blockingNonBrowsers(() =>
+        getRequestLogLine('/.env'),
+      );
+      const browser = await blockingNonBrowsers(() =>
+        getRequestLogLine('/api/orders', {
+          headers: { 'Accept-Language': 'de' },
+        }),
+      );
+
+      expect(browser).toContain('status:401');
+      expect(getBannedHost(scanner, 'non-browser')).toBeUndefined();
+      expect(getBannedHost(browser, 'non-browser')).toBeUndefined();
+    });
+
+    it('ignores the read-only user, whose Basic auth lets it through', async () => {
+      const line = await blockingNonBrowsers(() =>
+        getRequestLogLine('/api/logs', {
+          headers: {
+            Authorization: basic(
+              env('READONLY_USERNAME'),
+              env('READONLY_PASSWORD'),
+            ),
+          },
+        }),
+      );
+
+      expect(line).toContain('status:200');
+      expect(getBannedHost(line, 'non-browser')).toBeUndefined();
+    });
   });
 });
