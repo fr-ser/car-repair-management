@@ -19,6 +19,7 @@ maxretry  = 5
 banaction = %(banaction_allports)s
 
 # Failed logins to the app (sign-in and Basic auth), in the log that PM2 writes
+# (the jails of the app all read it; see "mode" in filter.d/car-repair.conf)
 [car-repair]
 enabled  = true
 filter   = car-repair
@@ -29,3 +30,23 @@ maxretry = 10
 # Every port until /etc/fail2ban/jail.d/car-repair-ports.local, which only exists on the production machine,
 # narrows it to the ports of the app: then someone who mistyped the app password can still use SSH.
 port     = 0:65535
+
+# Requests for paths of known attacks (e.g. /.env, /wp-login.php), which no user of the app sends
+[car-repair-scanner]
+enabled  = true
+filter   = car-repair[mode=scanner]
+logpath  = %(car-repair/logpath)s
+backend  = polling
+maxretry = 3
+# the ports of the car-repair jail, so the ports file on the production machine narrows them too
+port     = %(car-repair/port)s
+
+# Requests without browser headers, rejected without credentials (with BLOCK_NON_BROWSERS).
+# More lenient than the other jails, so a script or a mistyped curl call does not lead to a ban right away.
+[car-repair-non-browser]
+enabled  = true
+filter   = car-repair[mode=non-browser]
+logpath  = %(car-repair/logpath)s
+backend  = polling
+maxretry = 30
+port     = %(car-repair/port)s

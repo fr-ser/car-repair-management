@@ -21,6 +21,10 @@ function hasReadOnlyBasicAuth(req: Request): boolean {
   );
 }
 
+/**
+ * Tags requests without browser headers `[non-browser]` in the request log and, with `BLOCK_NON_BROWSERS`, rejects them;
+ * the fail2ban jail `car-repair-non-browser` counts those rejected without credentials.
+ */
 export function blockNonBrowserMiddleware(
   req: Request,
   res: Response,
@@ -47,6 +51,10 @@ const BLOCKED_PATTERNS = [
   /phpmyadmin/i, // cspell:disable-line
 ];
 
+/**
+ * Rejects requests for paths of known attacks and tags them `[scanner]` in the request log,
+ * which the fail2ban jail `car-repair-scanner` counts (see "fail2ban" in deployment-car-repair/README.md).
+ */
 export function blockScannersMiddleware(
   req: Request,
   res: Response,

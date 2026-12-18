@@ -23,6 +23,8 @@ import { formatDateTime, formatRelativeTime } from '@/src/utils/dates';
 const JAIL_LABELS: Record<string, string> = {
   sshd: 'SSH-Anmeldungen',
   'car-repair': 'Anmeldungen in der App',
+  'car-repair-scanner': 'Angriffsversuche auf die App',
+  'car-repair-non-browser': 'Anfragen ohne Browser an die App',
 };
 
 const headerSx = { fontWeight: 'bold', whiteSpace: 'nowrap' } as const;
@@ -192,7 +194,7 @@ function StatusDetails({
 }
 
 /**
- * The status of fail2ban, which blocks IP addresses after too many failed logins: for each jail
+ * The status of fail2ban, which blocks IP addresses after too many failed logins or rejected requests: for each jail
  * the failed logins and the banned addresses, with when their ban started and ends (in German local time).
  * It loads only once `enabled`, as fail2ban-client starts slowly on the Raspberry Pi.
  */

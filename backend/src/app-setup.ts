@@ -24,8 +24,10 @@ export function createExpressServer(): express.Express {
   // before the HTTPS redirect and the browser check: Let's Encrypt validates over plain HTTP
   server.use(ACME_CHALLENGE_PATH, acmeChallengeMiddleware);
   server.use(httpsRedirectMiddleware);
-  server.use(blockNonBrowserMiddleware);
+  // scanners first, so that their requests are tagged `[scanner]` also without browser headers,
+  // which the fail2ban jail car-repair-scanner counts (see deployment-car-repair/fail2ban/)
   server.use(blockScannersMiddleware);
+  server.use(blockNonBrowserMiddleware);
 
   // Hashed asset files (e.g. /assets/index-abc123.js) are safe to cache indefinitely
   // because Vite changes the hash whenever the content changes.
