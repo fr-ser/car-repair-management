@@ -1,0 +1,6 @@
+# Symlinked to /etc/fail2ban/fail2ban.local on the production machine, see "fail2ban" in deployment-car-repair/README.md.
+
+[Definition]
+# Only bans, unbans and errors: at the default level INFO every failed attempt is logged,
+# which writes thousands of lines a day to the SD card of the Pi.
+loglevel = NOTICE

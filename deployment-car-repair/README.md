@@ -361,6 +361,7 @@ The app itself does not limit failed logins.
 The configuration is in [`fail2ban/`](./fail2ban), laid out like `/etc/fail2ban`, which links to these files.
 Every deployment copies them to `~/apps/deployment-car-repair/fail2ban/`, and `make update` (the `deploy-upgrade` step) applies them with `make fail2ban-reload`, which checks the configuration first.
 All jails of the app read `~/apps/car-repair/app.log` with the same filter, `filter.d/car-repair.conf`, whose parameter `mode` selects the lines.
+`fail2ban.local` lowers fail2ban's own log (`/var/log/fail2ban.log`) to bans, unbans and errors, because at the default level it logs every failed attempt, thousands of lines a day on the SD card.
 The ports of the app are not in the public repository: they are set only on the production machine, in `/etc/fail2ban/jail.d/car-repair-ports.local`.
 The other jails of the app take their ports from the `car-repair` jail, so this file covers them too.
 Without it the jails of the app block every port.
@@ -371,6 +372,7 @@ To set it up on the production machine, after a deployment or `make deploy-uploa
 
 ```bash
 sudo apt-get install -y fail2ban python3-systemd
+sudo ln -sf ~/apps/deployment-car-repair/fail2ban/fail2ban.local /etc/fail2ban/fail2ban.local
 sudo ln -sf ~/apps/deployment-car-repair/fail2ban/jail.local /etc/fail2ban/jail.local
 sudo ln -sf ~/apps/deployment-car-repair/fail2ban/filter.d/car-repair.conf /etc/fail2ban/filter.d/car-repair.conf
 sudo ln -sf ~/apps/deployment-car-repair/fail2ban/filter.d/sshd.local /etc/fail2ban/filter.d/sshd.local
@@ -386,7 +388,7 @@ sudo fail2ban-client status sshd
 sudo fail2ban-client status car-repair            # failed logins and banned addresses
 sudo fail2ban-client set car-repair unbanip <ip>  # e.g. someone who mistyped the app password
 sudo fail2ban-client unban <ip>                   # in every jail
-sudo tail -n 50 /var/log/fail2ban.log             # bans, and logins of localhost it ignored
+sudo tail -n 50 /var/log/fail2ban.log             # bans and unbans
 ```
 
 The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the failed logins and the banned addresses, with when each ban started and ends (UTC timestamps, `null` for a permanent ban), e.g. `{ "state": "running", "jails": [{ "name": "sshd", "currentlyFailed": 2, "totalFailed": 7, "totalBanned": 1, "bans": [{ "ip": "203.0.113.5", "bannedSince": "2026-12-17T10:20:01.000Z", "bannedUntil": "2026-12-17T11:20:01.000Z" }] }] }`.
