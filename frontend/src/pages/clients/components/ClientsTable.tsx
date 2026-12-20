@@ -23,6 +23,7 @@ import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useTranslation } from 'react-i18next';
 
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
@@ -40,6 +41,7 @@ export default function ClientsTable({
   handleCreateClient,
   handleEditClient,
 }: ClientsTableProps) {
+  const { t } = useTranslation();
   const {
     items: clients,
     totalItems,
@@ -59,15 +61,13 @@ export default function ClientsTable({
   async function handleDeleteClient(client: BackendClient) {
     const clientText = `${client.firstName ?? ''} ${client.lastName ?? ''} ${client.company ?? ''}`;
     const isConfirmed = await confirm({
-      title: `Bestätigung - Kunden löschen - ${clientText}`,
-      message:
-        `Möchten Sie den Kunden "${clientText}" wirklich löschen? ` +
-        'Diese Aktion kann nicht rückgängig gemacht werden.',
+      title: t('clients.deleteTitle', { client: clientText }),
+      message: `${t('clients.deleteMessage', { client: clientText })} ${t('common.irreversible')}`,
     });
     if (!isConfirmed) return;
 
     await apiClient.deleteClient(client.id);
-    showNotification({ message: `Kunde wurde gelöscht` });
+    showNotification({ message: t('clients.deleted') });
     await refetch();
   }
 
@@ -79,7 +79,7 @@ export default function ClientsTable({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PeopleIcon />
               <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
-                Kunden
+                {t('clients.title')}
               </Typography>
             </Box>
           }
@@ -93,7 +93,7 @@ export default function ClientsTable({
               data-testid="button-client-create"
               sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
-              Kunden erstellen
+              {t('clients.create')}
             </Button>
           }
           sx={{
@@ -110,7 +110,7 @@ export default function ClientsTable({
         <CardContent sx={{ pt: 0 }}>
           <TextField
             fullWidth
-            placeholder="Suche nach Autonummer oder Kennzeichen"
+            placeholder={t('clients.search')}
             value={searchTerm}
             onChange={handlers.onSearchChange}
             slotProps={{
@@ -138,10 +138,10 @@ export default function ClientsTable({
                       <TableCell
                         sx={{ display: { xs: 'none', md: 'table-cell' } }}
                       >
-                        Kundennummer
+                        {t('clients.clientNumber')}
                       </TableCell>
-                      <TableCell>Name</TableCell>
-                      <TableCell>Firma</TableCell>
+                      <TableCell>{t('clients.name')}</TableCell>
+                      <TableCell>{t('clients.company')}</TableCell>
                       <TableCell>
                         {/* placeholder for actions, e.g. delete */}
                       </TableCell>

@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from '@mui/material';
 import React, { ReactNode, useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   ConfirmationContext,
@@ -21,6 +22,7 @@ interface ConfirmationProviderProps {
 export const ConfirmationProvider: React.FC<ConfirmationProviderProps> = ({
   children,
 }) => {
+  const { t } = useTranslation();
   const [promise, setPromise] = useState<{
     resolve: (value: boolean) => void;
   } | null>(null);
@@ -67,14 +69,16 @@ export const ConfirmationProvider: React.FC<ConfirmationProviderProps> = ({
           <DialogContentText>{options.message}</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleClose}>{options.cancelText}</Button>
+          <Button onClick={handleClose}>
+            {options.cancelText ?? t('common.cancel')}
+          </Button>
           <Button
             onClick={handleConfirm}
             variant="contained"
             autoFocus
             data-testid="confirm-dialog-button-confirm"
           >
-            {options.confirmText}
+            {options.confirmText ?? t('common.confirm')}
           </Button>
         </DialogActions>
       </Dialog>

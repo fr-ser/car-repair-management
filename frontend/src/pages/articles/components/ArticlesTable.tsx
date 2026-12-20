@@ -23,6 +23,7 @@ import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useTranslation } from 'react-i18next';
 
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
@@ -41,6 +42,7 @@ export default function ArticlesTable({
   handleCreateArticle,
   handleEditArticle,
 }: ArticlesTableProps) {
+  const { t } = useTranslation();
   const {
     items: articles,
     totalItems,
@@ -59,15 +61,13 @@ export default function ArticlesTable({
 
   async function handleDeleteArticle(article: BackendArticle) {
     const isConfirmed = await confirm({
-      title: `Bestätigung - Artikel löschen - ${article.description}`,
-      message:
-        `Möchten Sie den Artikel "${article.description}" wirklich löschen? ` +
-        'Diese Aktion kann nicht rückgängig gemacht werden.',
+      title: t('articles.deleteTitle', { description: article.description }),
+      message: `${t('articles.deleteMessage', { description: article.description })} ${t('common.irreversible')}`,
     });
     if (!isConfirmed) return;
 
     await apiClient.deleteArticle(article.id);
-    showNotification({ message: `Artikel wurde gelöscht` });
+    showNotification({ message: t('articles.deleted') });
     await refetch();
   }
 
@@ -79,7 +79,7 @@ export default function ArticlesTable({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <ArticleIcon />
               <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
-                Artikel
+                {t('articles.title')}
               </Typography>
             </Box>
           }
@@ -93,7 +93,7 @@ export default function ArticlesTable({
               data-testid="button-article-create"
               sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
-              Artikel erstellen
+              {t('articles.create')}
             </Button>
           }
           sx={{
@@ -110,7 +110,7 @@ export default function ArticlesTable({
         <CardContent sx={{ pt: 0 }}>
           <TextField
             fullWidth
-            placeholder="Suche nach Artikel-Nr oder Bezeichnung"
+            placeholder={t('articles.search')}
             value={searchTerm}
             onChange={handlers.onSearchChange}
             slotProps={{
@@ -138,14 +138,14 @@ export default function ArticlesTable({
                       <TableCell
                         sx={{ display: { xs: 'none', md: 'table-cell' } }}
                       >
-                        Artikel-Nr
+                        {t('articles.id')}
                       </TableCell>
-                      <TableCell>Bezeichnung</TableCell>
-                      <TableCell>Preis / Einheit</TableCell>
+                      <TableCell>{t('articles.description')}</TableCell>
+                      <TableCell>{t('articles.price')}</TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                       >
-                        Menge
+                        {t('articles.amount')}
                       </TableCell>
                       <TableCell>
                         {/* placeholder for actions, e.g. delete */}

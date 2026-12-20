@@ -17,6 +17,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import useNotification from '@/src/hooks/notification/useNotification';
 import * as apiService from '@/src/services/backend-service';
@@ -33,6 +34,7 @@ export default function CarsCard({
   clientId,
   setCarModalOpen,
 }: CarsCardProps) {
+  const { t } = useTranslation();
   const { showNotification } = useNotification();
   const queryClient = useQueryClient();
 
@@ -46,7 +48,7 @@ export default function CarsCard({
       showNotification({
         level: 'error',
         message:
-          error instanceof Error ? error.message : 'Ein Fehler ist aufgetreten',
+          error instanceof Error ? error.message : t('common.unknownError'),
       });
     },
   });
@@ -62,7 +64,7 @@ export default function CarsCard({
               component="h3"
               sx={{ fontWeight: 500, pr: 14 }}
             >
-              Fahrzeuge
+              {t('clients.cars.title')}
             </Typography>
           </Box>
         }
@@ -74,7 +76,7 @@ export default function CarsCard({
             size="small"
             onClick={() => setCarModalOpen(true)}
           >
-            Auto Zuordnen
+            {t('clients.cars.assign')}
           </Button>
         }
         sx={{ pb: 1 }}
@@ -89,7 +91,7 @@ export default function CarsCard({
                 color: 'text.secondary',
               }}
             >
-              Noch keine Fahrzeuge zugeordnet
+              {t('clients.cars.none')}
             </Typography>
             <Typography
               variant="caption"
@@ -97,7 +99,9 @@ export default function CarsCard({
                 color: 'text.disabled',
               }}
             >
-              Klicken Sie auf "Auto Zuordnen" um ein Fahrzeug hinzuzufügen
+              {t('clients.cars.noneHint', {
+                button: t('clients.cars.assign'),
+              })}
             </Typography>
           </Box>
         ) : (
@@ -129,7 +133,7 @@ export default function CarsCard({
                       sx={{ display: 'inline-flex', alignItems: 'center' }}
                     >
                       {car.manufacturer} {car.model}
-                      <Tooltip title="In neuem Tab öffnen">
+                      <Tooltip title={t('common.openInNewTab')}>
                         <IconButton
                           component="a"
                           href={`/cars/${car.id}`}
@@ -151,7 +155,7 @@ export default function CarsCard({
                           display: 'block',
                         }}
                       >
-                        Kennzeichen: {car.licensePlate}
+                        {t('cars.licensePlate')}: {car.licensePlate}
                       </Typography>
                       {car.firstRegistration && (
                         <Typography
@@ -160,7 +164,7 @@ export default function CarsCard({
                             display: 'block',
                           }}
                         >
-                          Erstzulassung: {car.firstRegistration}
+                          {t('cars.firstRegistration')}: {car.firstRegistration}
                         </Typography>
                       )}
                     </Box>

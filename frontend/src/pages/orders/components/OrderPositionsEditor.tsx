@@ -14,6 +14,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
 import useDebounce from '@/src/hooks/useDebounce';
@@ -58,6 +59,7 @@ function ItemRow({
   isFirst,
   isLast,
 }: ItemRowProps) {
+  const { t } = useTranslation();
   const [articleSearch, setArticleSearch] = React.useState('');
   const [articleInputValue, setArticleInputValue] = React.useState(
     pos.articleId.value,
@@ -180,7 +182,7 @@ function ItemRow({
         renderInput={(params) => (
           <TextField
             {...params}
-            label="Artikel"
+            label={t('orders.positions.article')}
             size="small"
             error={!!pos.articleId.errorMessage}
             helperText={pos.articleId.errorMessage}
@@ -200,8 +202,8 @@ function ItemRow({
                     <Tooltip
                       title={
                         selectedArticle
-                          ? 'Bestandsartikel'
-                          : 'Kein Bestandsartikel'
+                          ? t('orders.positions.stockArticle')
+                          : t('orders.positions.noStockArticle')
                       }
                     >
                       <span style={{ display: 'flex' }}>
@@ -219,7 +221,7 @@ function ItemRow({
         )}
       />
       <TextField
-        label="Beschreibung"
+        label={t('orders.positions.description')}
         size="small"
         multiline
         minRows={1}
@@ -235,7 +237,7 @@ function ItemRow({
       <Box sx={{ flex: '0 1 100px' }}>
         <DecimalTextField
           id={`pricePerUnit-${index}`}
-          label="Preis/Einheit"
+          label={t('orders.positions.pricePerUnit')}
           value={pos.pricePerUnit.value}
           onChange={(value) => onUpdate(index, 'pricePerUnit', value)}
           error={pos.pricePerUnit.errorMessage}
@@ -244,7 +246,7 @@ function ItemRow({
       <Box sx={{ flex: '0 1 100px' }}>
         <DecimalTextField
           id={`amount-${index}`}
-          label="Menge"
+          label={t('orders.positions.amount')}
           value={pos.amount.value}
           onChange={(value) => onUpdate(index, 'amount', value)}
           error={pos.amount.errorMessage}
@@ -253,14 +255,14 @@ function ItemRow({
       <Box sx={{ flex: '0 1 100px' }}>
         <DecimalTextField
           id={`discount-${index}`}
-          label="Rabatt %"
+          label={t('orders.positions.discount')}
           value={pos.discount.value}
           onChange={(value) => onUpdate(index, 'discount', value)}
           error={pos.discount.errorMessage}
         />
       </Box>
       <TextField
-        label="Netto"
+        label={t('orders.positions.net')}
         size="small"
         value={
           pos.netSum != null ? formatNumber(pos.netSum, { currency: true }) : ''
@@ -303,6 +305,7 @@ function HeadingRow({
   isFirst,
   isLast,
 }: HeadingRowProps) {
+  const { t } = useTranslation();
   return (
     <Box
       sx={{
@@ -334,7 +337,7 @@ function HeadingRow({
         </IconButton>
       </Box>
       <TextField
-        label="Überschrift"
+        label={t('orders.positions.heading')}
         size="small"
         multiline
         minRows={1}
@@ -367,6 +370,7 @@ export default function OrderPositionsEditor({
   onMove,
   onRemove,
 }: OrderPositionsEditorProps) {
+  const { t } = useTranslation();
   return (
     <Box>
       {positions.map((pos, index) =>
@@ -396,10 +400,10 @@ export default function OrderPositionsEditor({
       )}
       <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
         <Button size="small" variant="outlined" onClick={onAddHeading}>
-          Überschrift hinzufügen
+          {t('orders.positions.addHeading')}
         </Button>
         <Button size="small" variant="outlined" onClick={onAddItem}>
-          Position hinzufügen
+          {t('orders.positions.addItem')}
         </Button>
       </Box>
     </Box>

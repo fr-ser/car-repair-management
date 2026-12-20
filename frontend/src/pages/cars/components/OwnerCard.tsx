@@ -20,6 +20,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import useDebounce from '@/src/hooks/useDebounce';
 import * as apiService from '@/src/services/backend-service';
@@ -35,6 +36,7 @@ export default function OwnerCard({
   clientId,
   onFormInputChange,
 }: OwnerCardProps) {
+  const { t } = useTranslation();
   const [assignDialogOpen, setAssignDialogOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [selectedOption, setSelectedOption] =
@@ -76,7 +78,7 @@ export default function OwnerCard({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PersonIcon />
               <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
-                Eigentümer
+                {t('cars.owner.title')}
               </Typography>
             </Box>
           }
@@ -89,7 +91,7 @@ export default function OwnerCard({
               onClick={() => setAssignDialogOpen(true)}
               data-testid="button-car-assign-owner"
             >
-              Eigentümer zuordnen
+              {t('cars.owner.assign')}
             </Button>
           }
           sx={{ pb: 1 }}
@@ -106,7 +108,7 @@ export default function OwnerCard({
                   color: 'text.secondary',
                 }}
               >
-                Kein Eigentümer zugeordnet
+                {t('cars.owner.none')}
               </Typography>
             </Box>
           ) : ownerData ? (
@@ -134,7 +136,7 @@ export default function OwnerCard({
                   >
                     {clientDisplayName(ownerData)}
                   </Typography>
-                  <Tooltip title="In neuem Tab öffnen">
+                  <Tooltip title={t('common.openInNewTab')}>
                     <IconButton
                       component="a"
                       href={`/clients/${ownerData.id}`}
@@ -172,7 +174,7 @@ export default function OwnerCard({
                 size="small"
                 onClick={handleRemove}
                 color="error"
-                title="Eigentümer entfernen"
+                title={t('cars.owner.remove')}
               >
                 <CloseIcon fontSize="small" />
               </IconButton>
@@ -190,7 +192,7 @@ export default function OwnerCard({
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>Eigentümer zuordnen</DialogTitle>
+        <DialogTitle>{t('cars.owner.assign')}</DialogTitle>
         <DialogContent>
           <Autocomplete
             sx={{ mt: 2 }}
@@ -205,7 +207,7 @@ export default function OwnerCard({
             renderInput={(params) => (
               <TextField
                 {...params}
-                label="Kunde suchen"
+                label={t('cars.owner.searchClient')}
                 slotProps={{
                   ...params.slotProps,
                   htmlInput: {
@@ -218,14 +220,16 @@ export default function OwnerCard({
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setAssignDialogOpen(false)}>Abbrechen</Button>
+          <Button onClick={() => setAssignDialogOpen(false)}>
+            {t('common.cancel')}
+          </Button>
           <Button
             variant="contained"
             onClick={handleAssign}
             disabled={!selectedOption}
             data-testid="button-owner-save"
           >
-            Zuordnen
+            {t('cars.owner.assignButton')}
           </Button>
         </DialogActions>
       </Dialog>

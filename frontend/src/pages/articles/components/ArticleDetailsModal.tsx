@@ -17,6 +17,7 @@ import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
@@ -36,6 +37,7 @@ export default function ArticleDetailsModal({
   isOpen,
   onClose,
 }: ArticleDetailsModalProps) {
+  const { t } = useTranslation();
   const { showNotification } = useNotification();
 
   const { formData, reloadForm, onFormInputChange, getPayload } =
@@ -61,8 +63,8 @@ export default function ArticleDetailsModal({
         level: 'success',
         message:
           selectedArticle !== undefined
-            ? 'Artikel aktualisiert'
-            : 'Artikel erstellt',
+            ? t('articles.updated')
+            : t('articles.created'),
       });
       queryClient.invalidateQueries({ queryKey: ['articles'] });
     },
@@ -70,7 +72,7 @@ export default function ArticleDetailsModal({
       showNotification({
         level: 'error',
         message:
-          error instanceof Error ? error.message : 'Ein Fehler ist aufgetreten',
+          error instanceof Error ? error.message : t('common.unknownError'),
       });
     },
   });
@@ -89,11 +91,11 @@ export default function ArticleDetailsModal({
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <ArticleIcon />
-          Artikel bearbeiten/erstellen
+          {t('articles.dialogTitle')}
           <IconButton
             onClick={onCleanAndClose}
             sx={{ ml: 'auto' }}
-            aria-label="Schließen"
+            aria-label={t('common.close')}
           >
             <CloseIcon />
           </IconButton>
@@ -114,7 +116,7 @@ export default function ArticleDetailsModal({
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
-                      label="Artikel-Nr"
+                      label={t('articles.id')}
                       required
                       disabled={selectedArticle !== undefined}
                       value={formData.id.value}
@@ -126,7 +128,7 @@ export default function ArticleDetailsModal({
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
-                      label="Bezeichnung"
+                      label={t('articles.description')}
                       required
                       value={formData.description.value}
                       onChange={(e) =>
@@ -139,7 +141,7 @@ export default function ArticleDetailsModal({
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <DecimalTextField
                       id="price"
-                      label="Preis / Einheit"
+                      label={t('articles.price')}
                       required
                       value={formData.price.value}
                       onChange={(value) => onFormInputChange('price', value)}
@@ -149,7 +151,7 @@ export default function ArticleDetailsModal({
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <DecimalTextField
                       id="amount"
-                      label="Menge"
+                      label={t('articles.amount')}
                       value={formData.amount.value}
                       onChange={(value) => onFormInputChange('amount', value)}
                       error={formData.amount.errorMessage}
@@ -162,7 +164,7 @@ export default function ArticleDetailsModal({
         </Grid>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCleanAndClose}>Abbrechen</Button>
+        <Button onClick={onCleanAndClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           startIcon={
@@ -173,7 +175,7 @@ export default function ArticleDetailsModal({
           sx={{ flex: { xs: 1, sm: 'none' } }}
           data-testid="button-article-save"
         >
-          Artikel Speichern
+          {t('articles.save')}
         </Button>
       </DialogActions>
     </Dialog>

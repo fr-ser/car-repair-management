@@ -6,6 +6,7 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Trans } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
 import { fetchAppInfo } from '@/src/services/backend-service';
@@ -47,9 +48,16 @@ function PublicUrlAlert() {
       onClose={() => setDismissed(true)}
       sx={{ borderRadius: 0 }}
     >
-      Die App ist auch verschlüsselt unter{' '}
-      <Link href={target}>{data.publicUrl.replace(/^https?:\/\//, '')}</Link>{' '}
-      erreichbar. Dort ist eine neue Anmeldung nötig.
+      <Trans
+        i18nKey="publicUrlHint.text"
+        components={{
+          link: (
+            <Link href={target}>
+              {data.publicUrl.replace(/^https?:\/\//, '')}
+            </Link>
+          ),
+        }}
+      />
     </Alert>
   );
 }

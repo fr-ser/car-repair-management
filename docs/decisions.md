@@ -44,3 +44,16 @@ Two more jails block scanners (`[scanner]` request lines) and, more leniently, o
 A failed sign-in now answers `401` instead of `403`.
 The configuration lives in `deployment-car-repair/fail2ban/` and every deployment applies it; the ports of the app are only set on the production machine.
 The app runs `fail2ban-client` with `sudo -n` to show the jails and bans on the debug page.
+
+## ADR-004: Translatable web interface, German documents
+
+**Date:** 2026-12-20
+
+**Decision:** Prepare the web interface for translation with i18next and `react-i18next`, with German and English texts, and keep everything the shop's clients receive in German: invoices and offers (in the browser, as PDF and as e-invoice) and emails.
+For now the web interface is fixed to German; the language cannot be chosen yet.
+
+**Context:** The app was German only.
+People who work with the web interface may prefer another language, but invoices and offers follow German law and conventions, and their texts are shared between the browser view and the backend's PDFs.
+
+**Consequences:** The texts of the web interface live in `frontend/src/i18n/locales/`, with German as the reference that TypeScript checks every key against.
+Numbers and prices keep the German format in every language, because the number inputs parse it and the documents share it; dates follow the language (British formats for English).

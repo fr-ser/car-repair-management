@@ -13,6 +13,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useMutation } from '@tanstack/react-query';
 import { FormEvent, KeyboardEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { runSqlQuery } from '@/src/services/backend-service';
 
@@ -23,6 +24,7 @@ function formatCell(value: unknown) {
 
 // Read-only SQL access to the database; the backend rejects anything that would change data
 export default function SqlQuery() {
+  const { t } = useTranslation();
   const [sql, setSql] = useState(
     "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
   );
@@ -45,13 +47,13 @@ export default function SqlQuery() {
     <Box>
       <Stack component="form" onSubmit={run} spacing={2}>
         <TextField
-          label="SQL (nur lesend)"
+          label={t('debug.sql.label')}
           multiline
           minRows={4}
           value={sql}
           onChange={(e) => setSql(e.target.value)}
           onKeyDown={runOnCtrlEnter}
-          helperText="Strg/Cmd + Enter zum Ausführen"
+          helperText={t('debug.sql.hint')}
           slotProps={{
             htmlInput: { style: { fontFamily: 'monospace' } },
           }}
@@ -62,7 +64,7 @@ export default function SqlQuery() {
             variant="contained"
             disabled={!sql.trim() || query.isPending}
           >
-            Ausführen
+            {t('debug.sql.run')}
           </Button>
         </Box>
       </Stack>
@@ -76,8 +78,8 @@ export default function SqlQuery() {
       {result && (
         <Box sx={{ mt: 2 }}>
           <Typography variant="body2" color="text.secondary" gutterBottom>
-            {rowCount === 1 ? '1 Zeile' : `${rowCount} Zeilen`}
-            {result.truncated && ' (gekürzt, es gibt weitere Zeilen)'}
+            {t('debug.lines', { count: rowCount })}
+            {result.truncated && ` ${t('debug.sql.truncated')}`}
           </Typography>
           <TableContainer sx={{ maxHeight: '70vh' }}>
             <Table size="small" stickyHeader data-testid="sql-result">

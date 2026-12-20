@@ -11,7 +11,10 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import type { Theme } from '@mui/material/styles';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
+import { localeSettings } from '@/src/i18n/locale';
+import type de from '@/src/i18n/locales/de';
 import {
   Fail2banJail,
   Fail2banStatus,
@@ -19,12 +22,14 @@ import {
 } from '@/src/services/backend-service';
 import { formatDateTime, formatRelativeTime } from '@/src/utils/dates';
 
-/** The jails of deployment-car-repair/fail2ban/jail.local; others are named by their jail name */
-const JAIL_LABELS: Record<string, string> = {
-  sshd: 'SSH-Anmeldungen',
-  'car-repair': 'Anmeldungen in der App',
-  'car-repair-scanner': 'Angriffsversuche auf die App',
-  'car-repair-non-browser': 'Anfragen ohne Browser an die App',
+/** The translation keys of the jails of deployment-car-repair/fail2ban/jail.local; others are named by their jail name */
+type JailLabelKey =
+  `debug.fail2ban.jails.${keyof (typeof de)['debug']['fail2ban']['jails']}`;
+const JAIL_LABEL_KEYS: Record<string, JailLabelKey | undefined> = {
+  sshd: 'debug.fail2ban.jails.sshd',
+  'car-repair': 'debug.fail2ban.jails.app',
+  'car-repair-scanner': 'debug.fail2ban.jails.scanner',
+  'car-repair-non-browser': 'debug.fail2ban.jails.nonBrowser',
 };
 
 const headerSx = { fontWeight: 'bold', whiteSpace: 'nowrap' } as const;
@@ -65,13 +70,16 @@ function SmallScreenLabel({ children }: { children: string }) {
 }
 
 function Jail({ jail, loadedAt }: { jail: Fail2banJail; loadedAt: number }) {
+  const { t } = useTranslation();
   const formatTime = (timestamp: string) =>
     `${formatDateTime(timestamp)} (${formatRelativeTime(timestamp, loadedAt)})`;
   const counters = [
-    ['Fehlversuche, die für eine Sperre zählen', jail.currentlyFailed],
-    ['Fehlversuche seit dem Start von fail2ban', jail.totalFailed],
-    ['Sperren seit dem Start von fail2ban', jail.totalBanned],
+    [t('debug.fail2ban.currentlyFailed'), jail.currentlyFailed],
+    [t('debug.fail2ban.totalFailed'), jail.totalFailed],
+    [t('debug.fail2ban.totalBanned'), jail.totalBanned],
   ] as const;
+  const jailLabelKey = JAIL_LABEL_KEYS[jail.name];
+  const jailLabel = jailLabelKey ? t(jailLabelKey) : jail.name;
 
   return (
     <Stack
@@ -84,7 +92,7 @@ function Jail({ jail, loadedAt }: { jail: Fail2banJail; loadedAt: number }) {
         component="h2"
         sx={{ fontWeight: 'bold' }}
       >
-        {JAIL_LABELS[jail.name] ?? jail.name}{' '}
+        {jailLabel}{' '}
         <Box
           component="span"
           sx={{
@@ -111,21 +119,25 @@ function Jail({ jail, loadedAt }: { jail: Fail2banJail; loadedAt: number }) {
         {counters.map(([label, value]) => (
           <Box key={label} sx={{ display: 'contents' }}>
             <dt>{label}</dt>
-            <dd>{value.toLocaleString('de-DE')}</dd>
+            <dd>{value.toLocaleString(localeSettings().intl)}</dd>
           </Box>
         ))}
       </Box>
       {jail.bans.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
-          Keine gesperrten Adressen.
+          {t('debug.fail2ban.noBans')}
         </Typography>
       ) : (
         <Table size="small" sx={bansTableSx}>
           <TableHead>
             <TableRow>
-              <TableCell sx={headerSx}>IP-Adresse</TableCell>
-              <TableCell sx={headerSx}>Gesperrt seit</TableCell>
-              <TableCell sx={headerSx}>Gesperrt bis</TableCell>
+              <TableCell sx={headerSx}>{t('debug.fail2ban.ip')}</TableCell>
+              <TableCell sx={headerSx}>
+                {t('debug.fail2ban.bannedSince')}
+              </TableCell>
+              <TableCell sx={headerSx}>
+                {t('debug.fail2ban.bannedUntil')}
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -137,13 +149,17 @@ function Jail({ jail, loadedAt }: { jail: Fail2banJail; loadedAt: number }) {
                   {ban.ip}
                 </TableCell>
                 <TableCell sx={{ whiteSpace: { sm: 'nowrap' } }}>
-                  <SmallScreenLabel>Gesperrt seit:</SmallScreenLabel>
+                  <SmallScreenLabel>
+                    {`${t('debug.fail2ban.bannedSince')}:`}
+                  </SmallScreenLabel>
                   {formatTime(ban.bannedSince)}
                 </TableCell>
                 <TableCell sx={{ whiteSpace: { sm: 'nowrap' } }}>
-                  <SmallScreenLabel>Gesperrt bis:</SmallScreenLabel>
+                  <SmallScreenLabel>
+                    {`${t('debug.fail2ban.bannedUntil')}:`}
+                  </SmallScreenLabel>
                   {ban.bannedUntil === null
-                    ? 'dauerhaft'
+                    ? t('debug.fail2ban.permanent')
                     : formatTime(ban.bannedUntil)}
                 </TableCell>
               </TableRow>
@@ -162,27 +178,19 @@ function StatusDetails({
   status: Fail2banStatus;
   loadedAt: number;
 }) {
+  const { t } = useTranslation();
   if (status.state === 'not_installed') {
-    return (
-      <Alert severity="info">
-        fail2ban ist auf diesem Rechner nicht installiert.
-      </Alert>
-    );
+    return <Alert severity="info">{t('debug.fail2ban.notInstalled')}</Alert>;
   }
   if (status.state === 'not_running') {
     return (
       <Alert severity="error">
-        fail2ban läuft nicht oder ist für die App nicht erreichbar:{' '}
-        {status.detail}
+        {t('debug.fail2ban.notRunning')}: {status.detail}
       </Alert>
     );
   }
   if (status.jails.length === 0) {
-    return (
-      <Alert severity="warning">
-        fail2ban läuft, überwacht aber keine Anmeldungen.
-      </Alert>
-    );
+    return <Alert severity="warning">{t('debug.fail2ban.noJails')}</Alert>;
   }
   return (
     <Stack spacing={3}>
@@ -199,6 +207,7 @@ function StatusDetails({
  * It loads only once `enabled`, as fail2ban-client starts slowly on the Raspberry Pi.
  */
 export default function Fail2banOverview({ enabled }: { enabled: boolean }) {
+  const { t } = useTranslation();
   const query = useQuery({
     queryKey: ['fail2ban-status'],
     queryFn: fetchFail2banStatus,
@@ -215,7 +224,7 @@ export default function Fail2banOverview({ enabled }: { enabled: boolean }) {
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
         >
-          Aktualisieren
+          {t('debug.refresh')}
         </Button>
       </Box>
       {query.isFetching && <LinearProgress />}

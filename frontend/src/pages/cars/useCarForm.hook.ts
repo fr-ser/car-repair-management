@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { BackendCar } from '@/src/types/backend-contracts';
 import { CarForm, CreateCarRequest } from '@/src/types/cars';
@@ -80,6 +81,7 @@ function getFromFromClient(data?: BackendCar): CarForm {
 }
 
 export function useCarForm(data?: BackendCar) {
+  const { t } = useTranslation();
   const [formData, setFormData] = React.useState<CarForm>(() =>
     getFromFromClient(data),
   );
@@ -114,27 +116,28 @@ export function useCarForm(data?: BackendCar) {
           if (field.value) {
             const tirePattern = /^\d{3}\/\d{2} R\d{2}C? \d{2,3}[A-Z]( RF)?$/;
             if (!tirePattern.test(field.value)) {
-              field.errorMessage =
-                'Ungültiges Format (korrekt: 195/60 R16 93H)';
+              field.errorMessage = t('cars.invalidTires', {
+                example: '195/60 R16 93H',
+              });
               isValid = false;
             }
           }
           break;
         default:
           if (field.required && (field.value === '' || field.value === null)) {
-            field.errorMessage = 'Dieses Feld ist erforderlich';
+            field.errorMessage = t('common.fieldRequired');
             isValid = false;
           }
           break;
       }
     });
     return isValid;
-  }, [formData]);
+  }, [formData, t]);
 
   const getPayload = React.useCallback((): CreateCarRequest => {
     const isValid = validate();
     if (!isValid) {
-      throw new Error('Die Formulardaten sind ungültig');
+      throw new Error(t('common.invalidForm'));
     }
 
     const result: CreateCarRequest = {
@@ -166,7 +169,7 @@ export function useCarForm(data?: BackendCar) {
     });
 
     return result;
-  }, [formData, validate]);
+  }, [formData, validate, t]);
 
   return {
     formData,

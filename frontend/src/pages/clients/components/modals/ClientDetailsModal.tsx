@@ -21,6 +21,7 @@ import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import useNotification from '@/src/hooks/notification/useNotification';
 import CarsCard from '@/src/pages/clients/components/CarsCard';
@@ -41,6 +42,7 @@ export default function ClientDetailsModal({
   isOpen,
   onClose,
 }: ClientDetailsPageProps) {
+  const { t } = useTranslation();
   const { showNotification } = useNotification();
 
   const { data: selectedClient, isLoading: isClientLoading } = useQuery({
@@ -71,8 +73,8 @@ export default function ClientDetailsModal({
         level: 'success',
         message:
           selectedClient !== undefined
-            ? 'Kundendaten aktualisiert'
-            : 'Kunde erstellt',
+            ? t('clients.updated')
+            : t('clients.created'),
       });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       queryClient.invalidateQueries({ queryKey: ['client', selectedClientId] });
@@ -81,7 +83,7 @@ export default function ClientDetailsModal({
       showNotification({
         level: 'error',
         message:
-          error instanceof Error ? error.message : 'Ein Fehler ist aufgetreten',
+          error instanceof Error ? error.message : t('common.unknownError'),
       });
     },
   });
@@ -100,11 +102,11 @@ export default function ClientDetailsModal({
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <PersonIcon />
-          Kunden bearbeiten/erstellen
+          {t('clients.dialogTitle')}
           <IconButton
             onClick={onCleanAndClose}
             sx={{ ml: 'auto' }}
-            aria-label="Schließen"
+            aria-label={t('common.close')}
           >
             <CloseIcon />
           </IconButton>
@@ -138,13 +140,13 @@ export default function ClientDetailsModal({
                           display: 'block',
                         }}
                       >
-                        Persönliche Daten
+                        {t('clients.sections.personal')}
                       </Typography>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
                             fullWidth
-                            label="Vorname"
+                            label={t('clients.firstName')}
                             value={formData.firstName.value}
                             onChange={(e) =>
                               onFormInputChange('firstName', e.target.value)
@@ -156,7 +158,7 @@ export default function ClientDetailsModal({
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
                             fullWidth
-                            label="Nachname"
+                            label={t('clients.lastName')}
                             value={formData.lastName.value}
                             onChange={(e) =>
                               onFormInputChange('lastName', e.target.value)
@@ -168,7 +170,7 @@ export default function ClientDetailsModal({
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
                             fullWidth
-                            label="Firma"
+                            label={t('clients.company')}
                             value={formData.company.value}
                             onChange={(e) =>
                               onFormInputChange('company', e.target.value)
@@ -192,13 +194,13 @@ export default function ClientDetailsModal({
                           display: 'block',
                         }}
                       >
-                        Adresse
+                        {t('clients.sections.address')}
                       </Typography>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
                             fullWidth
-                            label="Straße und Nr."
+                            label={t('clients.street')}
                             value={formData.street.value}
                             onChange={(e) =>
                               onFormInputChange('street', e.target.value)
@@ -210,7 +212,7 @@ export default function ClientDetailsModal({
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
                             fullWidth
-                            label="PLZ"
+                            label={t('clients.postalCode')}
                             value={formData.postalCode.value}
                             onChange={(e) =>
                               onFormInputChange('postalCode', e.target.value)
@@ -222,7 +224,7 @@ export default function ClientDetailsModal({
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
                             fullWidth
-                            label="Stadt"
+                            label={t('clients.city')}
                             value={formData.city.value}
                             onChange={(e) =>
                               onFormInputChange('city', e.target.value)
@@ -246,13 +248,13 @@ export default function ClientDetailsModal({
                           display: 'block',
                         }}
                       >
-                        Kontaktdaten
+                        {t('clients.sections.contact')}
                       </Typography>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
                             fullWidth
-                            label="Festnetz"
+                            label={t('clients.landline')}
                             value={formData.landline.value}
                             onChange={(e) =>
                               onFormInputChange('landline', e.target.value)
@@ -264,7 +266,7 @@ export default function ClientDetailsModal({
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
                             fullWidth
-                            label="Mobil"
+                            label={t('clients.phoneNumber')}
                             value={formData.phoneNumber.value}
                             onChange={(e) =>
                               onFormInputChange('phoneNumber', e.target.value)
@@ -276,7 +278,7 @@ export default function ClientDetailsModal({
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
                             fullWidth
-                            label="E-Mail"
+                            label={t('clients.email')}
                             type="email"
                             value={formData.email.value}
                             onChange={(e) =>
@@ -301,14 +303,14 @@ export default function ClientDetailsModal({
                           display: 'block',
                         }}
                       >
-                        Zusätzliche Informationen
+                        {t('clients.sections.additional')}
                       </Typography>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 6 }}>
                           <DatePicker
                             minDate={MIN_DATE}
                             maxDate={MAX_DATE}
-                            label="Geburtstag"
+                            label={t('clients.birthday')}
                             value={formData.birthday.value}
                             onChange={(newValue) =>
                               onFormInputChange(
@@ -322,7 +324,7 @@ export default function ClientDetailsModal({
                         <Grid size={{ xs: 12, md: 6 }}>
                           <TextField
                             fullWidth={true}
-                            label="Kommentar"
+                            label={t('clients.comment')}
                             multiline
                             rows={3}
                             value={formData.comment.value}
@@ -363,7 +365,7 @@ export default function ClientDetailsModal({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCleanAndClose}>Abbrechen</Button>
+        <Button onClick={onCleanAndClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           startIcon={
@@ -374,7 +376,7 @@ export default function ClientDetailsModal({
           sx={{ flex: { xs: 1, sm: 'none' } }}
           data-testid="button-client-save"
         >
-          Kunden Speichern
+          {t('clients.save')}
         </Button>
       </DialogActions>
     </Dialog>

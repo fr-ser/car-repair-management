@@ -97,7 +97,10 @@ The versions are in each `package.json`.
 
 State management uses TanStack Query for all server state.
 Render query results directly (`data`, `error`); do not copy them into `useState`, which lets a late response overwrite newer data.
-The app uses German locale (dayjs, date formats).
+The texts of the web interface go through i18next and are fixed to German for now; see "Translations" in `frontend/README.md`.
+Every text it shows goes through `t()` with a key in `frontend/src/i18n/locales/de.ts`, translated in the other locale files.
+Documents (invoices, offers: `DocumentView`, the backend PDFs and e-invoices) and emails are for the shop's clients or are sent by the backend: they stay German and do not use the translations.
+Numbers and prices keep the German format in every language, as they are shared with the documents.
 
 ### Data model
 
@@ -171,7 +174,7 @@ Exception: when a file has a single export whose name matches the filename, use 
 ### Language
 
 All non-user-facing values must be in English: variable names, constants, enum values, database field values, seed data content, comments, commit messages, test descriptions, and any other code-level strings.
-German is only used where it is directly displayed to the end user in the UI (e.g. button labels, column headers, form labels, error messages shown on screen).
+German is only used where it is directly displayed to the end user: the texts of the web interface in the locale files of `frontend/src/i18n/` (e.g. button labels, column headers, form labels, error messages shown on screen), and the documents and emails, which are not translated.
 
 ### Error handling
 

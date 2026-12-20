@@ -1,25 +1,26 @@
 import dayjs from 'dayjs';
 
+import i18n from '@/src/i18n';
+import { localeSettings } from '@/src/i18n/locale';
+
 // same range as the backend accepts, guards against typos like "0019" or "2222"
 export const MIN_DATE = dayjs('1900-01-01');
 export const MAX_DATE = dayjs('2100-12-31');
 
-const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Europe/Berlin',
-});
-const relativeTimeFormat = new Intl.RelativeTimeFormat('de');
-
-/** An ISO timestamp of the backend in German local time, e.g. "01.02.2026, 12:00" */
+/** An ISO timestamp of the backend in German local time, e.g. "01.02.2026, 12:00" (in the format of the current language) */
 export function formatDateTime(timestamp: string): string {
-  return dateTimeFormat.format(new Date(timestamp));
+  return new Intl.DateTimeFormat(localeSettings().intl, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Europe/Berlin',
+  }).format(new Date(timestamp));
 }
 
-/** How long before or after `now` (in milliseconds) the ISO timestamp is, e.g. "vor 3 Stunden" or "in 2 Stunden" */
+/** How long before or after `now` (in milliseconds) the ISO timestamp is, e.g. "vor 3 Stunden" or "in 2 Stunden" (in the current language) */
 export function formatRelativeTime(timestamp: string, now: number): string {
   const minutes = Math.round((new Date(timestamp).getTime() - now) / 60_000);
-  if (minutes === 0) return 'gerade eben';
+  if (minutes === 0) return i18n.t('dates.justNow');
+  const relativeTimeFormat = new Intl.RelativeTimeFormat(localeSettings().intl);
   if (Math.abs(minutes) < 60) {
     return relativeTimeFormat.format(minutes, 'minute');
   }

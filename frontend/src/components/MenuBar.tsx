@@ -28,6 +28,7 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { fetchCurrentUser, signOut } from '@/src/services/backend-service';
@@ -42,6 +43,7 @@ export default function MenuBar() {
 }
 
 function MenuBarContent() {
+  const { t } = useTranslation();
   const redirect = useNavigate();
 
   // derived from the router, so it also follows redirects, links and browser navigation
@@ -60,30 +62,30 @@ function MenuBarContent() {
   const showDebug = currentUser?.role === 'administration';
 
   const navigationItems = [
-    { label: 'Kunden', icon: <PeopleIcon />, link: '/clients' },
-    { label: 'Autos', icon: <CarIcon />, link: '/cars' },
+    { label: t('menu.clients'), icon: <PeopleIcon />, link: '/clients' },
+    { label: t('menu.cars'), icon: <CarIcon />, link: '/cars' },
     {
-      label: 'Aufträge',
+      label: t('menu.orders'),
       icon: <DescriptionIcon />,
       link: '/orders',
     },
     {
-      label: 'Übersicht',
+      label: t('menu.overview'),
       icon: <BarChartIcon />,
       link: '/overview',
     },
     {
-      label: 'Dokumente',
+      label: t('menu.documents'),
       icon: <AssignmentIcon />,
       link: '/documents',
     },
     {
-      label: 'Artikel',
+      label: t('menu.articles'),
       icon: <ArticleIcon />,
       link: '/articles',
     },
     ...(showDebug
-      ? [{ label: 'Debug', icon: <BugReportIcon />, link: '/debug' }]
+      ? [{ label: t('menu.debug'), icon: <BugReportIcon />, link: '/debug' }]
       : []),
   ];
 
@@ -107,14 +109,14 @@ function MenuBarContent() {
             >
               <MenuIcon />
             </IconButton>
-            <Typography variant="h6">Web-Verwaltung v2</Typography>
+            <Typography variant="h6">{t('app.title')}</Typography>
           </Box>
           <Box sx={{ flexGrow: 1 }} />
 
           <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1 }}>
             {navigationItems.map((item) => (
               <Button
-                key={item.label}
+                key={item.link}
                 startIcon={item.icon}
                 variant={isActive(item.link) ? 'contained' : 'text'}
                 size="small"
@@ -135,9 +137,9 @@ function MenuBarContent() {
             ))}
           </Box>
           {/* Signing out is rare, so it is only a small, faded icon at the far end (on all screen sizes) */}
-          <Tooltip title="Abmelden">
+          <Tooltip title={t('menu.signOut')}>
             <IconButton
-              aria-label="Abmelden"
+              aria-label={t('menu.signOut')}
               size="small"
               onClick={signOut}
               sx={{ ml: 1, color: 'text.disabled' }}
@@ -155,7 +157,7 @@ function MenuBarContent() {
       >
         <List sx={{ width: 220, pt: 1 }}>
           {navigationItems.map((item) => (
-            <ListItem key={item.label} disablePadding>
+            <ListItem key={item.link} disablePadding>
               <ListItemButton
                 selected={isActive(item.link)}
                 onClick={() => navigate(item.link)}

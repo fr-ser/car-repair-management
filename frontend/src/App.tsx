@@ -7,8 +7,11 @@ import { Outlet } from 'react-router-dom';
 
 import MenuBar from './components/MenuBar.tsx';
 import { PublicUrlHint } from './components/PublicUrlHint.tsx';
+import { localeSettings } from './i18n/locale.ts';
+import { useLanguage } from './i18n/useLanguage.ts';
 
 export default function App() {
+  const language = useLanguage();
   return (
     <Box
       sx={{
@@ -23,7 +26,10 @@ export default function App() {
       <Box sx={{ overflow: 'auto' }}>
         <Container maxWidth="lg">
           <Paper sx={{ borderRadius: 0, mb: 1 }}>
-            <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="de">
+            <LocalizationProvider
+              dateAdapter={AdapterDayjs}
+              adapterLocale={localeSettings(language).dayjs}
+            >
               <Outlet />
             </LocalizationProvider>
           </Paper>

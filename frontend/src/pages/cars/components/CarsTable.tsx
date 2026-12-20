@@ -23,6 +23,7 @@ import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useTranslation } from 'react-i18next';
 
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
@@ -40,6 +41,7 @@ export default function CarsTable({
   handleCreateCar,
   handleEditCar,
 }: CarsTableProps) {
+  const { t } = useTranslation();
   const {
     items: cars,
     totalItems,
@@ -59,15 +61,13 @@ export default function CarsTable({
   async function handleDelete(car: BackendCar) {
     const carText = `${car.licensePlate} ${car.manufacturer}`;
     const isConfirmed = await confirm({
-      title: `Bestätigung - Auto löschen - ${carText}`,
-      message:
-        `Möchten Sie das Auto "${carText}" wirklich löschen? ` +
-        'Diese Aktion kann nicht rückgängig gemacht werden.',
+      title: t('cars.deleteTitle', { car: carText }),
+      message: `${t('cars.deleteMessage', { car: carText })} ${t('common.irreversible')}`,
     });
     if (!isConfirmed) return;
 
     await apiClient.deleteCar(car.id);
-    showNotification({ message: `Auto wurde gelöscht` });
+    showNotification({ message: t('cars.deleted') });
     await refetch();
   }
 
@@ -79,7 +79,7 @@ export default function CarsTable({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <CarIcon />
               <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
-                Autos
+                {t('cars.title')}
               </Typography>
             </Box>
           }
@@ -93,7 +93,7 @@ export default function CarsTable({
               data-testid="button-car-create"
               sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
-              Auto erstellen
+              {t('cars.create')}
             </Button>
           }
           sx={{
@@ -110,7 +110,7 @@ export default function CarsTable({
         <CardContent sx={{ pt: 0 }}>
           <TextField
             fullWidth
-            placeholder="Suche nach Autonummer oder Kennzeichen"
+            placeholder={t('cars.search')}
             value={searchTerm}
             onChange={handlers.onSearchChange}
             slotProps={{
@@ -138,18 +138,18 @@ export default function CarsTable({
                       <TableCell
                         sx={{ display: { xs: 'none', md: 'table-cell' } }}
                       >
-                        Autonummer
+                        {t('cars.carNumber')}
                       </TableCell>
-                      <TableCell>Kennzeichen</TableCell>
+                      <TableCell>{t('cars.licensePlate')}</TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                       >
-                        Hersteller
+                        {t('cars.manufacturer')}
                       </TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                       >
-                        Modell
+                        {t('cars.model')}
                       </TableCell>
                       <TableCell>
                         {/* placeholder for actions, e.g. delete */}

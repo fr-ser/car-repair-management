@@ -21,8 +21,31 @@ src/
 │       ├── ClientListPage.tsx
 │       └── ClientDetailsPage.tsx
 ├── hooks/            # Reusable custom hooks
+├── i18n/             # Translations of the web interface (see "Translations")
 ├── services/         # API calls, external services (e.g. fetch, axios, etc.)
 ├── types/            # TypeScript type definitions & interfaces
 ├── utils/            # General utility functions (date formatters, validators, etc.)
 └── main.tsx          # App entry point with routes (or index.tsx)
 ```
+
+## Translations
+
+The texts of the web interface are prepared for translation.
+It is fixed to German for now (`DEFAULT_LANGUAGE` in `src/i18n/index.ts`); the English texts exist, but the language cannot be chosen yet.
+
+- `src/i18n/index.ts` sets up [i18next](https://www.i18next.com/) with `react-i18next`.
+- `src/i18n/locales/de.ts` holds the German texts, the reference for all languages; TypeScript checks every key used with `t()` against it.
+- `src/i18n/locales/en.ts` holds the English texts; its type requires the same keys as German, and a unit test checks that both use the same placeholders.
+- `src/i18n/locale.ts` holds the formats of each language: the MUI component and date picker texts, the dayjs locale of the date pickers and the `Intl` locale of dates and times (English uses British formats, with the day first).
+
+To add a text, add its key to `de.ts` and `en.ts` and use it with `const { t } = useTranslation()` in the component.
+Plurals use the i18next suffixes `_one` and `_other` with a `count` value.
+To add a language, add a locale file typed like `en.ts`, register it in `src/i18n/index.ts` and add its formats to `src/i18n/locale.ts`.
+The theme, the date pickers and the dates follow `i18n.language`, so a way to choose the language only needs to call `i18n.changeLanguage`.
+
+Not translated, on purpose:
+
+- documents for the shop's clients: invoices and offers in the browser (`DocumentView`), as PDF and as e-invoice
+- emails, which the backend sends
+- numbers and prices, which keep the German format, as on the documents
+- error messages of the backend, which it sends in English

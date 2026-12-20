@@ -22,8 +22,10 @@
     "@tanstack/react-query": "^5.108.5",
     "dayjs": "^1.11.23",
     "decimal.js": "^10.6.0",
+    "i18next": "^27.2.15",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.4",
     "react-imask": "^7.6.1",
     "react-router-dom": "^7.18.7"
   },
