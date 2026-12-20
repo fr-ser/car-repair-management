@@ -31,6 +31,7 @@ import { useNavigate } from 'react-router-dom';
 import DecimalTextField from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useDebounce from '@/src/hooks/useDebounce';
+import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
 import { useOrderForm } from '@/src/pages/orders/useOrderForm.hook';
 import * as apiService from '@/src/services/backend-service';
 import {
@@ -47,6 +48,9 @@ import { documentTypeLabel } from '@/src/utils/labels';
 import { formatNumber } from '@/src/utils/numbers';
 
 import OrderPositionsEditor from './OrderPositionsEditor';
+
+// the document buttons have long labels, which only fit in a row of their own on small screens
+const documentButtonSx = { flex: { xs: '1 1 100%', sm: 'none' } } as const;
 
 type OrderDetailsModalProps = {
   selectedOrderId?: number;
@@ -297,6 +301,7 @@ export default function OrderDetailsModal({
   onClose,
 }: OrderDetailsModalProps) {
   const { t } = useTranslation();
+  const isSmallScreen = useIsSmallScreen();
   const { showNotification } = useNotification();
   const navigate = useNavigate();
 
@@ -424,7 +429,14 @@ export default function OrderDetailsModal({
   const grossTotal = totals.gross;
 
   return (
-    <Dialog open={isOpen} onClose={onCleanAndClose} maxWidth="xl" fullWidth>
+    <Dialog
+      open={isOpen}
+      onClose={onCleanAndClose}
+      maxWidth="xl"
+      fullWidth
+      // on phones the dialog's margins and rounded corners would only take space from the form
+      fullScreen={isSmallScreen}
+    >
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <ReceiptIcon />
@@ -771,8 +783,14 @@ export default function OrderDetailsModal({
           </Grid>
         )}
       </DialogContent>
-      <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 2, pb: 2 }}>
-        <Button onClick={onCleanAndClose}>{t('common.cancel')}</Button>
+      {/* on small screens the long document buttons get a full-width row each, and cancel and save share the last row */}
+      <DialogActions
+        disableSpacing
+        sx={{ flexWrap: 'wrap', gap: 1, px: 2, pb: 2 }}
+      >
+        <Button onClick={onCleanAndClose} sx={{ order: { xs: 1, sm: 0 } }}>
+          {t('common.cancel')}
+        </Button>
         {selectedOrderId != undefined && (
           <>
             <Button
@@ -780,6 +798,7 @@ export default function OrderDetailsModal({
               size="small"
               onClick={() => saveAsDocumentMutation.mutate(DOCUMENT_TYPE.OFFER)}
               disabled={saveAsDocumentMutation.isPending}
+              sx={documentButtonSx}
               data-testid="button-order-save-as-offer"
             >
               {t('orders.saveAsOffer')}
@@ -791,6 +810,7 @@ export default function OrderDetailsModal({
                 saveAsDocumentMutation.mutate(DOCUMENT_TYPE.INVOICE)
               }
               disabled={saveAsDocumentMutation.isPending}
+              sx={documentButtonSx}
               data-testid="button-order-save-as-invoice"
             >
               {t('orders.saveAsInvoice')}
@@ -803,7 +823,7 @@ export default function OrderDetailsModal({
             mutation.isPending ? <CircularProgress size={20} /> : <SaveIcon />
           }
           onClick={() => mutation.mutate()}
-          sx={{ flex: { xs: 1, sm: 'none' } }}
+          sx={{ order: { xs: 2, sm: 0 }, flex: { xs: '1 1 auto', sm: 'none' } }}
           data-testid="button-order-save"
         >
           {t('orders.save')}

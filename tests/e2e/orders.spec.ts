@@ -54,3 +54,36 @@ test('create-edit-delete-order', async ({ page }) => {
   await page.goto('orders');
   await deleteRow(updatedRow);
 });
+
+test('order dialog buttons fit on a phone', async ({ page }) => {
+  const title = `Phone order ${Date.now()}`;
+  await fillNewOrder(page, title, '23022026');
+  await page.getByTestId('button-order-save').click();
+  await page.keyboard.press('Escape');
+  const row = page.getByTestId(/order-row-.*/).filter({ hasText: title });
+
+  // phone widths at which the four buttons of an existing order wrap differently
+  for (const width of [360, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    await row.click();
+
+    const dialog = (await page.locator('.MuiDialog-paper').boundingBox())!;
+    const buttons = page.locator('.MuiDialogActions-root button');
+    await expect(buttons).toHaveCount(4);
+    for (const button of await buttons.all()) {
+      // neither out of the dialog nor with a cut-off label
+      const box = (await button.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(dialog.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(dialog.x + dialog.width);
+      expect(
+        await button.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth,
+        ),
+      ).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+  }
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await deleteRow(row);
+});

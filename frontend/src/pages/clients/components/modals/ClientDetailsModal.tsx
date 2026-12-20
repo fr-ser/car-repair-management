@@ -24,6 +24,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import useNotification from '@/src/hooks/notification/useNotification';
+import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
 import CarsCard from '@/src/pages/clients/components/CarsCard';
 import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import AddCarsModal from '@/src/pages/clients/components/modals/AddCarsModal';
@@ -43,6 +44,7 @@ export default function ClientDetailsModal({
   onClose,
 }: ClientDetailsPageProps) {
   const { t } = useTranslation();
+  const isSmallScreen = useIsSmallScreen();
   const { showNotification } = useNotification();
 
   const { data: selectedClient, isLoading: isClientLoading } = useQuery({
@@ -98,7 +100,14 @@ export default function ClientDetailsModal({
   }, [selectedClient, reloadForm]);
 
   return (
-    <Dialog open={isOpen} onClose={onCleanAndClose} maxWidth="xl" fullWidth>
+    <Dialog
+      open={isOpen}
+      onClose={onCleanAndClose}
+      maxWidth="xl"
+      fullWidth
+      // on phones the dialog's margins and rounded corners would only take space from the form
+      fullScreen={isSmallScreen}
+    >
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <PersonIcon />
