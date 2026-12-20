@@ -9,6 +9,24 @@ const FAIL2BAN_CLIENT = 'fail2ban-client';
 /** fail2ban-client is a Python program that starts slowly on the Raspberry Pi, but a hanging one must not keep the request open */
 const CLIENT_TIMEOUT_MS = 10_000;
 
+/**
+ * The jails of deployment-car-repair/fail2ban/jail.local in the order they are shown:
+ * the failed logins to the app and over SSH before the scanners and non-browsers, which ban far more addresses.
+ * fail2ban lists its jails alphabetically.
+ */
+export const JAIL_ORDER = [
+  'car-repair',
+  'sshd',
+  'car-repair-scanner',
+  'car-repair-non-browser',
+];
+
+/** Jails missing from `JAIL_ORDER` come last, in the order of fail2ban (`sort` is stable) */
+function getJailRank(name: string): number {
+  const rank = JAIL_ORDER.indexOf(name);
+  return rank === -1 ? JAIL_ORDER.length : rank;
+}
+
 /** An IP address that a fail2ban jail blocks in the firewall */
 export type Fail2banBan = {
   ip: string;
@@ -173,7 +191,7 @@ async function getJail(
   };
 }
 
-/** The jails of fail2ban and their bans, or why there are none */
+/** The jails of fail2ban in the order of `JAIL_ORDER` and their bans, or why there are none */
 export async function getFail2banStatus(
   client: Fail2banClient = runFail2banClient,
 ): Promise<Fail2banStatus> {
@@ -189,9 +207,10 @@ export async function getFail2banStatus(
       detail: getClientErrorDetail(error as ExecFileException),
     };
   }
-  const jails = await Promise.all(
-    parseJailNames(overview).map((name) => getJail(name, client)),
+  const names = parseJailNames(overview).sort(
+    (a, b) => getJailRank(a) - getJailRank(b),
   );
+  const jails = await Promise.all(names.map((name) => getJail(name, client)));
   return { state: 'running', jails };
 }
 
