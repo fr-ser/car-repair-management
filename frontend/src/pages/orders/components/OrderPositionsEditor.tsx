@@ -36,6 +36,75 @@ type OrderPositionsEditorProps = {
   onRemove: (index: number) => void;
 };
 
+const rowSx = {
+  mb: 1,
+  border: '1px solid',
+  borderColor: 'divider',
+  borderRadius: 1,
+  p: 1,
+  gap: 1,
+  // top-aligned, so a multi-line description or heading grows downwards without moving the other fields
+  alignItems: 'start',
+} as const;
+
+// as high as a small text field, so the buttons stay centered on its first line
+const buttonBoxSx = {
+  display: 'flex',
+  alignItems: 'center',
+  height: 40,
+} as const;
+
+type MoveButtonsProps = {
+  index: number;
+  onMove: (index: number, direction: 'up' | 'down') => void;
+  isFirst: boolean;
+  isLast: boolean;
+  gridArea?: string;
+};
+
+function MoveButtons({
+  index,
+  onMove,
+  isFirst,
+  isLast,
+  gridArea,
+}: MoveButtonsProps) {
+  return (
+    <Box sx={{ ...buttonBoxSx, gridArea }}>
+      <IconButton
+        size="small"
+        onClick={() => onMove(index, 'up')}
+        disabled={isFirst}
+      >
+        <ArrowUpwardIcon fontSize="small" />
+      </IconButton>
+      <IconButton
+        size="small"
+        onClick={() => onMove(index, 'down')}
+        disabled={isLast}
+      >
+        <ArrowDownwardIcon fontSize="small" />
+      </IconButton>
+    </Box>
+  );
+}
+
+type RemoveButtonProps = {
+  index: number;
+  onRemove: (index: number) => void;
+  gridArea?: string;
+};
+
+function RemoveButton({ index, onRemove, gridArea }: RemoveButtonProps) {
+  return (
+    <Box sx={{ ...buttonBoxSx, gridArea }}>
+      <IconButton size="small" color="error" onClick={() => onRemove(index)}>
+        <DeleteIcon fontSize="small" />
+      </IconButton>
+    </Box>
+  );
+}
+
 type ItemRowProps = {
   pos: PositionFormRow;
   index: number;
@@ -99,38 +168,36 @@ function ItemRow({
 
   return (
     <Box
+      data-testid={`position-item-${index}`}
       sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 1,
-        alignItems: 'center',
-        mb: 1,
-        border: '1px solid',
-        borderColor: 'divider',
-        borderRadius: 1,
-        p: 1,
+        ...rowSx,
+        display: 'grid',
+        // phones and tablets: the description gets a full row, the numbers share two rows
+        gridTemplateColumns: {
+          xs: 'auto minmax(0, 1fr) minmax(0, 1fr) auto',
+          md: 'auto 180px minmax(0, 1fr) 120px 90px 90px 120px auto',
+        },
+        gridTemplateAreas: {
+          xs: `
+            "move article article remove"
+            "description description description description"
+            "price price amount amount"
+            "discount discount net net"
+          `,
+          md: '"move article description price amount discount net remove"',
+        },
       }}
     >
-      <Box sx={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-        <IconButton
-          size="small"
-          onClick={() => onMove(index, 'up')}
-          disabled={isFirst}
-        >
-          <ArrowUpwardIcon fontSize="small" />
-        </IconButton>
-        <IconButton
-          size="small"
-          onClick={() => onMove(index, 'down')}
-          disabled={isLast}
-        >
-          <ArrowDownwardIcon fontSize="small" />
-        </IconButton>
-      </Box>
-      {/* All input fields wrap among themselves */}
+      <MoveButtons
+        index={index}
+        onMove={onMove}
+        isFirst={isFirst}
+        isLast={isLast}
+        gridArea="move"
+      />
       <Autocomplete
         freeSolo
-        sx={{ width: 160, flexShrink: 0 }}
+        sx={{ gridArea: 'article', minWidth: 0 }}
         options={articleOptions}
         getOptionLabel={(option) =>
           typeof option === 'string'
@@ -229,12 +296,12 @@ function ItemRow({
         onChange={(e) => onUpdate(index, 'description', e.target.value)}
         error={!!pos.description.errorMessage}
         helperText={pos.description.errorMessage}
-        sx={{ flex: '3 1 150px' }}
+        sx={{ gridArea: 'description' }}
         slotProps={{
           htmlInput: { 'data-testid': `position-description-${index}` },
         }}
       />
-      <Box sx={{ flex: '0 1 100px' }}>
+      <Box sx={{ gridArea: 'price' }}>
         <DecimalTextField
           id={`pricePerUnit-${index}`}
           label={t('orders.positions.pricePerUnit')}
@@ -243,7 +310,7 @@ function ItemRow({
           error={pos.pricePerUnit.errorMessage}
         />
       </Box>
-      <Box sx={{ flex: '0 1 100px' }}>
+      <Box sx={{ gridArea: 'amount' }}>
         <DecimalTextField
           id={`amount-${index}`}
           label={t('orders.positions.amount')}
@@ -252,7 +319,7 @@ function ItemRow({
           error={pos.amount.errorMessage}
         />
       </Box>
-      <Box sx={{ flex: '0 1 100px' }}>
+      <Box sx={{ gridArea: 'discount' }}>
         <DecimalTextField
           id={`discount-${index}`}
           label={t('orders.positions.discount')}
@@ -268,16 +335,9 @@ function ItemRow({
           pos.netSum != null ? formatNumber(pos.netSum, { currency: true }) : ''
         }
         disabled
-        sx={{ flex: '0 1 120px' }}
+        sx={{ gridArea: 'net' }}
       />
-      <IconButton
-        size="small"
-        color="error"
-        onClick={() => onRemove(index)}
-        sx={{ flexShrink: 0 }}
-      >
-        <DeleteIcon fontSize="small" />
-      </IconButton>
+      <RemoveButton index={index} onRemove={onRemove} gridArea="remove" />
     </Box>
   );
 }
@@ -307,41 +367,19 @@ function HeadingRow({
 }: HeadingRowProps) {
   const { t } = useTranslation();
   return (
-    <Box
-      sx={{
-        flexWrap: 'wrap',
-        display: 'flex',
-        gap: 1,
-        alignItems: 'center',
-        mb: 1,
-        border: '1px solid',
-        borderColor: 'divider',
-        borderRadius: 1,
-        p: 1,
-      }}
-    >
-      <Box sx={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-        <IconButton
-          size="small"
-          onClick={() => onMove(index, 'up')}
-          disabled={isFirst}
-        >
-          <ArrowUpwardIcon fontSize="small" />
-        </IconButton>
-        <IconButton
-          size="small"
-          onClick={() => onMove(index, 'down')}
-          disabled={isLast}
-        >
-          <ArrowDownwardIcon fontSize="small" />
-        </IconButton>
-      </Box>
+    <Box sx={{ ...rowSx, display: 'flex' }}>
+      <MoveButtons
+        index={index}
+        onMove={onMove}
+        isFirst={isFirst}
+        isLast={isLast}
+      />
       <TextField
         label={t('orders.positions.heading')}
         size="small"
         multiline
         minRows={1}
-        sx={{ flexGrow: 1, flexShrink: 0, minWidth: '100px' }}
+        sx={{ flexGrow: 1, minWidth: 0 }}
         value={pos.text.value}
         onChange={(e) => onUpdate(index, 'text', e.target.value)}
         error={!!pos.text.errorMessage}
@@ -350,14 +388,7 @@ function HeadingRow({
           htmlInput: { 'data-testid': `position-text-${index}` },
         }}
       />
-      <IconButton
-        size="small"
-        color="error"
-        onClick={() => onRemove(index)}
-        sx={{ flexShrink: 0 }}
-      >
-        <DeleteIcon fontSize="small" />
-      </IconButton>
+      <RemoveButton index={index} onRemove={onRemove} />
     </Box>
   );
 }
