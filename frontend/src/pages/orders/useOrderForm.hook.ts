@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { BackendOrderWithPositions } from '@/src/types/backend-contracts';
 import {
@@ -106,6 +107,7 @@ function getFormFromOrder(data?: BackendOrderWithPositions): OrderForm {
 }
 
 export function useOrderForm(data?: BackendOrderWithPositions) {
+  const { t } = useTranslation();
   const [formData, setFormData] = React.useState<OrderForm>(() =>
     getFormFromOrder(data),
   );
@@ -195,7 +197,10 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
     const updated = { ...formData };
 
     if (!updated.title.value) {
-      updated.title = { ...updated.title, errorMessage: 'Pflichtfeld' };
+      updated.title = {
+        ...updated.title,
+        errorMessage: t('common.requiredField'),
+      };
       isValid = false;
     } else {
       updated.title = { ...updated.title, errorMessage: undefined };
@@ -204,7 +209,7 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
     if (!updated.orderDate.value || !updated.orderDate.value.isValid()) {
       updated.orderDate = {
         ...updated.orderDate,
-        errorMessage: 'Pflichtfeld',
+        errorMessage: t('common.requiredField'),
       };
       isValid = false;
     } else {
@@ -212,14 +217,20 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
     }
 
     if (updated.carId.value == null) {
-      updated.carId = { ...updated.carId, errorMessage: 'Pflichtfeld' };
+      updated.carId = {
+        ...updated.carId,
+        errorMessage: t('common.requiredField'),
+      };
       isValid = false;
     } else {
       updated.carId = { ...updated.carId, errorMessage: undefined };
     }
 
     if (updated.clientId.value == null) {
-      updated.clientId = { ...updated.clientId, errorMessage: 'Pflichtfeld' };
+      updated.clientId = {
+        ...updated.clientId,
+        errorMessage: t('common.requiredField'),
+      };
       isValid = false;
     } else {
       updated.clientId = { ...updated.clientId, errorMessage: undefined };
@@ -235,13 +246,13 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
           if (parsed == null || isNaN(parsed)) {
             updatedPos[field] = {
               ...updatedPos[field],
-              errorMessage: 'Ungültige Zahl',
+              errorMessage: t('orders.positions.invalidNumber'),
             };
             isValid = false;
           } else if (field === 'discount' && (parsed < 0 || parsed > 100)) {
             updatedPos[field] = {
               ...updatedPos[field],
-              errorMessage: 'Muss zwischen 0 und 100 liegen',
+              errorMessage: t('orders.positions.discountRange'),
             };
             isValid = false;
           } else {
@@ -257,12 +268,12 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
 
     setFormData({ ...updated, positions: updatedPositions });
     return isValid;
-  }, [formData]);
+  }, [formData, t]);
 
   const getPayload = React.useCallback((): CreateOrderRequest => {
     const isValid = validate();
     if (!isValid) {
-      throw new Error('Die Formulardaten sind ungültig');
+      throw new Error(t('common.invalidForm'));
     }
 
     const positions: CreateOrderPositionRequest[] = formData.positions.map(
@@ -321,7 +332,7 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
       : null;
 
     return payload;
-  }, [formData, validate]);
+  }, [formData, validate, t]);
 
   return {
     formData,

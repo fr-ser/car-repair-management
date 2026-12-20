@@ -3,8 +3,6 @@ import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
 import CssBaseline from '@mui/material/CssBaseline';
-import { ThemeProvider } from '@mui/material/styles';
-import 'dayjs/locale/de';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -14,9 +12,11 @@ import {
 } from 'react-router-dom';
 
 import App from './App.tsx';
+import { LocalizedThemeProvider } from './components/LocalizedThemeProvider.tsx';
 import './globals.css';
 import { ConfirmationProvider } from './hooks/confirmation/ConfirmationProvider.tsx';
 import { NotificationProvider } from './hooks/notification/NotificationProvider.tsx';
+import './i18n/index.ts';
 import ArticleListPage from './pages/articles/ArticleListPage.tsx';
 import LoginPage from './pages/auth/LoginPage.tsx';
 import CarListPage from './pages/cars/CarListPage.tsx';
@@ -26,7 +26,6 @@ import DocumentDetailPage from './pages/documents/DocumentDetailPage.tsx';
 import DocumentListPage from './pages/documents/DocumentListPage.tsx';
 import OrderListPage from './pages/orders/OrderListPage.tsx';
 import OverviewPage from './pages/overview/OverviewPage.tsx';
-import theme from './theme.ts';
 
 const router = createBrowserRouter([
   {
@@ -52,13 +51,13 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
+    <LocalizedThemeProvider>
       <CssBaseline enableColorScheme />
       <NotificationProvider>
         <ConfirmationProvider>
           <RouterProvider router={router} />
         </ConfirmationProvider>
       </NotificationProvider>
-    </ThemeProvider>
+    </LocalizedThemeProvider>
   </StrictMode>,
 );

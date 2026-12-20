@@ -14,15 +14,11 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import * as apiService from '@/src/services/backend-service';
-import { ORDER_STATUS, OrderStatus } from '@/src/types/orders';
-
-const STATUS_LABEL: Record<OrderStatus, string> = {
-  [ORDER_STATUS.IN_PROGRESS]: 'In Arbeit',
-  [ORDER_STATUS.DONE]: 'Fertig',
-  [ORDER_STATUS.CANCELLED]: 'Abgebrochen',
-};
+import { ORDER_STATUS } from '@/src/types/orders';
+import { orderStatusLabel } from '@/src/utils/labels';
 
 function statusColor(
   status: string,
@@ -37,6 +33,7 @@ type OrdersCardProps =
   { clientId: number; carId?: never } | { carId: number; clientId?: never };
 
 export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
+  const { t } = useTranslation();
   const { data, isLoading } = useQuery({
     queryKey: ['orders', 'preview', { clientId, carId }],
     queryFn: () => apiService.fetchOrders(0, 5, '', clientId, carId),
@@ -56,7 +53,7 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <ReceiptIcon />
             <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
-              Aufträge
+              {t('clients.orders.title')}
             </Typography>
           </Box>
         }
@@ -71,7 +68,7 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
             startIcon={<ReceiptIcon />}
             size="small"
           >
-            Alle anzeigen
+            {t('clients.orders.showAll')}
           </Button>
         }
         sx={{ pb: 1 }}
@@ -90,7 +87,7 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
               textAlign: 'center',
             }}
           >
-            Keine Aufträge vorhanden
+            {t('clients.orders.none')}
           </Typography>
         ) : (
           <Box>
@@ -128,9 +125,7 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
                     {order.title}
                   </Typography>
                   <Chip
-                    label={
-                      STATUS_LABEL[order.status as OrderStatus] ?? order.status
-                    }
+                    label={orderStatusLabel(order.status, t)}
                     color={statusColor(order.status)}
                     size="small"
                     sx={{ fontSize: '0.65rem', height: 18 }}
@@ -144,7 +139,7 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
                   >
                     {order.orderDate}
                   </Typography>
-                  <Tooltip title="In neuem Tab öffnen">
+                  <Tooltip title={t('common.openInNewTab')}>
                     <IconButton
                       component="a"
                       href={`/orders/${order.id}`}
@@ -179,7 +174,7 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
                 '&:hover': { textDecoration: 'underline' },
               }}
             >
-              + {hiddenCount} weitere
+              {t('clients.orders.more', { count: hiddenCount })}
             </Typography>
           </>
         )}

@@ -1,11 +1,13 @@
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { Alert, Avatar, Box, Button, TextField } from '@mui/material';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { signIn } from '@/src/services/backend-service';
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -20,7 +22,7 @@ export default function LoginPage() {
       await signIn(userName, password);
       navigate('/');
     } catch {
-      setLoginError('Login fehlgeschlagen');
+      setLoginError(t('login.failed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -44,7 +46,7 @@ export default function LoginPage() {
         <TextField
           fullWidth
           id="user-name"
-          label="Benutzername"
+          label={t('login.userName')}
           autoFocus
           value={userName}
           onChange={(e) => setUserName(e.target.value)}
@@ -53,7 +55,7 @@ export default function LoginPage() {
         <TextField
           margin="normal"
           fullWidth
-          label="Passwort"
+          label={t('login.password')}
           type="password"
           id="password"
           value={password}
@@ -68,7 +70,7 @@ export default function LoginPage() {
           disabled={isSubmitting}
           data-testid="login-button"
         >
-          {isSubmitting ? 'Einloggen...' : 'Einloggen'}
+          {isSubmitting ? t('login.submitting') : t('login.submit')}
         </Button>
 
         {loginError && (

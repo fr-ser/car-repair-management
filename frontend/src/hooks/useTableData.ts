@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import useNotification from '@/src/hooks/notification/useNotification';
 import useDebounce from '@/src/hooks/useDebounce';
@@ -21,6 +22,7 @@ export default function useTableData<T>(
 
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
   const { showNotification } = useNotification();
+  const { t } = useTranslation();
 
   // The rows always come from the query for the current page and search,
   // so a slow response for an older page or search can never overwrite them.
@@ -35,10 +37,10 @@ export default function useTableData<T>(
     if (!error) return;
     showNotification({
       message:
-        error instanceof Error ? error.message : 'Ein Fehler ist aufgetreten',
+        error instanceof Error ? error.message : t('common.unknownError'),
       level: 'error',
     });
-  }, [error, showNotification]);
+  }, [error, showNotification, t]);
 
   const handleChangePage = (_: unknown, newPage: number) => {
     setPage(newPage);

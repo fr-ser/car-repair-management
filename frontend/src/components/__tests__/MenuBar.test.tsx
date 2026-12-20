@@ -128,3 +128,26 @@ describe('MenuBar sign out', () => {
     expect(signOut).toHaveBeenCalledOnce();
   });
 });
+
+describe('MenuBar language menu', () => {
+  it('switches the web interface to English and keeps the choice', async () => {
+    render(
+      <MemoryRouter>
+        <MenuBar />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('button', { name: 'Kunden' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sprache' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'English' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Clients' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Sign out' }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem('language')).toBe('en');
+    expect(document.documentElement.lang).toBe('en');
+  });
+});

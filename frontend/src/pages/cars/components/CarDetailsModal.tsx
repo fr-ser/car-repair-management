@@ -21,6 +21,7 @@ import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import DecimalInput from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
@@ -42,6 +43,7 @@ export default function CarDetailsModal({
   isOpen,
   onClose,
 }: CarDetailsPageProps) {
+  const { t } = useTranslation();
   const { showNotification } = useNotification();
 
   const { data: selectedCar, isLoading: isCarLoading } = useQuery({
@@ -69,9 +71,7 @@ export default function CarDetailsModal({
       showNotification({
         level: 'success',
         message:
-          selectedCarId != undefined
-            ? 'Autodaten aktualisiert'
-            : 'Auto erstellt',
+          selectedCarId != undefined ? t('cars.updated') : t('cars.created'),
       });
       queryClient.invalidateQueries({ queryKey: ['cars'] });
       queryClient.invalidateQueries({ queryKey: ['car', selectedCarId] });
@@ -85,7 +85,7 @@ export default function CarDetailsModal({
       showNotification({
         level: 'error',
         message:
-          error instanceof Error ? error.message : 'Ein Fehler ist aufgetreten',
+          error instanceof Error ? error.message : t('common.unknownError'),
       });
     },
   });
@@ -104,11 +104,11 @@ export default function CarDetailsModal({
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <PersonIcon />
-          Auto bearbeiten/erstellen
+          {t('cars.dialogTitle')}
           <IconButton
             onClick={onCleanAndClose}
             sx={{ ml: 'auto' }}
-            aria-label="Schließen"
+            aria-label={t('common.close')}
           >
             <CloseIcon />
           </IconButton>
@@ -139,13 +139,13 @@ export default function CarDetailsModal({
                         display: 'block',
                       }}
                     >
-                      Allgemeines
+                      {t('cars.sections.general')}
                     </Typography>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 3 }}>
                         <TextField
                           fullWidth
-                          label="Kennzeichen"
+                          label={t('cars.licensePlate')}
                           required={!!formData.licensePlate.required}
                           value={formData.licensePlate.value}
                           onChange={(e) =>
@@ -158,7 +158,7 @@ export default function CarDetailsModal({
                       <Grid size={{ xs: 12, md: 3 }}>
                         <TextField
                           fullWidth
-                          label="Hersteller"
+                          label={t('cars.manufacturer')}
                           required={!!formData.manufacturer.required}
                           value={formData.manufacturer.value}
                           onChange={(e) =>
@@ -171,7 +171,7 @@ export default function CarDetailsModal({
                       <Grid size={{ xs: 12, md: 3 }}>
                         <TextField
                           fullWidth
-                          label="Modell"
+                          label={t('cars.model')}
                           required={!!formData.model.required}
                           value={formData.model.value}
                           onChange={(e) =>
@@ -185,7 +185,7 @@ export default function CarDetailsModal({
                         <DatePicker
                           minDate={MIN_DATE}
                           maxDate={MAX_DATE}
-                          label="Erstzulassung"
+                          label={t('cars.firstRegistration')}
                           value={formData.firstRegistration.value}
                           onChange={(newValue) =>
                             onFormInputChange(
@@ -208,13 +208,13 @@ export default function CarDetailsModal({
                         display: 'block',
                       }}
                     >
-                      Technisches
+                      {t('cars.sections.technical')}
                     </Typography>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 4 }}>
                         <TextField
                           fullWidth
-                          label="Hubraum"
+                          label={t('cars.engineCapacity')}
                           required={!!formData.engineCapacity.required}
                           value={formData.engineCapacity.value}
                           onChange={(e) =>
@@ -227,7 +227,7 @@ export default function CarDetailsModal({
                       <Grid size={{ xs: 12, md: 4 }}>
                         <TextField
                           fullWidth
-                          label="Leistung"
+                          label={t('cars.enginePower')}
                           required={!!formData.enginePower.required}
                           value={formData.enginePower.value}
                           onChange={(e) =>
@@ -240,7 +240,7 @@ export default function CarDetailsModal({
                       <Grid size={{ xs: 12, md: 4 }}>
                         <TextField
                           fullWidth
-                          label="Kraftstoffart"
+                          label={t('cars.fuelType')}
                           required={!!formData.fuelType.required}
                           value={formData.fuelType.value}
                           onChange={(e) =>
@@ -254,7 +254,7 @@ export default function CarDetailsModal({
                         <TextField
                           fullWidth
                           id="tires"
-                          label="Reifen"
+                          label={t('cars.tires')}
                           placeholder="265/60 R18 110H"
                           value={formData.tires.value}
                           onChange={(e) =>
@@ -276,13 +276,13 @@ export default function CarDetailsModal({
                         display: 'block',
                       }}
                     >
-                      Sonstiges
+                      {t('cars.sections.other')}
                     </Typography>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 4 }}>
                         <TextField
                           fullWidth
-                          label="VIN"
+                          label={t('cars.vin')}
                           required={!!formData.vin.required}
                           value={formData.vin.value}
                           onChange={(e) =>
@@ -295,7 +295,7 @@ export default function CarDetailsModal({
                       <Grid size={{ xs: 12, md: 2 }}>
                         <TextField
                           fullWidth
-                          label="zu 2"
+                          label={t('cars.documentField2')}
                           required={!!formData.documentField2.required}
                           value={formData.documentField2.value}
                           onChange={(e) =>
@@ -308,7 +308,7 @@ export default function CarDetailsModal({
                       <Grid size={{ xs: 12, md: 2 }}>
                         <TextField
                           fullWidth
-                          label="zu 3"
+                          label={t('cars.documentField3')}
                           required={!!formData.documentField3.required}
                           value={formData.documentField3.value}
                           onChange={(e) =>
@@ -321,7 +321,7 @@ export default function CarDetailsModal({
                       <Grid size={{ xs: 12, md: 4 }}>
                         <TextField
                           fullWidth
-                          label="Farbe"
+                          label={t('cars.color')}
                           required={!!formData.color.required}
                           value={formData.color.value}
                           onChange={(e) =>
@@ -343,13 +343,13 @@ export default function CarDetailsModal({
                         display: 'block',
                       }}
                     >
-                      letzter Zahnriemenwechsel
+                      {t('cars.sections.timingBelt')}
                     </Typography>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 6 }}>
                         <DecimalInput
                           id="timingBeltKm"
-                          label="Zahnriemen [km]"
+                          label={t('cars.timingBeltKm')}
                           value={formData.timingBeltKm.value}
                           onChange={(value) =>
                             onFormInputChange('timingBeltKm', value)
@@ -360,7 +360,7 @@ export default function CarDetailsModal({
                         <DatePicker
                           minDate={MIN_DATE}
                           maxDate={MAX_DATE}
-                          label="Zahnriemen [Datum]"
+                          label={t('cars.timingBeltDate')}
                           value={formData.timingBeltDate.value}
                           onChange={(newValue) =>
                             onFormInputChange(
@@ -383,13 +383,13 @@ export default function CarDetailsModal({
                         display: 'block',
                       }}
                     >
-                      letzter Ölwechsel
+                      {t('cars.sections.oilChange')}
                     </Typography>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 6 }}>
                         <DecimalInput
                           id="oilChangeKm"
-                          label="Ölwechsel [km]"
+                          label={t('cars.oilChangeKm')}
                           value={formData.oilChangeKm.value}
                           onChange={(value) =>
                             onFormInputChange('oilChangeKm', value)
@@ -400,7 +400,7 @@ export default function CarDetailsModal({
                         <DatePicker
                           minDate={MIN_DATE}
                           maxDate={MAX_DATE}
-                          label="Ölwechsel [Datum]"
+                          label={t('cars.oilChangeDate')}
                           value={formData.oilChangeDate.value}
                           onChange={(newValue) =>
                             onFormInputChange(
@@ -423,14 +423,14 @@ export default function CarDetailsModal({
                         display: 'block',
                       }}
                     >
-                      TÜV & Kommentar
+                      {t('cars.sections.inspection')}
                     </Typography>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 6 }}>
                         <DatePicker
                           minDate={MIN_DATE}
                           maxDate={MAX_DATE}
-                          label="nächster TÜV [Datum]"
+                          label={t('cars.inspectionDate')}
                           value={formData.inspectionDate.value}
                           onChange={(newValue) =>
                             onFormInputChange(
@@ -444,7 +444,7 @@ export default function CarDetailsModal({
                       <Grid size={{ xs: 12, md: 6 }}>
                         <TextField
                           fullWidth
-                          label="Kommentar"
+                          label={t('cars.comment')}
                           multiline
                           rows={3}
                           required={!!formData.comment.required}
@@ -474,7 +474,7 @@ export default function CarDetailsModal({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCleanAndClose}>Abbrechen</Button>
+        <Button onClick={onCleanAndClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           startIcon={
@@ -485,7 +485,7 @@ export default function CarDetailsModal({
           sx={{ flex: { xs: 1, sm: 'none' } }}
           data-testid="button-car-save"
         >
-          Auto Speichern
+          {t('cars.save')}
         </Button>
       </DialogActions>
     </Dialog>

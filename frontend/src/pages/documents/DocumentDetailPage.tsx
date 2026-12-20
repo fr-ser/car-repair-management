@@ -16,17 +16,20 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import useNotification from '@/src/hooks/notification/useNotification';
 import * as apiService from '@/src/services/backend-service';
 import { DOCUMENT_TYPE } from '@/src/types/documents';
+import { documentTypeLabel } from '@/src/utils/labels';
 
 import { DocumentView } from './components/DocumentView';
 
 const queryClient = new QueryClient();
 
 function DocumentDetailContent() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const documentId = Number(id);
@@ -52,8 +55,8 @@ function DocumentDetailContent() {
               <AssignmentIcon />
               <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
                 {document
-                  ? `${document.type === DOCUMENT_TYPE.INVOICE ? 'Rechnung' : 'Kostenvoranschlag'} ${document.documentNumber ?? ''}`
-                  : 'Dokument'}
+                  ? `${documentTypeLabel(document.type, t)} ${document.documentNumber ?? ''}`
+                  : t('documents.document')}
               </Typography>
             </Box>
           }
@@ -72,7 +75,7 @@ function DocumentDetailContent() {
                       const downloadPromise =
                         apiService.downloadDocumentPdf(document);
                       showNotification({
-                        message: 'Dokument wird erstellt',
+                        message: t('documents.pdfGenerating'),
                         autoHideDuration: 8000,
                       });
                       await downloadPromise;
@@ -81,7 +84,7 @@ function DocumentDetailContent() {
                         message:
                           error instanceof Error
                             ? error.message
-                            : 'PDF-Download fehlgeschlagen',
+                            : t('documents.pdfDownloadFailed'),
                         level: 'error',
                       });
                     } finally {
@@ -91,8 +94,8 @@ function DocumentDetailContent() {
                   data-testid="button-document-download-pdf"
                 >
                   {document.type === DOCUMENT_TYPE.INVOICE
-                    ? 'PDF / E-Rechnung (ZUGFeRD) herunterladen'
-                    : 'PDF herunterladen'}
+                    ? t('documents.downloadInvoicePdf')
+                    : t('documents.downloadPdf')}
                 </Button>
               )}
               {document && (
@@ -104,7 +107,7 @@ function DocumentDetailContent() {
                   onClick={() => navigate(`/orders/${document.orderId}`)}
                   data-testid="button-document-go-to-order"
                 >
-                  Zum Auftrag
+                  {t('documents.goToOrder')}
                 </Button>
               )}
               <Button
@@ -115,7 +118,7 @@ function DocumentDetailContent() {
                 onClick={() => navigate('/documents')}
                 data-testid="button-document-back"
               >
-                Zurück zur Liste
+                {t('documents.backToList')}
               </Button>
             </Box>
           }
@@ -129,9 +132,7 @@ function DocumentDetailContent() {
       )}
 
       {isError && (
-        <Typography color="error">
-          Dokument konnte nicht geladen werden.
-        </Typography>
+        <Typography color="error">{t('documents.loadFailed')}</Typography>
       )}
 
       {document && (

@@ -19,6 +19,7 @@ import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
+import { useTranslation } from 'react-i18next';
 
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
@@ -26,6 +27,7 @@ import { BackendPendingOrder } from '@/src/types/backend-contracts';
 import { clientOptionLabel } from '@/src/utils/clients';
 
 export function PendingOrdersTable() {
+  const { t } = useTranslation();
   const {
     items: orders,
     totalItems,
@@ -44,7 +46,7 @@ export function PendingOrdersTable() {
         <CardContent>
           <TextField
             fullWidth
-            placeholder="Suche nach Kunde, Unternehmen, ID, Auftrag oder Kennzeichen"
+            placeholder={t('overview.search')}
             value={searchTerm}
             onChange={handlers.onSearchChange}
             slotProps={{
@@ -72,19 +74,19 @@ export function PendingOrdersTable() {
                       <TableCell
                         sx={{ display: { xs: 'none', md: 'table-cell' } }}
                       >
-                        Auftrags-Nr
+                        {t('orders.orderNumber')}
                       </TableCell>
-                      <TableCell>Titel</TableCell>
+                      <TableCell>{t('orders.orderTitle')}</TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                       >
-                        Fahrzeug
+                        {t('orders.car')}
                       </TableCell>
-                      <TableCell>Kunde/Unternehmen</TableCell>
+                      <TableCell>{t('overview.clientOrCompany')}</TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                       >
-                        Datum
+                        {t('orders.date')}
                       </TableCell>
                     </TableRow>
                   </TableHead>
@@ -155,10 +157,11 @@ function EntityLink({
   href: string;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
       {children}
-      <Tooltip title="In neuem Tab öffnen">
+      <Tooltip title={t('common.openInNewTab')}>
         <IconButton
           component="a"
           href={href}

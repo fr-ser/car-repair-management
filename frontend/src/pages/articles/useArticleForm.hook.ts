@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { ArticleForm, CreateArticleRequest } from '@/src/types/articles';
 import { BackendArticle } from '@/src/types/backend-contracts';
@@ -18,6 +19,7 @@ function getFormFromArticle(data?: BackendArticle): ArticleForm {
 }
 
 export function useArticleForm(data?: BackendArticle) {
+  const { t } = useTranslation();
   const [formData, setFormData] = React.useState<ArticleForm>(() =>
     getFormFromArticle(data),
   );
@@ -41,7 +43,7 @@ export function useArticleForm(data?: BackendArticle) {
     const updated = { ...formData };
 
     if (!updated.id.value) {
-      updated.id = { ...updated.id, errorMessage: 'Pflichtfeld' };
+      updated.id = { ...updated.id, errorMessage: t('common.requiredField') };
       isValid = false;
     } else {
       updated.id = { ...updated.id, errorMessage: undefined };
@@ -50,7 +52,7 @@ export function useArticleForm(data?: BackendArticle) {
     if (!updated.description.value) {
       updated.description = {
         ...updated.description,
-        errorMessage: 'Pflichtfeld',
+        errorMessage: t('common.requiredField'),
       };
       isValid = false;
     } else {
@@ -58,7 +60,10 @@ export function useArticleForm(data?: BackendArticle) {
     }
 
     if (!updated.price.value) {
-      updated.price = { ...updated.price, errorMessage: 'Pflichtfeld' };
+      updated.price = {
+        ...updated.price,
+        errorMessage: t('common.requiredField'),
+      };
       isValid = false;
     } else {
       updated.price = { ...updated.price, errorMessage: undefined };
@@ -66,12 +71,12 @@ export function useArticleForm(data?: BackendArticle) {
 
     setFormData(updated);
     return isValid;
-  }, [formData]);
+  }, [formData, t]);
 
   const getPayload = React.useCallback((): CreateArticleRequest => {
     const isValid = validate();
     if (!isValid) {
-      throw new Error('Die Formulardaten sind ungültig');
+      throw new Error(t('common.invalidForm'));
     }
 
     const priceNumber = parseNumber(formData.price.value);
@@ -91,7 +96,7 @@ export function useArticleForm(data?: BackendArticle) {
     }
 
     return payload;
-  }, [formData, validate]);
+  }, [formData, validate, t]);
 
   return {
     formData,

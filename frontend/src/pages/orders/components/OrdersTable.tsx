@@ -27,21 +27,17 @@ import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendOrderWithPositions } from '@/src/types/backend-contracts';
-import { ORDER_STATUS, OrderStatus } from '@/src/types/orders';
+import { ORDER_STATUS } from '@/src/types/orders';
 import { clientDisplayName, clientOptionLabel } from '@/src/utils/clients';
+import { orderStatusLabel } from '@/src/utils/labels';
 import { tableRowStyles } from '@/src/utils/tableStyles';
-
-const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  [ORDER_STATUS.IN_PROGRESS]: 'In Arbeit',
-  [ORDER_STATUS.DONE]: 'Fertig',
-  [ORDER_STATUS.CANCELLED]: 'Abgebrochen',
-};
 
 type OrdersTableProps = {
   handleEditOrder: (orderId: number) => void;
@@ -71,6 +67,7 @@ export default function OrdersTable({
   carId,
   onClearCarFilter,
 }: OrdersTableProps) {
+  const { t } = useTranslation();
   const {
     items: orders,
     totalItems,
@@ -103,15 +100,13 @@ export default function OrdersTable({
 
   async function handleDeleteOrder(order: BackendOrderWithPositions) {
     const isConfirmed = await confirm({
-      title: `Bestätigung - Auftrag löschen - ${order.title}`,
-      message:
-        `Möchten Sie den Auftrag "${order.title}" wirklich löschen? ` +
-        'Diese Aktion kann nicht rückgängig gemacht werden.',
+      title: t('orders.deleteTitle', { title: order.title }),
+      message: `${t('orders.deleteMessage', { title: order.title })} ${t('common.irreversible')}`,
     });
     if (!isConfirmed) return;
 
     await apiClient.deleteOrder(order.id);
-    showNotification({ message: 'Auftrag wurde gelöscht' });
+    showNotification({ message: t('orders.deleted') });
     await refetch();
   }
 
@@ -123,7 +118,7 @@ export default function OrdersTable({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <ReceiptIcon />
               <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
-                Aufträge
+                {t('orders.title')}
               </Typography>
             </Box>
           }
@@ -137,7 +132,7 @@ export default function OrdersTable({
               data-testid="button-order-create"
               sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
-              Auftrag erstellen
+              {t('orders.create')}
             </Button>
           }
           sx={{
@@ -158,8 +153,10 @@ export default function OrdersTable({
                 <Chip
                   label={
                     clientData
-                      ? `Kunde: ${clientDisplayName(clientData)}`
-                      : 'Gefiltert nach Kunde'
+                      ? t('orders.filter.client', {
+                          client: clientDisplayName(clientData),
+                        })
+                      : t('orders.filter.clientLoading')
                   }
                   onDelete={onClearClientFilter}
                   color="primary"
@@ -171,8 +168,12 @@ export default function OrdersTable({
                 <Chip
                   label={
                     carData
-                      ? `Fahrzeug: ${[carData.carNumber, carData.licensePlate].filter(Boolean).join(' – ')}`
-                      : 'Gefiltert nach Fahrzeug'
+                      ? t('orders.filter.car', {
+                          car: [carData.carNumber, carData.licensePlate]
+                            .filter(Boolean)
+                            .join(' – '),
+                        })
+                      : t('orders.filter.carLoading')
                   }
                   onDelete={onClearCarFilter}
                   color="primary"
@@ -184,7 +185,7 @@ export default function OrdersTable({
           )}
           <TextField
             fullWidth
-            placeholder="Suche nach Auftrags-Nr oder Titel"
+            placeholder={t('orders.search')}
             value={searchTerm}
             onChange={handlers.onSearchChange}
             slotProps={{
@@ -212,25 +213,25 @@ export default function OrdersTable({
                       <TableCell
                         sx={{ display: { xs: 'none', md: 'table-cell' } }}
                       >
-                        Auftrags-Nr
+                        {t('orders.orderNumber')}
                       </TableCell>
-                      <TableCell>Titel</TableCell>
+                      <TableCell>{t('orders.orderTitle')}</TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                       >
-                        Kennzeichen
+                        {t('cars.licensePlate')}
                       </TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', md: 'table-cell' } }}
                       >
-                        Kunde
+                        {t('orders.client')}
                       </TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                       >
-                        Datum
+                        {t('orders.date')}
                       </TableCell>
-                      <TableCell>Status</TableCell>
+                      <TableCell>{t('orders.statusLabel')}</TableCell>
                       <TableCell>{/* actions */}</TableCell>
                     </TableRow>
                   </TableHead>
@@ -263,7 +264,7 @@ export default function OrdersTable({
                             {[order.car.carNumber, order.car.licensePlate]
                               .filter(Boolean)
                               .join(' – ')}
-                            <Tooltip title="In neuem Tab öffnen">
+                            <Tooltip title={t('common.openInNewTab')}>
                               <IconButton
                                 component="a"
                                 href={`/cars/${order.carId}`}
@@ -293,7 +294,7 @@ export default function OrdersTable({
                             }}
                           >
                             {clientOptionLabel(order.client)}
-                            <Tooltip title="In neuem Tab öffnen">
+                            <Tooltip title={t('common.openInNewTab')}>
                               <IconButton
                                 component="a"
                                 href={`/clients/${order.clientId}`}
@@ -319,10 +320,7 @@ export default function OrdersTable({
                         </TableCell>
                         <TableCell>
                           <Chip
-                            label={
-                              ORDER_STATUS_LABEL[order.status as OrderStatus] ??
-                              order.status
-                            }
+                            label={orderStatusLabel(order.status, t)}
                             color={statusColor(order.status)}
                             size="small"
                           />

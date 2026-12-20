@@ -10,6 +10,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import useNotification from '@/src/hooks/notification/useNotification';
 import useDebounce from '@/src/hooks/useDebounce';
@@ -27,6 +28,7 @@ export default function AddCarsModal({
   onClose,
   clientId,
 }: AddCarsModalProps) {
+  const { t } = useTranslation();
   const { showNotification } = useNotification();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -53,7 +55,7 @@ export default function AddCarsModal({
       showNotification({
         level: 'error',
         message:
-          error instanceof Error ? error.message : 'Ein Fehler ist aufgetreten',
+          error instanceof Error ? error.message : t('common.unknownError'),
       });
     },
   });
@@ -69,7 +71,7 @@ export default function AddCarsModal({
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <CarIcon />
-          Fahrzeug hinzufügen
+          {t('clients.addCar.title')}
         </Box>
       </DialogTitle>
       <DialogContent>
@@ -88,14 +90,14 @@ export default function AddCarsModal({
           renderInput={(params) => (
             <TextField
               {...params}
-              label="Fahrzeug suchen"
-              placeholder="Kennzeichen, Hersteller oder Modell"
+              label={t('clients.addCar.search')}
+              placeholder={t('clients.addCar.searchPlaceholder')}
             />
           )}
         />
       </DialogContent>
       <DialogActions>
-        <Button onClick={handleClose}>Abbrechen</Button>
+        <Button onClick={handleClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           onClick={() => selectedCar && assignMutation.mutate(selectedCar)}
@@ -106,7 +108,7 @@ export default function AddCarsModal({
             ) : undefined
           }
         >
-          Hinzufügen
+          {t('clients.addCar.add')}
         </Button>
       </DialogActions>
     </Dialog>

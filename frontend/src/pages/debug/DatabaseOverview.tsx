@@ -9,20 +9,23 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import type { Theme } from '@mui/material/styles';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
+import { localeSettings } from '@/src/i18n/locale';
 import {
   TableOverview,
   fetchDatabaseOverview,
 } from '@/src/services/backend-service';
 import { formatDateTime, formatRelativeTime } from '@/src/utils/dates';
 
-const TABLE_LABELS: Record<TableOverview['table'], string> = {
-  Client: 'Kunden',
-  Car: 'Autos',
-  Article: 'Artikel',
-  Order: 'Aufträge',
-  Document: 'Dokumente',
-};
+/** The translation keys of the labels of the tables */
+const TABLE_LABEL_KEYS = {
+  Client: 'menu.clients',
+  Car: 'menu.cars',
+  Article: 'menu.articles',
+  Order: 'menu.orders',
+  Document: 'menu.documents',
+} as const satisfies Record<TableOverview['table'], string>;
 
 const headerSx = { fontWeight: 'bold', whiteSpace: 'nowrap' } as const;
 
@@ -57,6 +60,7 @@ const tableSx = (theme: Theme) => ({
 
 /** How many rows the major tables have and when the newest one was created (in German local time) */
 export default function DatabaseOverview() {
+  const { t } = useTranslation();
   const query = useQuery({
     queryKey: ['database-overview'],
     queryFn: fetchDatabaseOverview,
@@ -77,7 +81,7 @@ export default function DatabaseOverview() {
         onClick={() => void query.refetch()}
         disabled={query.isFetching}
       >
-        Aktualisieren
+        {t('debug.refresh')}
       </Button>
       {query.isFetching && <LinearProgress sx={{ mt: 2 }} />}
       {query.isError && (
@@ -89,18 +93,20 @@ export default function DatabaseOverview() {
         <Table size="small" sx={tableSx} data-testid="database-overview">
           <TableHead>
             <TableRow>
-              <TableCell sx={headerSx}>Daten</TableCell>
-              <TableCell sx={headerSx}>Tabelle</TableCell>
+              <TableCell sx={headerSx}>{t('debug.database.data')}</TableCell>
+              <TableCell sx={headerSx}>{t('debug.database.table')}</TableCell>
               <TableCell sx={headerSx} align="right">
-                Anzahl
+                {t('debug.database.count')}
               </TableCell>
-              <TableCell sx={headerSx}>Zuletzt erstellt</TableCell>
+              <TableCell sx={headerSx}>
+                {t('debug.database.lastCreated')}
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.table}>
-                <TableCell>{TABLE_LABELS[row.table]}</TableCell>
+                <TableCell>{t(TABLE_LABEL_KEYS[row.table])}</TableCell>
                 <TableCell
                   className="table-name"
                   sx={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }}
@@ -108,7 +114,7 @@ export default function DatabaseOverview() {
                   {row.table}
                 </TableCell>
                 <TableCell align="right">
-                  {row.count.toLocaleString('de-DE')}
+                  {row.count.toLocaleString(localeSettings().intl)}
                 </TableCell>
                 <TableCell
                   className="created"
@@ -122,7 +128,7 @@ export default function DatabaseOverview() {
                       color: 'text.secondary',
                     }}
                   >
-                    Zuletzt erstellt:{' '}
+                    {t('debug.database.lastCreated')}:{' '}
                   </Box>
                   {row.lastCreatedAt === null ? (
                     <Box component="span" sx={{ color: 'text.disabled' }}>

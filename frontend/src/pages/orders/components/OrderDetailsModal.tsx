@@ -25,6 +25,7 @@ import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
@@ -42,6 +43,7 @@ import { ORDER_STATUS, PAYMENT_METHOD } from '@/src/types/orders';
 import { clientOptionLabel } from '@/src/utils/clients';
 import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
 import { getVatRate, invoiceTotals } from '@/src/utils/helpers';
+import { documentTypeLabel } from '@/src/utils/labels';
 import { formatNumber } from '@/src/utils/numbers';
 
 import OrderPositionsEditor from './OrderPositionsEditor';
@@ -63,6 +65,7 @@ function CarAutocomplete({
   errorMessage?: string;
   onChange: (id: number | null, clientId: number | null) => void;
 }) {
+  const { t } = useTranslation();
   const [search, setSearch] = React.useState('');
   const debouncedSearch = useDebounce(search, 300);
 
@@ -108,7 +111,7 @@ function CarAutocomplete({
       renderInput={(params) => (
         <TextField
           {...params}
-          label="Fahrzeug"
+          label={t('orders.car')}
           required
           error={!!errorMessage}
           helperText={errorMessage}
@@ -136,6 +139,7 @@ function ClientAutocomplete({
   errorMessage?: string;
   onChange: (id: number | null) => void;
 }) {
+  const { t } = useTranslation();
   const [search, setSearch] = React.useState('');
   const debouncedSearch = useDebounce(search, 300);
 
@@ -192,7 +196,7 @@ function ClientAutocomplete({
       renderInput={(params) => (
         <TextField
           {...params}
-          label="Kunde"
+          label={t('orders.client')}
           required
           error={!!errorMessage}
           helperText={errorMessage}
@@ -209,13 +213,8 @@ function ClientAutocomplete({
   );
 }
 
-function documentTypeLabel(type: string) {
-  if (type === DOCUMENT_TYPE.INVOICE) return 'Rechnung';
-  if (type === DOCUMENT_TYPE.OFFER) return 'Kostenvoranschlag';
-  return type;
-}
-
 function OrderDocumentsCard({ orderId }: { orderId: number }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const { data: documents, isPending } = useQuery({
@@ -230,7 +229,7 @@ function OrderDocumentsCard({ orderId }: { orderId: number }) {
           variant="overline"
           sx={{ color: 'text.secondary', fontWeight: 600, display: 'block' }}
         >
-          Dokumente
+          {t('orders.documents.title')}
         </Typography>
         {isPending && <CircularProgress size={20} />}
         {!isPending && (!documents || documents.length === 0) && (
@@ -240,7 +239,7 @@ function OrderDocumentsCard({ orderId }: { orderId: number }) {
               color: 'text.secondary',
             }}
           >
-            Noch keine Dokumente
+            {t('orders.documents.none')}
           </Typography>
         )}
         {documents && documents.length > 0 && (
@@ -265,7 +264,7 @@ function OrderDocumentsCard({ orderId }: { orderId: number }) {
                     sx={{ color: 'text.secondary' }}
                   />
                   <Typography variant="body2">
-                    {documentTypeLabel(doc.type)} {doc.documentNumber}
+                    {documentTypeLabel(doc.type, t)} {doc.documentNumber}
                   </Typography>
                   <Typography
                     variant="caption"
@@ -281,7 +280,7 @@ function OrderDocumentsCard({ orderId }: { orderId: number }) {
                   endIcon={<OpenInNewIcon fontSize="small" />}
                   onClick={() => navigate(`/documents/${doc.id}`)}
                 >
-                  Öffnen
+                  {t('orders.documents.open')}
                 </Button>
               </Box>
             ))}
@@ -297,6 +296,7 @@ export default function OrderDetailsModal({
   isOpen,
   onClose,
 }: OrderDetailsModalProps) {
+  const { t } = useTranslation();
   const { showNotification } = useNotification();
   const navigate = useNavigate();
 
@@ -342,8 +342,8 @@ export default function OrderDetailsModal({
         level: 'success',
         message:
           selectedOrderId != undefined
-            ? 'Auftrag aktualisiert'
-            : 'Auftrag erstellt',
+            ? t('orders.updated')
+            : t('orders.created'),
       });
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['order', selectedOrderId] });
@@ -352,7 +352,7 @@ export default function OrderDetailsModal({
       showNotification({
         level: 'error',
         message:
-          error instanceof Error ? error.message : 'Ein Fehler ist aufgetreten',
+          error instanceof Error ? error.message : t('common.unknownError'),
       });
     },
   });
@@ -375,7 +375,10 @@ export default function OrderDetailsModal({
       queryClient.invalidateQueries({ queryKey: ['order', selectedOrderId] });
     },
     onSuccess: (doc) => {
-      showNotification({ level: 'success', message: 'Dokument erstellt' });
+      showNotification({
+        level: 'success',
+        message: t('orders.documentCreated'),
+      });
       onClose();
       navigate(`/documents/${doc.id}`);
     },
@@ -383,7 +386,7 @@ export default function OrderDetailsModal({
       showNotification({
         level: 'error',
         message:
-          error instanceof Error ? error.message : 'Ein Fehler ist aufgetreten',
+          error instanceof Error ? error.message : t('common.unknownError'),
       });
     },
   });
@@ -425,11 +428,11 @@ export default function OrderDetailsModal({
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <ReceiptIcon />
-          Auftrag bearbeiten/erstellen
+          {t('orders.dialogTitle')}
           <IconButton
             onClick={onCleanAndClose}
             sx={{ ml: 'auto' }}
-            aria-label="Schließen"
+            aria-label={t('common.close')}
           >
             <CloseIcon />
           </IconButton>
@@ -460,13 +463,13 @@ export default function OrderDetailsModal({
                       display: 'block',
                     }}
                   >
-                    Daten
+                    {t('orders.sections.data')}
                   </Typography>
                   <Grid container spacing={3}>
                     <Grid size={{ xs: 12, md: 6 }}>
                       <TextField
                         fullWidth
-                        label="Titel"
+                        label={t('orders.orderTitle')}
                         required
                         value={formData.title.value}
                         onChange={(e) =>
@@ -480,7 +483,7 @@ export default function OrderDetailsModal({
                       <Grid size={{ xs: 12, md: 3 }}>
                         <TextField
                           fullWidth
-                          label="Auftrags-Nr"
+                          label={t('orders.orderNumber')}
                           value={selectedOrder?.orderNumber ?? ''}
                           slotProps={{ input: { readOnly: true } }}
                         />
@@ -490,7 +493,7 @@ export default function OrderDetailsModal({
                       <DatePicker
                         minDate={MIN_DATE}
                         maxDate={MAX_DATE}
-                        label="Auftragsdatum"
+                        label={t('orders.orderDate')}
                         value={formData.orderDate.value}
                         onChange={(newValue) =>
                           onFormInputChange('orderDate', newValue)
@@ -509,19 +512,17 @@ export default function OrderDetailsModal({
                       <TextField
                         fullWidth
                         select
-                        label="Status"
+                        label={t('orders.statusLabel')}
                         value={formData.status.value}
                         onChange={(e) =>
                           onFormInputChange('status', e.target.value)
                         }
                       >
-                        <MenuItem value={ORDER_STATUS.IN_PROGRESS}>
-                          In Arbeit
-                        </MenuItem>
-                        <MenuItem value={ORDER_STATUS.DONE}>Fertig</MenuItem>
-                        <MenuItem value={ORDER_STATUS.CANCELLED}>
-                          Abgebrochen
-                        </MenuItem>
+                        {Object.values(ORDER_STATUS).map((status) => (
+                          <MenuItem key={status} value={status}>
+                            {t(`orders.status.${status}`)}
+                          </MenuItem>
+                        ))}
                       </TextField>
                     </Grid>
                   </Grid>
@@ -539,13 +540,13 @@ export default function OrderDetailsModal({
                       display: 'block',
                     }}
                   >
-                    Info
+                    {t('orders.sections.info')}
                   </Typography>
                   <Grid container spacing={3}>
                     <Grid size={{ xs: 12, md: 4 }}>
                       <DecimalTextField
                         id="kmStand"
-                        label="km-Stand"
+                        label={t('orders.kmStand')}
                         value={formData.kmStand.value}
                         onChange={(value) =>
                           onFormInputChange('kmStand', value)
@@ -557,16 +558,18 @@ export default function OrderDetailsModal({
                       <TextField
                         fullWidth
                         select
-                        label="Zahlungsart"
+                        label={t('orders.paymentMethod')}
                         value={formData.paymentMethod.value}
                         onChange={(e) =>
                           onFormInputChange('paymentMethod', e.target.value)
                         }
                       >
                         <MenuItem value="">–</MenuItem>
-                        <MenuItem value={PAYMENT_METHOD.CASH}>Bar</MenuItem>
+                        <MenuItem value={PAYMENT_METHOD.CASH}>
+                          {t('orders.paymentMethods.cash')}
+                        </MenuItem>
                         <MenuItem value={PAYMENT_METHOD.BANK_TRANSFER}>
-                          Überweisung
+                          {t('orders.paymentMethods.bank_transfer')}
                         </MenuItem>
                       </TextField>
                     </Grid>
@@ -574,7 +577,7 @@ export default function OrderDetailsModal({
                       <DatePicker
                         minDate={MIN_DATE}
                         maxDate={MAX_DATE}
-                        label="Zahlungsziel"
+                        label={t('orders.paymentDueDate')}
                         value={formData.paymentDueDate.value}
                         onChange={(newValue) =>
                           onFormInputChange('paymentDueDate', newValue)
@@ -597,13 +600,13 @@ export default function OrderDetailsModal({
                       display: 'block',
                     }}
                   >
-                    Beschreibung
+                    {t('orders.description')}
                   </Typography>
                   <TextField
                     fullWidth
                     multiline
                     rows={4}
-                    label="Beschreibung"
+                    label={t('orders.description')}
                     value={formData.description.value}
                     onChange={(e) =>
                       onFormInputChange('description', e.target.value)
@@ -629,10 +632,10 @@ export default function OrderDetailsModal({
                           variant="overline"
                           sx={{ color: 'text.secondary', fontWeight: 600 }}
                         >
-                          Fahrzeug
+                          {t('orders.car')}
                         </Typography>
                         {formData.carId.value != null && (
-                          <Tooltip title="In neuem Tab öffnen">
+                          <Tooltip title={t('common.openInNewTab')}>
                             <IconButton
                               component="a"
                               href={`/cars/${formData.carId.value}`}
@@ -679,10 +682,10 @@ export default function OrderDetailsModal({
                           variant="overline"
                           sx={{ color: 'text.secondary', fontWeight: 600 }}
                         >
-                          Kunde
+                          {t('orders.client')}
                         </Typography>
                         {formData.clientId.value != null && (
-                          <Tooltip title="In neuem Tab öffnen">
+                          <Tooltip title={t('common.openInNewTab')}>
                             <IconButton
                               component="a"
                               href={`/clients/${formData.clientId.value}`}
@@ -718,7 +721,7 @@ export default function OrderDetailsModal({
                       display: 'block',
                     }}
                   >
-                    Positionen
+                    {t('orders.positions.title')}
                   </Typography>
                   <OrderPositionsEditor
                     positions={formData.positions}
@@ -738,11 +741,14 @@ export default function OrderDetailsModal({
                     }}
                   >
                     <Typography variant="body2">
-                      Netto: {formatNumber(totals.net, { currency: true })}
+                      {t('orders.totals.net')}:{' '}
+                      {formatNumber(totals.net, { currency: true })}
                     </Typography>
                     <Typography variant="body2">
-                      MwSt ({Math.round(vatRate * 100)}%):{' '}
-                      {formatNumber(vatAmount, { currency: true })}
+                      {t('orders.totals.vat', {
+                        rate: Math.round(vatRate * 100),
+                      })}
+                      : {formatNumber(vatAmount, { currency: true })}
                     </Typography>
                     <Typography
                       variant="body1"
@@ -750,7 +756,8 @@ export default function OrderDetailsModal({
                         fontWeight: 600,
                       }}
                     >
-                      Brutto: {formatNumber(grossTotal, { currency: true })}
+                      {t('orders.totals.gross')}:{' '}
+                      {formatNumber(grossTotal, { currency: true })}
                     </Typography>
                   </Box>
                 </CardContent>
@@ -765,7 +772,7 @@ export default function OrderDetailsModal({
         )}
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 2, pb: 2 }}>
-        <Button onClick={onCleanAndClose}>Abbrechen</Button>
+        <Button onClick={onCleanAndClose}>{t('common.cancel')}</Button>
         {selectedOrderId != undefined && (
           <>
             <Button
@@ -775,7 +782,7 @@ export default function OrderDetailsModal({
               disabled={saveAsDocumentMutation.isPending}
               data-testid="button-order-save-as-offer"
             >
-              Als Kostenvoranschlag speichern
+              {t('orders.saveAsOffer')}
             </Button>
             <Button
               variant="outlined"
@@ -786,7 +793,7 @@ export default function OrderDetailsModal({
               disabled={saveAsDocumentMutation.isPending}
               data-testid="button-order-save-as-invoice"
             >
-              Als Rechnung speichern
+              {t('orders.saveAsInvoice')}
             </Button>
           </>
         )}
@@ -799,7 +806,7 @@ export default function OrderDetailsModal({
           sx={{ flex: { xs: 1, sm: 'none' } }}
           data-testid="button-order-save"
         >
-          Auftrag Speichern
+          {t('orders.save')}
         </Button>
       </DialogActions>
     </Dialog>

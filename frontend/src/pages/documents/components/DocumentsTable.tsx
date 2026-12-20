@@ -26,26 +26,22 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendDocument } from '@/src/types/backend-contracts';
-import { DOCUMENT_TYPE } from '@/src/types/documents';
+import { documentTypeLabel } from '@/src/utils/labels';
 import { tableRowStyles } from '@/src/utils/tableStyles';
-
-function documentTypeLabel(type: string) {
-  if (type === DOCUMENT_TYPE.INVOICE) return 'Rechnung';
-  if (type === DOCUMENT_TYPE.OFFER) return 'Kostenvoranschlag';
-  return type;
-}
 
 type DocumentsTableProps = {
   handleViewDocument: (documentId: number) => void;
 };
 
 export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
+  const { t } = useTranslation();
   const {
     items: documents,
     totalItems,
@@ -103,13 +99,13 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
 
   async function handleDeleteDocument(doc: BackendDocument) {
     const isConfirmed = await confirm({
-      title: `Bestätigung - Dokument löschen - ${doc.documentNumber}`,
-      message: `Möchten Sie das Dokument "${doc.documentNumber}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`,
+      title: t('documents.deleteTitle', { number: doc.documentNumber }),
+      message: `${t('documents.deleteMessage', { number: doc.documentNumber })} ${t('common.irreversible')}`,
     });
     if (!isConfirmed) return;
 
     await apiClient.deleteDocument(doc.id);
-    showNotification({ message: 'Dokument wurde gelöscht' });
+    showNotification({ message: t('documents.deleted') });
     await refetch();
   }
 
@@ -130,7 +126,7 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
         message:
           error instanceof Error
             ? error.message
-            : 'PDF-Download fehlgeschlagen',
+            : t('documents.pdfDownloadFailed'),
         level: 'error',
       });
     } finally {
@@ -146,7 +142,7 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <DescriptionIcon />
               <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
-                Dokumente
+                {t('documents.title')}
               </Typography>
             </Box>
           }
@@ -156,7 +152,7 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
           <Box sx={{ display: 'flex', gap: 2, mb: 2, alignItems: 'center' }}>
             <TextField
               fullWidth
-              placeholder="Suche nach Dokumentennummer oder Kunde"
+              placeholder={t('documents.search')}
               value={searchTerm}
               onChange={handleSearchChange}
               slotProps={{
@@ -177,16 +173,14 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
                 onClick={handleDownloadSelected}
                 sx={{ whiteSpace: 'nowrap' }}
               >
-                PDF ({selectedIds.size})
+                {t('documents.downloadSelected', { count: selectedIds.size })}
               </Button>
             )}
           </Box>
 
           {selectedIds.size > 1 && (
             <Alert severity="info" sx={{ mb: 2 }}>
-              Hinweis: Sammel-PDFs sind reine Druckansichten und keine gültigen
-              E-Rechnungen. Für den steuerrechtlichen Vorsteuerabzug laden Sie
-              Rechnungen bitte einzeln herunter.
+              {t('documents.bulkPdfHint')}
             </Alert>
           )}
 
@@ -207,22 +201,22 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
                           onChange={handleSelectAll}
                         />
                       </TableCell>
-                      <TableCell>Nummer</TableCell>
+                      <TableCell>{t('documents.number')}</TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                       >
-                        Typ
+                        {t('documents.typeLabel')}
                       </TableCell>
-                      <TableCell>Datum</TableCell>
+                      <TableCell>{t('documents.date')}</TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', md: 'table-cell' } }}
                       >
-                        Kunde
+                        {t('documents.client')}
                       </TableCell>
                       <TableCell
                         sx={{ display: { xs: 'none', md: 'table-cell' } }}
                       >
-                        Fahrzeug
+                        {t('documents.car')}
                       </TableCell>
                       <TableCell>{/* actions */}</TableCell>
                     </TableRow>
@@ -248,7 +242,7 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
                         <TableCell
                           sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                         >
-                          {documentTypeLabel(doc.type)}
+                          {documentTypeLabel(doc.type, t)}
                         </TableCell>
                         <TableCell>{doc.documentDate}</TableCell>
                         <TableCell

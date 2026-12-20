@@ -17,6 +17,7 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 import { FormEvent, ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   LogFilter,
@@ -35,11 +36,12 @@ type DebugTab = 'logs' | 'fail2ban' | 'database' | 'sql';
 
 // Developer-facing page, only in the navigation of the administration user (the backend also refuses everyone else)
 export default function DebugPage() {
+  const { t } = useTranslation();
   const [queryClient] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={queryClient}>
       <Box sx={{ p: 2 }}>
-        <Typography variant="h6">Debug</Typography>
+        <Typography variant="h6">{t('debug.title')}</Typography>
         <AdministrationOnly>
           <DebugTabs />
         </AdministrationOnly>
@@ -49,6 +51,7 @@ export default function DebugPage() {
 }
 
 function AdministrationOnly({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const { data: currentUser, error } = useQuery({
     queryKey: ['current-user'],
     queryFn: fetchCurrentUser,
@@ -57,16 +60,13 @@ function AdministrationOnly({ children }: { children: ReactNode }) {
   if (error) return <Alert severity="error">{error.message}</Alert>;
   if (!currentUser) return <LinearProgress />;
   if (currentUser.role !== 'administration') {
-    return (
-      <Alert severity="info">
-        Diese Seite ist nur für die Administration verfügbar.
-      </Alert>
-    );
+    return <Alert severity="info">{t('debug.administrationOnly')}</Alert>;
   }
   return children;
 }
 
 function DebugTabs() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<DebugTab>('logs');
   // the fail2ban status loads when its tab is first opened, as fail2ban-client starts slowly on the Raspberry Pi
   const [fail2banOpened, setFail2banOpened] = useState(false);
@@ -82,10 +82,10 @@ function DebugTabs() {
         variant="scrollable"
         sx={{ mb: 2 }}
       >
-        <Tab label="Logs" value="logs" />
-        <Tab label="fail2ban" value="fail2ban" />
-        <Tab label="Datenbank" value="database" />
-        <Tab label="SQL" value="sql" />
+        <Tab label={t('debug.tabs.logs')} value="logs" />
+        <Tab label={t('debug.tabs.fail2ban')} value="fail2ban" />
+        <Tab label={t('debug.tabs.database')} value="database" />
+        <Tab label={t('debug.tabs.sql')} value="sql" />
       </Tabs>
       {/* all tabs stay rendered, so their inputs and results remain when switching */}
       <Box role="tabpanel" hidden={tab !== 'logs'}>
@@ -105,6 +105,7 @@ function DebugTabs() {
 }
 
 function LogSearch() {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<SearchFilter>({
     level: '',
     grep: '',
@@ -164,37 +165,41 @@ function LogSearch() {
         <ToggleButtonGroup
           exclusive
           size="small"
-          aria-label="Level"
+          aria-label={t('debug.logs.level')}
           value={filter.level}
           onChange={(_, level: LogLevelFilter | null) => selectLevel(level)}
         >
-          <ToggleButton value="">Alle</ToggleButton>
-          <ToggleButton value="warn">Warnungen und Fehler</ToggleButton>
-          <ToggleButton value="error">Nur Fehler</ToggleButton>
+          <ToggleButton value="">{t('debug.logs.levelAll')}</ToggleButton>
+          <ToggleButton value="warn">{t('debug.logs.levelWarn')}</ToggleButton>
+          <ToggleButton value="error">
+            {t('debug.logs.levelError')}
+          </ToggleButton>
         </ToggleButtonGroup>
         <TextField
-          label="Filter (Regex)"
-          placeholder="z.B. status:5|Dropbox"
+          label={t('debug.logs.grep')}
+          placeholder={t('debug.logs.example', { example: 'status:5|Dropbox' })}
           value={filter.grep}
           onChange={(e) => setField('grep', e.target.value)}
         />
         <TextField
-          label="Ausschließen (Regex)"
-          placeholder="z.B. non-browser|scanner"
+          label={t('debug.logs.exclude')}
+          placeholder={t('debug.logs.example', {
+            example: 'non-browser|scanner',
+          })}
           value={filter.exclude}
           onChange={(e) => setField('exclude', e.target.value)}
         />
         <TextField
-          label="Kontextzeilen"
+          label={t('debug.logs.context')}
           type="number"
           slotProps={{ htmlInput: { min: 0 } }}
           value={filter.context}
           onChange={(e) => setField('context', e.target.value)}
         />
         <TextField
-          label="Letzte Zeilen"
+          label={t('debug.logs.tail')}
           type="number"
-          helperText="Leer lassen für alle Zeilen"
+          helperText={t('debug.logs.tailHint')}
           slotProps={{ htmlInput: { min: 1 } }}
           value={filter.tail}
           onChange={(e) => setField('tail', e.target.value)}
@@ -206,18 +211,18 @@ function LogSearch() {
               onChange={(e) => setField('ignoreCase', e.target.checked)}
             />
           }
-          label="Groß-/Kleinschreibung ignorieren"
+          label={t('debug.logs.ignoreCase')}
         />
         <Stack direction="row" spacing={1}>
           <Button type="submit" variant="contained">
-            Suchen
+            {t('debug.logs.search')}
           </Button>
           {/* the logs of the last search, or before the first one those of the form */}
           <Button
             variant="outlined"
             href={logsUrl({ ...(searchedFilter ?? filter), download: true })}
           >
-            Herunterladen
+            {t('debug.logs.download')}
           </Button>
         </Stack>
       </Stack>
@@ -232,10 +237,8 @@ function LogSearch() {
         <Box sx={{ mt: 2 }}>
           <Typography variant="body2" color="text.secondary" gutterBottom>
             {lineCount === 0
-              ? 'Keine Treffer'
-              : lineCount === 1
-                ? '1 Zeile'
-                : `${lineCount} Zeilen`}
+              ? t('debug.logs.noMatches')
+              : t('debug.lines', { count: lineCount })}
           </Typography>
           {lineCount > 0 && (
             <Box

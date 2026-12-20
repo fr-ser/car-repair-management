@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { BackendClient } from '@/src/types/backend-contracts';
 import { ClientForm, CreateClientRequest } from '@/src/types/clients';
@@ -43,6 +44,7 @@ function getFromFromClient(data?: BackendClient): ClientForm {
 }
 
 export function useClientForm(data?: BackendClient) {
+  const { t } = useTranslation();
   const [formData, setFormData] = React.useState<ClientForm>(() =>
     getFromFromClient(data),
   );
@@ -78,7 +80,7 @@ export function useClientForm(data?: BackendClient) {
             field.value &&
             !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(field.value)
           ) {
-            field.errorMessage = 'Ungültige E-Mail-Adresse';
+            field.errorMessage = t('clients.invalidEmail');
             isValid = false;
           }
           break;
@@ -87,12 +89,12 @@ export function useClientForm(data?: BackendClient) {
       }
     });
     return isValid;
-  }, [formData]);
+  }, [formData, t]);
 
   const getPayload = React.useCallback((): CreateClientRequest => {
     const isValid = validate();
     if (!isValid) {
-      throw new Error('Die Formulardaten sind ungültig');
+      throw new Error(t('common.invalidForm'));
     }
 
     const result: CreateClientRequest = {};
@@ -110,7 +112,7 @@ export function useClientForm(data?: BackendClient) {
     });
 
     return result;
-  }, [formData, validate]);
+  }, [formData, validate, t]);
 
   return {
     formData,

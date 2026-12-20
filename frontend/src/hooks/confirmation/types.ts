@@ -11,11 +11,10 @@ export interface ConfirmationContextType {
   confirm: (options: ConfirmationOptions) => Promise<boolean>;
 }
 
-export const DEFAULT_OPTIONS = {
+// the texts of the buttons default to the translations of "confirm" and "cancel"
+export const DEFAULT_OPTIONS: ConfirmationOptions = {
   title: '', // Empty by default
   message: '', // Will be overridden
-  confirmText: 'Bestätigen',
-  cancelText: 'Abbrechen',
 };
 
 export const ConfirmationContext = createContext<
