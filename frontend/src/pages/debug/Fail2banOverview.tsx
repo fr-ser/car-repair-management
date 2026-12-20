@@ -38,6 +38,9 @@ const headerSx = { fontWeight: 'bold', whiteSpace: 'nowrap' } as const;
 const bansTableSx = (theme: Theme) => ({
   width: 'auto',
   [theme.breakpoints.down('sm')]: {
+    // the hidden header below is placed relative to the table; otherwise it is placed relative to the page,
+    // outside the app's scroll container, and makes the page taller than the screen
+    position: 'relative',
     // the header stays for screen readers
     '& thead': {
       position: 'absolute',
