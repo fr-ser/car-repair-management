@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
   Fail2banClient,
+  JAIL_ORDER,
   getFail2banStatus,
   parseBans,
   parseJailNames,
@@ -141,6 +144,44 @@ describe('getFail2banStatus', () => {
         },
       ],
     });
+  });
+
+  it('lists the login jails before the scanner jails and unknown jails last', async () => {
+    const names = [
+      'car-repair',
+      'car-repair-non-browser',
+      'car-repair-scanner',
+      'nginx',
+      'sshd',
+    ];
+    const outputs: Record<string, string> = {
+      status: `Status\n|- Number of jail:\t5\n\`- Jail list:\t${names.join(', ')}\n`,
+    };
+    for (const name of names) {
+      outputs[`status ${name}`] = CAR_REPAIR_STATUS;
+      outputs[`get ${name} banip --with-time`] = NO_BANS;
+    }
+    const result = await getFail2banStatus(fakeClient(outputs));
+    expect(
+      result.state === 'running' && result.jails.map((jail) => jail.name),
+    ).toEqual([
+      'car-repair',
+      'sshd',
+      'car-repair-scanner',
+      'car-repair-non-browser',
+      'nginx',
+    ]);
+  });
+
+  it('orders every jail of jail.local', () => {
+    const jailLocal = readFileSync(
+      join(__dirname, '../../../deployment-car-repair/fail2ban/jail.local'),
+      'utf8',
+    );
+    const jails = [...jailLocal.matchAll(/^\[(.+)\]$/gm)]
+      .map((section) => section[1])
+      .filter((name) => name !== 'DEFAULT');
+    expect([...jails].sort()).toEqual([...JAIL_ORDER].sort());
   });
 
   it('reports that fail2ban is not installed', async () => {
