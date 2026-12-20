@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 
 import DecimalInput from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
+import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
 import { useCarForm } from '@/src/pages/cars/useCarForm.hook';
 import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import * as apiService from '@/src/services/backend-service';
@@ -44,6 +45,7 @@ export default function CarDetailsModal({
   onClose,
 }: CarDetailsPageProps) {
   const { t } = useTranslation();
+  const isSmallScreen = useIsSmallScreen();
   const { showNotification } = useNotification();
 
   const { data: selectedCar, isLoading: isCarLoading } = useQuery({
@@ -100,7 +102,14 @@ export default function CarDetailsModal({
   }, [selectedCar, reloadForm]);
 
   return (
-    <Dialog open={isOpen} onClose={onCleanAndClose} maxWidth="xl" fullWidth>
+    <Dialog
+      open={isOpen}
+      onClose={onCleanAndClose}
+      maxWidth="xl"
+      fullWidth
+      // on phones the dialog's margins and rounded corners would only take space from the form
+      fullScreen={isSmallScreen}
+    >
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <PersonIcon />

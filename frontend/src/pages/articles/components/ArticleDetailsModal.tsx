@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
+import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
 import { useArticleForm } from '@/src/pages/articles/useArticleForm.hook';
 import * as apiService from '@/src/services/backend-service';
 import { UpdateArticleRequest } from '@/src/types/articles';
@@ -38,6 +39,7 @@ export default function ArticleDetailsModal({
   onClose,
 }: ArticleDetailsModalProps) {
   const { t } = useTranslation();
+  const isSmallScreen = useIsSmallScreen();
   const { showNotification } = useNotification();
 
   const { formData, reloadForm, onFormInputChange, getPayload } =
@@ -87,7 +89,14 @@ export default function ArticleDetailsModal({
   }, [selectedArticle, reloadForm]);
 
   return (
-    <Dialog open={isOpen} onClose={onCleanAndClose} maxWidth="sm" fullWidth>
+    <Dialog
+      open={isOpen}
+      onClose={onCleanAndClose}
+      maxWidth="sm"
+      fullWidth
+      // on phones the dialog's margins and rounded corners would only take space from the form
+      fullScreen={isSmallScreen}
+    >
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <ArticleIcon />

@@ -22,8 +22,6 @@ import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
@@ -33,6 +31,7 @@ import { useNavigate } from 'react-router-dom';
 import DecimalTextField from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useDebounce from '@/src/hooks/useDebounce';
+import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
 import { useOrderForm } from '@/src/pages/orders/useOrderForm.hook';
 import * as apiService from '@/src/services/backend-service';
 import {
@@ -302,9 +301,7 @@ export default function OrderDetailsModal({
   onClose,
 }: OrderDetailsModalProps) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  // on phones the dialog's margins and rounded corners would only take space from the form
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const isSmallScreen = useIsSmallScreen();
   const { showNotification } = useNotification();
   const navigate = useNavigate();
 
@@ -437,6 +434,7 @@ export default function OrderDetailsModal({
       onClose={onCleanAndClose}
       maxWidth="xl"
       fullWidth
+      // on phones the dialog's margins and rounded corners would only take space from the form
       fullScreen={isSmallScreen}
     >
       <DialogTitle>
