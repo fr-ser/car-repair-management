@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { changeLanguage } from '@/src/i18n';
+import i18n from '@/src/i18n';
 import { BackendDocumentWithPositions } from '@/src/types/backend-contracts';
 
 import { DocumentView } from '../DocumentView';
@@ -187,7 +187,7 @@ describe('DocumentView', () => {
   });
 
   it('stays German when the web interface is in English, like the PDF', async () => {
-    await changeLanguage('en');
+    await i18n.changeLanguage('en');
     const document = {
       ...makeDocument([makeItem(1, 0)]),
       documentDate: '2024-01-02',

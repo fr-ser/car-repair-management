@@ -4,38 +4,20 @@ import { initReactI18next } from 'react-i18next';
 import de from './locales/de';
 import en from './locales/en';
 
-/** The languages of the web interface; German is the default */
+/** The languages that the web interface has texts for */
 export const LANGUAGES = ['de', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+/** The language of the web interface; it cannot be chosen yet */
 export const DEFAULT_LANGUAGE: Language = 'de';
-
-/** The names of the languages in their own language, for the language menu */
-export const LANGUAGE_NAMES: Record<Language, string> = {
-  de: 'Deutsch',
-  en: 'English',
-};
-
-const STORAGE_KEY = 'language';
 
 function isLanguage(value: unknown): value is Language {
   return LANGUAGES.some((language) => language === value);
 }
 
-function storedLanguage(): Language {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  return isLanguage(stored) ? stored : DEFAULT_LANGUAGE;
-}
-
 /** The current language of the web interface */
 export function currentLanguage(): Language {
   return isLanguage(i18n.language) ? i18n.language : DEFAULT_LANGUAGE;
-}
-
-/** Switches the web interface to the language and keeps it for later visits */
-export async function changeLanguage(language: Language) {
-  localStorage.setItem(STORAGE_KEY, language);
-  await i18n.changeLanguage(language);
 }
 
 i18n.on('languageChanged', () => {
@@ -45,7 +27,7 @@ i18n.on('languageChanged', () => {
 
 i18n.use(initReactI18next).init({
   resources: { de: { translation: de }, en: { translation: en } },
-  lng: storedLanguage(),
+  lng: DEFAULT_LANGUAGE,
   fallbackLng: DEFAULT_LANGUAGE,
   supportedLngs: LANGUAGES,
   // React escapes the values itself

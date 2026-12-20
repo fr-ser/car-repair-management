@@ -16,7 +16,6 @@ const de = {
     articles: 'Artikel',
     debug: 'Debug',
     signOut: 'Abmelden',
-    language: 'Sprache',
   },
   common: {
     cancel: 'Abbrechen',

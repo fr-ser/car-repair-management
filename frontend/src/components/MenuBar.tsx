@@ -31,7 +31,6 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { fetchCurrentUser, signOut } from '@/src/services/backend-service';
 
 export default function MenuBar() {
@@ -137,8 +136,7 @@ function MenuBarContent() {
               </Button>
             ))}
           </Box>
-          {/* Switching the language and signing out are rare, so they are only small, faded icons at the far end (on all screen sizes) */}
-          <LanguageMenu />
+          {/* Signing out is rare, so it is only a small, faded icon at the far end (on all screen sizes) */}
           <Tooltip title={t('menu.signOut')}>
             <IconButton
               aria-label={t('menu.signOut')}

@@ -15,7 +15,6 @@ const en: typeof de = {
     articles: 'Articles',
     debug: 'Debug',
     signOut: 'Sign out',
-    language: 'Language',
   },
   common: {
     cancel: 'Cancel',

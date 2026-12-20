@@ -45,15 +45,15 @@ A failed sign-in now answers `401` instead of `403`.
 The configuration lives in `deployment-car-repair/fail2ban/` and every deployment applies it; the ports of the app are only set on the production machine.
 The app runs `fail2ban-client` with `sudo -n` to show the jails and bans on the debug page.
 
-## ADR-004: Translated web interface, German documents
+## ADR-004: Translatable web interface, German documents
 
 **Date:** 2026-12-20
 
-**Decision:** Translate the web interface with i18next and `react-i18next`, in German (the default) and English, and keep everything the shop's clients receive in German: invoices and offers (in the browser, as PDF and as e-invoice) and emails.
+**Decision:** Prepare the web interface for translation with i18next and `react-i18next`, with German and English texts, and keep everything the shop's clients receive in German: invoices and offers (in the browser, as PDF and as e-invoice) and emails.
+For now the web interface is fixed to German; the language cannot be chosen yet.
 
 **Context:** The app was German only.
 People who work with the web interface may prefer another language, but invoices and offers follow German law and conventions, and their texts are shared between the browser view and the backend's PDFs.
 
 **Consequences:** The texts of the web interface live in `frontend/src/i18n/locales/`, with German as the reference that TypeScript checks every key against.
-The language is chosen in the browser and kept in its `localStorage`, so it needs no backend change and every device keeps its own choice.
 Numbers and prices keep the German format in every language, because the number inputs parse it and the documents share it; dates follow the language (British formats for English).

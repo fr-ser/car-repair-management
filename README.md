@@ -11,7 +11,6 @@ It replaces an older application and runs on a Raspberry Pi in the shop, reachab
 - Invoices and offers as PDF, invoices also as ZUGFeRD e-invoices
 - Daily tasks: database and document backups to Dropbox, and emails about client birthdays and the TÜV inspections due this month
 - [User roles](#user-roles) for the workshop, the administration and AI assistants
-- A web interface in German (the default) and English; invoices, offers and emails stay German (see [frontend/README.md](frontend/README.md#translations))
 
 ## Quick start
 

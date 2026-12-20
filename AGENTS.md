@@ -97,7 +97,7 @@ The versions are in each `package.json`.
 
 State management uses TanStack Query for all server state.
 Render query results directly (`data`, `error`); do not copy them into `useState`, which lets a late response overwrite newer data.
-The web interface is translated with i18next (German by default, also English); see "Translations" in `frontend/README.md`.
+The texts of the web interface go through i18next and are fixed to German for now; see "Translations" in `frontend/README.md`.
 Every text it shows goes through `t()` with a key in `frontend/src/i18n/locales/de.ts`, translated in the other locale files.
 Documents (invoices, offers: `DocumentView`, the backend PDFs and e-invoices) and emails are for the shop's clients or are sent by the backend: they stay German and do not use the translations.
 Numbers and prices keep the German format in every language, as they are shared with the documents.

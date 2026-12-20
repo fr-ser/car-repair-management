@@ -30,8 +30,8 @@ src/
 
 ## Translations
 
-The web interface is available in German (the default) and English.
-The language menu in the top bar switches it; the choice is kept in the browser's `localStorage`.
+The texts of the web interface are prepared for translation.
+It is fixed to German for now (`DEFAULT_LANGUAGE` in `src/i18n/index.ts`); the English texts exist, but the language cannot be chosen yet.
 
 - `src/i18n/index.ts` sets up [i18next](https://www.i18next.com/) with `react-i18next`.
 - `src/i18n/locales/de.ts` holds the German texts, the reference for all languages; TypeScript checks every key used with `t()` against it.
@@ -41,6 +41,7 @@ The language menu in the top bar switches it; the choice is kept in the browser'
 To add a text, add its key to `de.ts` and `en.ts` and use it with `const { t } = useTranslation()` in the component.
 Plurals use the i18next suffixes `_one` and `_other` with a `count` value.
 To add a language, add a locale file typed like `en.ts`, register it in `src/i18n/index.ts` and add its formats to `src/i18n/locale.ts`.
+The theme, the date pickers and the dates follow `i18n.language`, so a way to choose the language only needs to call `i18n.changeLanguage`.
 
 Not translated, on purpose:
 
