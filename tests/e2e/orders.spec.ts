@@ -87,3 +87,53 @@ test('order dialog buttons fit on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await deleteRow(row);
 });
+
+test('order item fields are arranged in rows', async ({ page }) => {
+  await fillNewOrder(page, `Layout order ${Date.now()}`, '23022026');
+  await page.getByRole('button', { name: 'Position hinzufügen' }).click();
+  const item = page.getByTestId('position-item-0');
+  // the outlined field, as the input of a multi-line field is only as high as its text
+  const fieldBox = async (label: string) =>
+    (await item
+      .getByLabel(label)
+      .locator(
+        'xpath=ancestor::div[contains(@class, "MuiFormControl-root")][1]',
+      )
+      .boundingBox())!;
+  const labels = [
+    'Artikel',
+    'Beschreibung',
+    'Preis/Einheit',
+    'Menge',
+    'Rabatt %',
+    'Netto',
+  ];
+  const fieldBoxes = async () => {
+    const [article, description, price, amount, discount, net] =
+      await Promise.all(labels.map(fieldBox));
+    return { article, description, price, amount, discount, net };
+  };
+
+  // on a phone the description gets a full row and the numbers share two rows below it
+  await page.setViewportSize({ width: 360, height: 800 });
+  const phone = await fieldBoxes();
+  expect(phone.description.y).toBeGreaterThan(phone.article.y);
+  expect(phone.price.y).toBeGreaterThan(phone.description.y);
+  expect(phone.amount.y).toBeCloseTo(phone.price.y, 0);
+  expect(phone.discount.y).toBeGreaterThan(phone.price.y);
+  expect(phone.net.y).toBeCloseTo(phone.discount.y, 0);
+  expect(phone.discount.x).toBeCloseTo(phone.price.x, 0);
+  expect(phone.net.x).toBeCloseTo(phone.amount.x, 0);
+  expect(phone.description.x).toBeCloseTo(phone.price.x, 0);
+  expect(phone.description.x + phone.description.width).toBeCloseTo(
+    phone.amount.x + phone.amount.width,
+    0,
+  );
+
+  // on a desktop all fields share one row
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const desktop = await fieldBoxes();
+  for (const box of Object.values(desktop)) {
+    expect(box.y).toBeCloseTo(desktop.article.y, 0);
+  }
+});
