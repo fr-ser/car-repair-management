@@ -7,11 +7,13 @@ import { Outlet } from 'react-router-dom';
 
 import MenuBar from './components/MenuBar.tsx';
 import { PublicUrlHint } from './components/PublicUrlHint.tsx';
+import useReportDevice from './hooks/useReportDevice.ts';
 import { localeSettings } from './i18n/locale.ts';
 import { useLanguage } from './i18n/useLanguage.ts';
 
 export default function App() {
   const language = useLanguage();
+  useReportDevice();
   return (
     <Box
       sx={{

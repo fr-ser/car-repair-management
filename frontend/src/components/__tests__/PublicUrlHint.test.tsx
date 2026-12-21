@@ -1,11 +1,12 @@
 /**
  * @vitest-environment-options {"url": "http://192.168.178.20:8080/orders?search=a"}
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { fetchAppInfo } from '@/src/services/backend-service';
+import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 import { isIpAddress } from '@/src/utils/hosts';
 
 import { PublicUrlHint } from '../PublicUrlHint';
@@ -13,7 +14,7 @@ import { PublicUrlHint } from '../PublicUrlHint';
 vi.mock('@/src/services/backend-service', () => ({ fetchAppInfo: vi.fn() }));
 
 function renderAt(path: string) {
-  render(
+  renderWithQueryClient(
     <MemoryRouter initialEntries={[path]}>
       <PublicUrlHint />
     </MemoryRouter>,

@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import * as apiService from '@/src/services/backend-service';
+import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 
 import DocumentDetailPage from '../DocumentDetailPage';
 
@@ -38,7 +39,7 @@ describe('DocumentDetailPage PDF download', () => {
         }),
       );
 
-      render(<DocumentDetailPage />);
+      renderWithQueryClient(<DocumentDetailPage />);
       const button = await screen.findByTestId('button-document-download-pdf');
       fireEvent.click(button);
       expect(button).toBeDisabled();

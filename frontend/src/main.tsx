@@ -3,6 +3,7 @@ import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
 import CssBaseline from '@mui/material/CssBaseline';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -49,13 +50,19 @@ const router = createBrowserRouter([
   },
 ]);
 
+// one cache for the whole app, so a change on one page also refreshes the data of the others;
+// signing out loads the page anew, which drops the data of the previous user
+const queryClient = new QueryClient();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <LocalizedThemeProvider>
       <CssBaseline enableColorScheme />
       <NotificationProvider>
         <ConfirmationProvider>
-          <RouterProvider router={router} />
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+          </QueryClientProvider>
         </ConfirmationProvider>
       </NotificationProvider>
     </LocalizedThemeProvider>

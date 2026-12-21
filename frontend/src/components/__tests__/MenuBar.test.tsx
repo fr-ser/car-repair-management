@@ -1,19 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   UserRole,
   fetchCurrentUser,
-  reportDevice,
   signOut,
 } from '@/src/services/backend-service';
+import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 
 import MenuBar from '../MenuBar';
 
 vi.mock('@/src/services/backend-service', () => ({
   fetchCurrentUser: vi.fn(),
-  reportDevice: vi.fn(),
   signOut: vi.fn(),
 }));
 
@@ -29,12 +28,11 @@ function mockRole(role: UserRole) {
 
 beforeEach(() => {
   mockRole('user');
-  vi.mocked(reportDevice).mockResolvedValue();
 });
 
 describe('MenuBar debug item', () => {
   function renderMenuBar() {
-    render(
+    renderWithQueryClient(
       <MemoryRouter>
         <MenuBar />
       </MemoryRouter>,
@@ -64,32 +62,19 @@ describe('MenuBar debug item', () => {
   );
 
   it('does not ask for the user on the login page', () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={['/login']}>
         <MenuBar />
       </MemoryRouter>,
     );
 
     expect(fetchCurrentUser).not.toHaveBeenCalled();
-    expect(reportDevice).not.toHaveBeenCalled();
-  });
-});
-
-describe('MenuBar device report', () => {
-  it('reports the device once the user is known', async () => {
-    render(
-      <MemoryRouter initialEntries={['/documents']}>
-        <MenuBar />
-      </MemoryRouter>,
-    );
-
-    await vi.waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
   });
 });
 
 describe('MenuBar active item', () => {
   function renderAt(path: string) {
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={[path]}>
         <MenuBar />
       </MemoryRouter>,
@@ -135,7 +120,7 @@ describe('MenuBar active item', () => {
 
 describe('MenuBar sign out', () => {
   it('signs out when clicking "Abmelden"', () => {
-    render(
+    renderWithQueryClient(
       <MemoryRouter>
         <MenuBar />
       </MemoryRouter>,

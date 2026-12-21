@@ -1,6 +1,4 @@
 import { Box } from '@mui/material';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { NEW_ENTITY_ID } from '@/src/utils/routes';
@@ -9,7 +7,6 @@ import CarDetailsModal from './components/CarDetailsModal';
 import CarsTable from './components/CarsTable';
 
 export default function CarListPage() {
-  const [queryClient] = useState(() => new QueryClient());
   const { id: idParam } = useParams();
   const navigate = useNavigate();
 
@@ -23,14 +20,12 @@ export default function CarListPage() {
 
   return (
     <Box>
-      <QueryClientProvider client={queryClient}>
-        <CarsTable handleEditCar={handleOpen} handleCreateCar={handleCreate} />
-        <CarDetailsModal
-          selectedCarId={selectedId}
-          isOpen={modalOpen}
-          onClose={handleClose}
-        />
-      </QueryClientProvider>
+      <CarsTable handleEditCar={handleOpen} handleCreateCar={handleCreate} />
+      <CarDetailsModal
+        selectedCarId={selectedId}
+        isOpen={modalOpen}
+        onClose={handleClose}
+      />
     </Box>
   );
 }

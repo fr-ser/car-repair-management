@@ -308,17 +308,6 @@ Request lines name the user after the host: the signed-in user name, `invalid-cr
 Pages and static files are not authenticated, so their requests always show `-`.
 An error that crashes the app (an uncaught exception, an unhandled promise rejection or a failed start) is logged as `FATAL` before pm2 restarts it.
 
-Each time the app loads in a browser, it sends the screen size, window size, pixel ratio and touch points to the backend, which logs them with the device type, OS and browser read from the user agent, and the full user agent:
-
-```text
-[Nest] 1234  - 2026-01-01T10:00:00.000+01:00     LOG [AuthController] Device of user: mobile, iOS 26.0, Safari 26.0, screen 375x667, window 375x548, pixel ratio 2, touch points 5, user agent "Mozilla/5.0 (iPhone; ..."
-```
-
-The app sends this once the user is signed in, so on a page load with a valid login and after each sign-in.
-Navigating within the app logs nothing, so `/api/logs?grep=Device%20of` lists about one line per visit.
-Phones send a user agent without the model and often with a frozen OS version, so the sizes are the more reliable hint at the device.
-iPads claim to be a Mac and are logged as tablets because of their touch screen.
-
 The endpoint returns plain text with color codes removed, and accepts these optional query params:
 
 | Param        | Meaning                                                                | Like         |

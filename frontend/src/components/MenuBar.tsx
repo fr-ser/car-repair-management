@@ -22,28 +22,14 @@ import ListItemText from '@mui/material/ListItemText';
 import Toolbar from '@mui/material/Toolbar';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import useReportDevice from '@/src/hooks/useReportDevice';
-import { fetchCurrentUser, signOut } from '@/src/services/backend-service';
+import useCurrentUser from '@/src/hooks/useCurrentUser';
+import { signOut } from '@/src/services/backend-service';
 
 export default function MenuBar() {
-  const [queryClient] = React.useState(() => new QueryClient());
-  return (
-    <QueryClientProvider client={queryClient}>
-      <MenuBarContent />
-    </QueryClientProvider>
-  );
-}
-
-function MenuBarContent() {
   const { t } = useTranslation();
   const redirect = useNavigate();
 
@@ -52,15 +38,7 @@ function MenuBarContent() {
   const isActive = (link: string) =>
     pathname === link || pathname.startsWith(`${link}/`);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  // not on the login page, where the request would fail and redirect to it again;
-  // after the login it is fetched anew, as the user may have changed
-  const { data: currentUser } = useQuery({
-    queryKey: ['current-user'],
-    queryFn: fetchCurrentUser,
-    enabled: pathname !== '/login',
-  });
-  // the menu bar is on every page, so it reports the device once the user is known
-  useReportDevice(currentUser);
+  const { data: currentUser } = useCurrentUser();
   // only the administration may use the debug page
   const showDebug = currentUser?.role === 'administration';
 

@@ -1,10 +1,6 @@
 import Alert from '@mui/material/Alert';
 import Link from '@mui/material/Link';
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Trans } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
@@ -18,16 +14,11 @@ import { isIpAddress } from '@/src/utils/hosts';
  */
 export function PublicUrlHint() {
   const { pathname } = useLocation();
-  const [queryClient] = useState(() => new QueryClient());
 
   if (pathname === '/login' || !isIpAddress(window.location.hostname)) {
     return null;
   }
-  return (
-    <QueryClientProvider client={queryClient}>
-      <PublicUrlAlert />
-    </QueryClientProvider>
-  );
+  return <PublicUrlAlert />;
 }
 
 function PublicUrlAlert() {
