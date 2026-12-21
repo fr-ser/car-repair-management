@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import useNotification from '@/src/hooks/notification/useNotification';
 import * as apiService from '@/src/services/backend-service';
 import { BackendCar } from '@/src/types/backend-contracts';
+import { wrappingCardHeaderStyles } from '@/src/utils/cardStyles';
 
 type CarsCardProps = {
   cars: BackendCar[];
@@ -59,11 +60,7 @@ export default function CarsCard({
         title={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <CarIcon />
-            <Typography
-              variant="h6"
-              component="h3"
-              sx={{ fontWeight: 500, pr: 14 }}
-            >
+            <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
               {t('clients.cars.title')}
             </Typography>
           </Box>
@@ -79,7 +76,7 @@ export default function CarsCard({
             {t('clients.cars.assign')}
           </Button>
         }
-        sx={{ pb: 1 }}
+        sx={wrappingCardHeaderStyles}
       />
       <CardContent sx={{ pt: 0 }}>
         {cars.length === 0 ? (

@@ -80,6 +80,9 @@ function DebugTabs() {
         value={tab}
         onChange={(_, value: DebugTab) => selectTab(value)}
         variant="scrollable"
+        // on phones not all tabs fit, and without the arrows nothing shows that more can be scrolled into view
+        scrollButtons="auto"
+        allowScrollButtonsMobile
         sx={{ mb: 2 }}
       >
         <Tab label={t('debug.tabs.logs')} value="logs" />

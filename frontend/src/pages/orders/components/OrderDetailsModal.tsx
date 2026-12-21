@@ -267,20 +267,35 @@ function OrderDocumentsCard({ orderId }: { orderId: number }) {
                     fontSize="small"
                     sx={{ color: 'text.secondary' }}
                   />
-                  <Typography variant="body2">
-                    {documentTypeLabel(doc.type, t)} {doc.documentNumber}
-                  </Typography>
-                  <Typography
-                    variant="caption"
+                  {/* on phones the date moves below the name; neither the number nor the date breaks at its hyphens */}
+                  <Box
                     sx={{
-                      color: 'text.secondary',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'baseline',
+                      columnGap: 1,
                     }}
                   >
-                    {doc.documentDate}
-                  </Typography>
+                    <Typography variant="body2">
+                      {documentTypeLabel(doc.type, t)}{' '}
+                      <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                        {doc.documentNumber}
+                      </Box>
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: 'text.secondary',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {doc.documentDate}
+                    </Typography>
+                  </Box>
                 </Box>
                 <Button
                   size="small"
+                  sx={{ flexShrink: 0 }}
                   endIcon={<OpenInNewIcon fontSize="small" />}
                   onClick={() => navigate(`/documents/${doc.id}`)}
                 >
@@ -744,19 +759,22 @@ export default function OrderDetailsModal({
                     onRemove={removePosition}
                   />
                   <Divider sx={{ mt: 2, mb: 1 }} />
+                  {/* on phones a total moves to the next line as a whole, instead of breaking between label and amount */}
                   <Box
                     sx={{
                       display: 'flex',
+                      flexWrap: 'wrap',
                       justifyContent: 'flex-end',
-                      gap: 3,
+                      columnGap: 3,
+                      rowGap: 0.5,
                       alignItems: 'baseline',
                     }}
                   >
-                    <Typography variant="body2">
+                    <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
                       {t('orders.totals.net')}:{' '}
                       {formatNumber(totals.net, { currency: true })}
                     </Typography>
-                    <Typography variant="body2">
+                    <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
                       {t('orders.totals.vat', {
                         rate: Math.round(vatRate * 100),
                       })}
@@ -766,6 +784,7 @@ export default function OrderDetailsModal({
                       variant="body1"
                       sx={{
                         fontWeight: 600,
+                        whiteSpace: 'nowrap',
                       }}
                     >
                       {t('orders.totals.gross')}:{' '}

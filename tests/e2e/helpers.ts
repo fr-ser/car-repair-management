@@ -37,3 +37,21 @@ export async function fillNewOrder(page: Page, title: string, date: string) {
     'Test First 1',
   );
 }
+
+/** Checks that the buttons in the card headers of the open dialog stay inside their card, with an uncut label */
+export async function expectCardHeaderButtonsFit(page: Page) {
+  const buttons = page.locator('.MuiDialog-paper .MuiCardHeader-action button');
+  await expect(buttons.first()).toBeVisible();
+  for (const button of await buttons.all()) {
+    const fits = await button.evaluate((element) => {
+      const card = element.closest('.MuiCard-root')!.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return (
+        box.left >= card.left &&
+        box.right <= card.right &&
+        element.scrollWidth <= element.clientWidth
+      );
+    });
+    expect(fits, await button.innerText()).toBe(true);
+  }
+}
