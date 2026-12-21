@@ -1,4 +1,6 @@
 import {
+  Block as BlockIcon,
+  Delete as DeleteIcon,
   OpenInNew as OpenInNewIcon,
   Search as SearchIcon,
 } from '@mui/icons-material';
@@ -24,9 +26,12 @@ import Tooltip from '@mui/material/Tooltip';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
+import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendOverviewOrder } from '@/src/types/backend-contracts';
+import { ORDER_STATUS } from '@/src/types/orders';
 import { clientOptionLabel } from '@/src/utils/clients';
 
 export function NotInvoicedOrdersTable() {
@@ -39,11 +44,54 @@ export function NotInvoicedOrdersTable() {
     page,
     rowsPerPage,
     searchTerm,
+    refetch,
     handlers,
   } = useTableData<BackendOverviewOrder>(
     ['not-invoiced-orders', withoutOffer],
     (p, l, s) => apiClient.fetchNotInvoicedOrders(p, l, s, withoutOffer),
   );
+  const { confirm } = useConfirmation();
+  const { showNotification } = useNotification();
+
+  async function runOrderAction(action: () => Promise<unknown>, done: string) {
+    try {
+      await action();
+    } catch (error) {
+      showNotification({
+        level: 'error',
+        message:
+          error instanceof Error ? error.message : t('common.unknownError'),
+      });
+      return;
+    }
+    showNotification({ message: done });
+    await refetch();
+  }
+
+  async function handleCancelOrder(order: BackendOverviewOrder) {
+    const isConfirmed = await confirm({
+      title: t('overview.cancelOrderTitle', { title: order.title }),
+      message: t('overview.cancelOrderMessage', { title: order.title }),
+      confirmText: t('overview.cancelOrder'),
+    });
+    if (!isConfirmed) return;
+    await runOrderAction(
+      () => apiClient.updateOrder(order.id, { status: ORDER_STATUS.CANCELLED }),
+      t('overview.orderCancelled'),
+    );
+  }
+
+  async function handleDeleteOrder(order: BackendOverviewOrder) {
+    const isConfirmed = await confirm({
+      title: t('orders.deleteTitle', { title: order.title }),
+      message: `${t('orders.deleteMessage', { title: order.title })} ${t('common.irreversible')}`,
+    });
+    if (!isConfirmed) return;
+    await runOrderAction(
+      () => apiClient.deleteOrder(order.id),
+      t('orders.deleted'),
+    );
+  }
 
   return (
     <Grid sx={{ xs: 12 }}>
@@ -106,11 +154,15 @@ export function NotInvoicedOrdersTable() {
                       >
                         {t('orders.date')}
                       </TableCell>
+                      <TableCell>{/* actions */}</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {orders.map((order) => (
-                      <TableRow key={order.id}>
+                      <TableRow
+                        key={order.id}
+                        data-testid={`not-invoiced-order-row-${order.id}`}
+                      >
                         <TableCell
                           sx={{ display: { xs: 'none', md: 'table-cell' } }}
                         >
@@ -137,6 +189,29 @@ export function NotInvoicedOrdersTable() {
                           sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                         >
                           {order.orderDate}
+                        </TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <Tooltip title={t('overview.cancelOrder')}>
+                            <IconButton
+                              size="small"
+                              onClick={() => handleCancelOrder(order)}
+                              aria-label={t('overview.cancelOrder')}
+                              data-testid={`button-order-cancel-${order.id}`}
+                            >
+                              <BlockIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('overview.deleteOrder')}>
+                            <IconButton
+                              size="small"
+                              color="error"
+                              onClick={() => handleDeleteOrder(order)}
+                              aria-label={t('overview.deleteOrder')}
+                              data-testid={`button-order-delete-${order.id}`}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                         </TableCell>
                       </TableRow>
                     ))}

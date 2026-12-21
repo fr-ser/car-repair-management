@@ -234,6 +234,12 @@ const de = {
     notInvoicedOrdersHint:
       'Aufträge, zu denen noch keine Rechnung erstellt wurde (ohne abgebrochene).',
     hideOrdersWithOffer: 'Aufträge mit Kostenvoranschlag ausblenden',
+    cancelOrder: 'Als abgebrochen markieren',
+    cancelOrderTitle: 'Bestätigung - Auftrag abbrechen - {{title}}',
+    cancelOrderMessage:
+      'Möchten Sie den Auftrag "{{title}}" als abgebrochen markieren? Er erscheint dann nicht mehr in dieser Übersicht.',
+    orderCancelled: 'Auftrag wurde als abgebrochen markiert',
+    deleteOrder: 'Auftrag löschen',
     search: 'Suche nach Kunde, Unternehmen, ID, Auftrag oder Kennzeichen',
     clientOrCompany: 'Kunde/Unternehmen',
   },
