@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test';
+
+import { ADMINISTRATION_PASS_WORD, ADMINISTRATION_USER_NAME } from './config';
+
+// only the administration sees the debug page, so these tests sign in as it instead of the workshop user
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const pageLoad = {
+  userName: 'administration-with-a-long-name',
+  deviceType: 'mobile',
+  os: 'Android 10',
+  browser: 'Samsung Internet for Android 29.0',
+  screenWidth: 412,
+  screenHeight: 915,
+  windowWidth: 412,
+  windowHeight: 780,
+  pixelRatio: 2.625,
+  touchPoints: 5,
+  userAgent:
+    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) ' +
+    'SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36',
+  createdAt: '2026-01-01T08:00:00.000Z',
+  updatedAt: '2026-02-01T08:00:00.000Z',
+};
+
+test('the activity tab opens first and fits on smaller screens', async ({
+  page,
+}) => {
+  await page.route('**/api/database-overview/last-page-loads', (route) =>
+    route.fulfill({ json: [pageLoad] }),
+  );
+  await page.route('**/api/database-overview', (route) =>
+    route.fulfill({
+      json: [
+        {
+          table: 'Document',
+          count: 123456,
+          lastCreatedAt: '2026-02-01T08:00:00.000Z',
+        },
+      ],
+    }),
+  );
+  await page.goto('login');
+  await page.getByLabel('Benutzername').fill(ADMINISTRATION_USER_NAME);
+  await page.getByLabel('Passwort').fill(ADMINISTRATION_PASS_WORD);
+  await page.getByTestId('login-button').click();
+  await expect(page.getByTestId('login-button')).not.toBeVisible();
+
+  await page.goto('debug');
+  await expect(page.getByRole('tab', { name: 'Aktivität' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const users = page.getByTestId('user-activity');
+  const database = page.getByTestId('database-overview');
+  await expect(users).toContainText(pageLoad.userName);
+  await expect(database).toContainText('123.456');
+
+  // the first iPhone SE, the reference phone (the later iPhone SE) and a tablet
+  for (const width of [320, 375, 700]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const table of [users, database]) {
+      const overflow = await table.evaluate(
+        (element) =>
+          element.getBoundingClientRect().right -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow, `width ${width}`).toBeLessThanOrEqual(0);
+    }
+    await expect(users, `width ${width}`).toContainText(
+      'Handy, Android 10, Samsung Internet for Android 29.0',
+    );
+    await expect(users, `width ${width}`).toContainText('412×780');
+  }
+});

@@ -23,12 +23,12 @@ import {
   logsUrl,
 } from '@/src/services/backend-service';
 
-import DatabaseOverview from './DatabaseOverview';
+import ActivityOverview from './ActivityOverview';
 import Fail2banOverview from './Fail2banOverview';
 import SqlQuery from './SqlQuery';
 
 type SearchFilter = Omit<LogFilter, 'download'>;
-type DebugTab = 'logs' | 'fail2ban' | 'database' | 'sql';
+type DebugTab = 'activity' | 'logs' | 'fail2ban' | 'sql';
 
 // Developer-facing page, only in the navigation of the administration user (the backend also refuses everyone else)
 export default function DebugPage() {
@@ -60,7 +60,8 @@ function AdministrationOnly({ children }: { children: ReactNode }) {
 
 function DebugTabs() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<DebugTab>('logs');
+  // the activity is the overview, so the page opens with it
+  const [tab, setTab] = useState<DebugTab>('activity');
   // the fail2ban status loads when its tab is first opened, as fail2ban-client starts slowly on the Raspberry Pi
   const [fail2banOpened, setFail2banOpened] = useState(false);
   const selectTab = (value: DebugTab) => {
@@ -78,20 +79,20 @@ function DebugTabs() {
         allowScrollButtonsMobile
         sx={{ mb: 2 }}
       >
+        <Tab label={t('debug.tabs.activity')} value="activity" />
         <Tab label={t('debug.tabs.logs')} value="logs" />
         <Tab label={t('debug.tabs.fail2ban')} value="fail2ban" />
-        <Tab label={t('debug.tabs.database')} value="database" />
         <Tab label={t('debug.tabs.sql')} value="sql" />
       </Tabs>
       {/* all tabs stay rendered, so their inputs and results remain when switching */}
+      <Box role="tabpanel" hidden={tab !== 'activity'}>
+        <ActivityOverview />
+      </Box>
       <Box role="tabpanel" hidden={tab !== 'logs'}>
         <LogSearch />
       </Box>
       <Box role="tabpanel" hidden={tab !== 'fail2ban'}>
         <Fail2banOverview enabled={fail2banOpened} />
-      </Box>
-      <Box role="tabpanel" hidden={tab !== 'database'}>
-        <DatabaseOverview />
       </Box>
       <Box role="tabpanel" hidden={tab !== 'sql'}>
         <SqlQuery />

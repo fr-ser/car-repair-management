@@ -278,7 +278,7 @@ const en: typeof de = {
     tabs: {
       logs: 'Logs',
       fail2ban: 'fail2ban',
-      database: 'Database',
+      activity: 'Activity',
       sql: 'SQL',
     },
     logs: {
@@ -296,6 +296,23 @@ const en: typeof de = {
       search: 'Search',
       download: 'Download',
       noMatches: 'No matches',
+    },
+    activity: {
+      users: 'Latest page load per user',
+      database: 'Database',
+      noPageLoads: 'No user has opened the app yet.',
+      user: 'User',
+      lastPageLoad: 'Latest page load',
+      device: 'Device',
+      window: 'Window',
+      screen: 'Screen',
+      unknown: 'Unknown',
+      deviceTypes: {
+        mobile: 'Phone',
+        tablet: 'Tablet',
+        desktop: 'Computer',
+        tv: 'TV',
+      },
     },
     database: {
       data: 'Data',

@@ -337,8 +337,12 @@ The response holds the column names and at most 1000 rows; `truncated` is `true`
 Like the logs, it is only open to the administration and read-only logins.
 The read-only login can therefore also read tables the API never exposes.
 
-The "Datenbank" tab shows, for clients, cars, articles, orders and documents, their table, how many there are and when the newest one was created (in German local time and how long ago), the most recently created first.
-It reads `GET /api/database-overview`, which returns the same as JSON with UTC timestamps and is open to the same logins, e.g. `[{ "table": "Client", "count": 120, "lastCreatedAt": "2026-02-01T08:00:00.000Z" }, ...]`.
+The "Aktivität" tab opens first and shows two tables, with the times in German local time and how long ago they were.
+The first shows the latest page load of each user (see [Device of the user](../DEVELOPMENT.md#device-of-the-user)), the most recent first: its device, window and screen size, and the full user agent as tooltip.
+It reads `GET /api/database-overview/last-page-loads`, which returns the rows of the `LastPageLoad` table as JSON with UTC timestamps (`createdAt` is the first page load, `updatedAt` the latest).
+The second shows, for clients, cars, articles, orders and documents, their table, how many there are and when the newest one was created, the most recently created first.
+It reads `GET /api/database-overview`, which returns the same as JSON with UTC timestamps, e.g. `[{ "table": "Client", "count": 120, "lastCreatedAt": "2026-02-01T08:00:00.000Z" }, ...]`.
+Both are open to the same logins as the SQL tab.
 
 ## fail2ban
 
@@ -407,7 +411,7 @@ The default user `pi` may use `sudo` without a password; for a user that may not
 Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a login for AI assistants (e.g. a Claude cloud session) and other tools, which can read all data but change nothing.
 The variables keep their general names, but this is its purpose; people use the workshop or the administration login.
 It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
-It may also run read-only SQL through `POST /api/sql` and read `GET /api/database-overview`.
+It may also run read-only SQL through `POST /api/sql` and read `GET /api/database-overview` and `GET /api/database-overview/last-page-loads`.
 It may also read the [fail2ban](#fail2ban) status through `GET /api/fail2ban/status`.
 It can sign in to the browser app too, but does not see the debug page there, which only the administration user does.
 For these debug endpoints it may also skip the sign-in and send HTTP Basic auth (`curl -u`) with every request instead (see below).
@@ -425,7 +429,7 @@ curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?level=error"
 ```
 
-The debug endpoints `POST /api/sql`, `GET /api/logs`, `GET /api/database-overview` and `GET /api/fail2ban/status` also accept the read-only credentials as HTTP Basic auth.
+The debug endpoints `POST /api/sql`, `GET /api/logs`, `GET /api/database-overview` (with `last-page-loads`) and `GET /api/fail2ban/status` also accept the read-only credentials as HTTP Basic auth.
 All other endpoints reject Basic auth with `401`, as do the credentials of the workshop and administration users.
 Requests with valid read-only Basic auth pass the browser check, so they need no `Accept-Language` header:
 
