@@ -97,3 +97,56 @@ test('cancel-and-delete-from-not-invoiced-orders-overview', async ({
   // Cleanup
   await deleteRow(orderRow);
 });
+
+test('not invoiced orders fit on a phone, even with long words', async ({
+  page,
+}) => {
+  // long single words cannot break at spaces, so they must not widen the table either
+  const longWord = 'Kraftfahrzeughaftpflichtversicherungsschaden';
+  await page.route('**/api/orders/overview/not-invoiced?*', (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          {
+            id: 1,
+            orderNumber: 'Auf1234567890',
+            title: longWord,
+            orderDate: '2026-03-17',
+            carId: 1,
+            clientId: 1,
+            car: { carNumber: 'A1234567890', licensePlate: 'ABC-DE-1234' },
+            client: {
+              clientNumber: 'K1234567890',
+              firstName: null,
+              lastName: null,
+              company: `${longWord}GmbH`,
+            },
+          },
+        ],
+        meta: {
+          totalItems: 1,
+          page: 1,
+          limit: 10,
+          totalPages: 1,
+          hasNextPage: false,
+        },
+      },
+    }),
+  );
+  await page.goto('overview');
+  await expect(page.getByText(longWord, { exact: true })).toBeVisible();
+  // the first iPhone SE, the later ones and common Android phones
+  for (const width of [320, 360, 375, 390, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    const overflow = await page
+      .getByTestId('not-invoiced-order-row-1')
+      .evaluate((row) => {
+        const container = row.closest('.MuiTableContainer-root')!;
+        return {
+          table: container.scrollWidth - container.clientWidth,
+          page: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+    expect(overflow, `width ${width}`).toEqual({ table: 0, page: 0 });
+  }
+});

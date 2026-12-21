@@ -240,7 +240,7 @@ const en: typeof de = {
     orderCancelled: 'Order was marked as cancelled',
     deleteOrder: 'Delete order',
     search: 'Search by client, company, ID, order or license plate',
-    clientOrCompany: 'Client/company',
+    clientOrCompany: 'Client / company',
   },
   documents: {
     title: 'Documents',
