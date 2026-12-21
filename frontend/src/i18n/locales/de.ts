@@ -201,6 +201,7 @@ const de = {
       amount: 'Menge',
       discount: 'Rabatt %',
       net: 'Netto',
+      withoutValue: 'Ohne Wert',
       heading: 'Überschrift',
       addHeading: 'Überschrift hinzufügen',
       addItem: 'Position hinzufügen',

@@ -105,6 +105,13 @@ function RemoveButton({ index, onRemove, gridArea }: RemoveButtonProps) {
   );
 }
 
+// an item with content that adds nothing to the total, e.g. a quantity of 0: often a typo
+function isItemWithoutValue(pos: PositionFormRow): boolean {
+  const hasContent =
+    pos.articleId.value.trim() !== '' || pos.description.value.trim() !== '';
+  return pos.type === 'item' && hasContent && pos.netSum === 0;
+}
+
 type ItemRowProps = {
   pos: PositionFormRow;
   index: number;
@@ -134,6 +141,7 @@ function ItemRow({
     pos.articleId.value,
   );
   const debouncedSearch = useDebounce(articleSearch, 300);
+  const withoutValue = isItemWithoutValue(pos);
 
   const { data: articlesData } = useQuery({
     queryKey: ['articles', { search: debouncedSearch }],
@@ -169,8 +177,10 @@ function ItemRow({
   return (
     <Box
       data-testid={`position-item-${index}`}
+      data-without-value={withoutValue || undefined}
       sx={{
         ...rowSx,
+        ...(withoutValue && { borderColor: 'warning.main' }),
         display: 'grid',
         // phones and tablets: the description gets a full row, the numbers share two rows
         gridTemplateColumns: {
@@ -335,7 +345,16 @@ function ItemRow({
           pos.netSum != null ? formatNumber(pos.netSum, { currency: true }) : ''
         }
         disabled
+        helperText={
+          withoutValue ? t('orders.positions.withoutValue') : undefined
+        }
         sx={{ gridArea: 'net' }}
+        slotProps={{
+          // the field is disabled, whose grey would otherwise override the warning color
+          formHelperText: {
+            sx: { '&, &.Mui-disabled': { color: 'warning.main' } },
+          },
+        }}
       />
       <RemoveButton index={index} onRemove={onRemove} gridArea="remove" />
     </Box>
