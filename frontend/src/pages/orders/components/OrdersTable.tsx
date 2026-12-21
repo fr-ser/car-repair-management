@@ -34,9 +34,7 @@ import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendOrderWithPositions } from '@/src/types/backend-contracts';
-import { ORDER_STATUS } from '@/src/types/orders';
 import { clientDisplayName, clientOptionLabel } from '@/src/utils/clients';
-import { orderStatusLabel } from '@/src/utils/labels';
 import { tableRowStyles } from '@/src/utils/tableStyles';
 
 type OrdersTableProps = {
@@ -48,15 +46,6 @@ type OrdersTableProps = {
   carId?: number;
   onClearCarFilter?: () => void;
 };
-
-function statusColor(
-  status: string,
-): 'warning' | 'success' | 'error' | 'default' {
-  if (status === ORDER_STATUS.DONE) return 'success';
-  if (status === ORDER_STATUS.IN_PROGRESS) return 'warning';
-  if (status === ORDER_STATUS.CANCELLED) return 'error';
-  return 'default';
-}
 
 export default function OrdersTable({
   handleCreateOrder,
@@ -231,7 +220,6 @@ export default function OrdersTable({
                       >
                         {t('orders.date')}
                       </TableCell>
-                      <TableCell>{t('orders.statusLabel')}</TableCell>
                       <TableCell>{/* actions */}</TableCell>
                     </TableRow>
                   </TableHead>
@@ -317,13 +305,6 @@ export default function OrdersTable({
                           sx={{ display: { xs: 'none', sm: 'table-cell' } }}
                         >
                           {order.orderDate}
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={orderStatusLabel(order.status, t)}
-                            color={statusColor(order.status)}
-                            size="small"
-                          />
                         </TableCell>
                         <TableCell>
                           <IconButton

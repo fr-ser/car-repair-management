@@ -7,7 +7,6 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
-import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
@@ -17,18 +16,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import * as apiService from '@/src/services/backend-service';
-import { ORDER_STATUS } from '@/src/types/orders';
 import { wrappingCardHeaderStyles } from '@/src/utils/cardStyles';
-import { orderStatusLabel } from '@/src/utils/labels';
-
-function statusColor(
-  status: string,
-): 'warning' | 'success' | 'error' | 'default' {
-  if (status === ORDER_STATUS.DONE) return 'success';
-  if (status === ORDER_STATUS.IN_PROGRESS) return 'warning';
-  if (status === ORDER_STATUS.CANCELLED) return 'error';
-  return 'default';
-}
 
 type OrdersCardProps =
   { clientId: number; carId?: never } | { carId: number; clientId?: never };
@@ -125,12 +113,6 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
                   >
                     {order.title}
                   </Typography>
-                  <Chip
-                    label={orderStatusLabel(order.status, t)}
-                    color={statusColor(order.status)}
-                    size="small"
-                    sx={{ fontSize: '0.65rem', height: 18 }}
-                  />
                   <Typography
                     variant="caption"
                     sx={{
