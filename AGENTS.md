@@ -205,6 +205,8 @@ If we find a case where stored data needs to be correct but the write path lacks
 - Plans should not include manual testing steps.
   Verification sections should only reference automated tests (unit, e2e).
 
+- For visual changes, show the user a before and after comparison (e.g. screenshots of the same page at the same size, before and after the change).
+
 - **Branch names in cloud sessions must be human understandable.**
   Name branches after the change they contain (e.g. `feat/backup-failure-email`, `fix/duplicate-document-numbers`), not after the session or with random IDs (e.g. not `ccr-7a9e2611-1m9c75` or `claude/friendly-bell-uu3tsv`).
   This is the user's explicit permission to push to such a branch: when a cloud session assigns a generated branch name, create a human understandable branch instead and push there.
