@@ -102,6 +102,11 @@ Every text it shows goes through `t()` with a key in `frontend/src/i18n/locales/
 Documents (invoices, offers: `DocumentView`, the backend PDFs and e-invoices) and emails are for the shop's clients or are sent by the backend: they stay German and do not use the translations.
 Numbers and prices keep the German format in every language, as they are shared with the documents.
 
+Every page must also be usable on a phone; the reference phone is the iPhone SE (375 px wide, Playwright's `iPhone SE (3rd gen)`), and pages must not overflow at the 320 px of the first iPhone SE.
+On smaller screens, change the layout instead of hiding information.
+A table column that does not fit is hidden with `columnFrom` (`frontend/src/utils/responsiveColumns.ts`) and its value is shown below the main value of the row with `StackedValue` and the same breakpoint; tables use `fitOnPhoneSx` for their cells.
+Check phone layouts with e2e tests at these widths (see `tests/e2e/tables.spec.ts`).
+
 ### Data model
 
 **Client** — has many **Cars** (optional FK).
@@ -199,6 +204,8 @@ If we find a case where stored data needs to be correct but the write path lacks
 
 - Plans should not include manual testing steps.
   Verification sections should only reference automated tests (unit, e2e).
+
+- For visual changes, show the user a before and after comparison (e.g. screenshots of the same page at the same size, before and after the change).
 
 - **Branch names in cloud sessions must be human understandable.**
   Name branches after the change they contain (e.g. `feat/backup-failure-email`, `fix/duplicate-document-numbers`), not after the session or with random IDs (e.g. not `ccr-7a9e2611-1m9c75` or `claude/friendly-bell-uu3tsv`).

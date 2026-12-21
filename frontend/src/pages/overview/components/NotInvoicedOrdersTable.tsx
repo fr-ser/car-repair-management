@@ -1,7 +1,6 @@
 import {
   Block as BlockIcon,
   Delete as DeleteIcon,
-  OpenInNew as OpenInNewIcon,
   Search as SearchIcon,
 } from '@mui/icons-material';
 import Box from '@mui/material/Box';
@@ -26,6 +25,8 @@ import Tooltip from '@mui/material/Tooltip';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import EntityLink from '@/src/components/EntityLink';
+import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
@@ -33,6 +34,7 @@ import * as apiClient from '@/src/services/backend-service';
 import { BackendOverviewOrder } from '@/src/types/backend-contracts';
 import { ORDER_STATUS } from '@/src/types/orders';
 import { clientOptionLabel } from '@/src/utils/clients';
+import { columnFrom, fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 
 export function NotInvoicedOrdersTable() {
   const { t } = useTranslation();
@@ -135,44 +137,23 @@ export function NotInvoicedOrdersTable() {
             <Box>
               <TableContainer component={Paper}>
                 {/*
-                  The column widths are set per screen size instead of following the content, so a long
-                  word cannot widen the table beyond the screen: it is hyphenated where the browser
-                  knows German, or else broken. On phones the cells also get less padding.
+                  The column widths are set per screen size instead of following the content, so the
+                  title and the client share the room on phones.
+                  The columns that do not fit on smaller screens are shown below the title there.
                 */}
-                <Table
-                  sx={{
-                    tableLayout: 'fixed',
-                    '& .MuiTableCell-root': {
-                      px: { xs: 1, sm: 2 },
-                      overflowWrap: 'anywhere',
-                      hyphens: 'auto',
-                    },
-                  }}
-                >
+                <Table sx={{ ...fitOnPhoneSx, tableLayout: 'fixed' }}>
                   <TableHead>
                     <TableRow>
-                      <TableCell
-                        sx={{
-                          display: { xs: 'none', md: 'table-cell' },
-                          width: 140,
-                        }}
-                      >
+                      <TableCell sx={{ ...columnFrom('md'), width: 140 }}>
                         {t('orders.orderNumber')}
                       </TableCell>
                       <TableCell>{t('orders.orderTitle')}</TableCell>
-                      {/* the car shows from md on: on smaller screens the title and the client need the room */}
-                      <TableCell
-                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                      >
+                      {/* the car has a column from md on: on smaller screens the title and the client need the room */}
+                      <TableCell sx={columnFrom('md')}>
                         {t('orders.car')}
                       </TableCell>
                       <TableCell>{t('overview.clientOrCompany')}</TableCell>
-                      <TableCell
-                        sx={{
-                          display: { xs: 'none', sm: 'table-cell' },
-                          width: 120,
-                        }}
-                      >
+                      <TableCell sx={{ ...columnFrom('sm'), width: 120 }}>
                         {t('orders.date')}
                       </TableCell>
                       {/* on phones the buttons are stacked */}
@@ -182,74 +163,82 @@ export function NotInvoicedOrdersTable() {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {orders.map((order) => (
-                      <TableRow
-                        key={order.id}
-                        data-testid={`not-invoiced-order-row-${order.id}`}
-                      >
-                        <TableCell
-                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
+                    {orders.map((order) => {
+                      const orderNumber = (
+                        <EntityLink href={`/orders/${order.id}`}>
+                          {order.orderNumber}
+                        </EntityLink>
+                      );
+                      const car = (
+                        <EntityLink href={`/cars/${order.carId}`}>
+                          {[order.car.carNumber, order.car.licensePlate]
+                            .filter(Boolean)
+                            .join(' – ')}
+                        </EntityLink>
+                      );
+                      return (
+                        <TableRow
+                          key={order.id}
+                          data-testid={`not-invoiced-order-row-${order.id}`}
                         >
-                          <EntityLink href={`/orders/${order.id}`}>
-                            {order.orderNumber}
-                          </EntityLink>
-                        </TableCell>
-                        <TableCell>{order.title}</TableCell>
-                        <TableCell
-                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                        >
-                          <EntityLink href={`/cars/${order.carId}`}>
-                            {[order.car.carNumber, order.car.licensePlate]
-                              .filter(Boolean)
-                              .join(' – ')}
-                          </EntityLink>
-                        </TableCell>
-                        <TableCell>
-                          <EntityLink href={`/clients/${order.clientId}`}>
-                            {clientOptionLabel(order.client)}
-                          </EntityLink>
-                        </TableCell>
-                        <TableCell
-                          sx={{
-                            display: { xs: 'none', sm: 'table-cell' },
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {order.orderDate}
-                        </TableCell>
-                        <TableCell>
-                          <Box
-                            sx={{
-                              display: 'flex',
-                              flexDirection: { xs: 'column', sm: 'row' },
-                              alignItems: 'center',
-                            }}
+                          <TableCell sx={columnFrom('md')}>
+                            {orderNumber}
+                          </TableCell>
+                          <TableCell>
+                            {order.title}
+                            <StackedValue columnFrom="sm">
+                              {order.orderDate}
+                            </StackedValue>
+                            <StackedValue columnFrom="md">{car}</StackedValue>
+                            <StackedValue columnFrom="md">
+                              {orderNumber}
+                            </StackedValue>
+                          </TableCell>
+                          <TableCell sx={columnFrom('md')}>{car}</TableCell>
+                          <TableCell>
+                            <EntityLink href={`/clients/${order.clientId}`}>
+                              {clientOptionLabel(order.client)}
+                            </EntityLink>
+                          </TableCell>
+                          <TableCell
+                            sx={{ ...columnFrom('sm'), whiteSpace: 'nowrap' }}
                           >
-                            <Tooltip title={t('overview.cancelOrder')}>
-                              <IconButton
-                                size="small"
-                                onClick={() => handleCancelOrder(order)}
-                                aria-label={t('overview.cancelOrder')}
-                                data-testid={`button-order-cancel-${order.id}`}
-                              >
-                                <BlockIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title={t('overview.deleteOrder')}>
-                              <IconButton
-                                size="small"
-                                color="error"
-                                onClick={() => handleDeleteOrder(order)}
-                                aria-label={t('overview.deleteOrder')}
-                                data-testid={`button-order-delete-${order.id}`}
-                              >
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          </Box>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                            {order.orderDate}
+                          </TableCell>
+                          <TableCell>
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                flexDirection: { xs: 'column', sm: 'row' },
+                                alignItems: 'center',
+                              }}
+                            >
+                              <Tooltip title={t('overview.cancelOrder')}>
+                                <IconButton
+                                  size="small"
+                                  onClick={() => handleCancelOrder(order)}
+                                  aria-label={t('overview.cancelOrder')}
+                                  data-testid={`button-order-cancel-${order.id}`}
+                                >
+                                  <BlockIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title={t('overview.deleteOrder')}>
+                                <IconButton
+                                  size="small"
+                                  color="error"
+                                  onClick={() => handleDeleteOrder(order)}
+                                  aria-label={t('overview.deleteOrder')}
+                                  data-testid={`button-order-delete-${order.id}`}
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </Box>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </TableContainer>
@@ -275,32 +264,5 @@ export function NotInvoicedOrdersTable() {
         </CardContent>
       </Card>
     </Grid>
-  );
-}
-
-function EntityLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
-      {children}
-      <Tooltip title={t('common.openInNewTab')}>
-        <IconButton
-          component="a"
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          size="small"
-          sx={{ p: 0.25, ml: 0.5, color: 'action.active' }}
-        >
-          <OpenInNewIcon sx={{ fontSize: 14 }} />
-        </IconButton>
-      </Tooltip>
-    </Box>
   );
 }

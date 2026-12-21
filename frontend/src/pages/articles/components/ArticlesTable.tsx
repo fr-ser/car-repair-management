@@ -25,12 +25,14 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
+import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendArticle } from '@/src/types/backend-contracts';
 import { formatNumber } from '@/src/utils/numbers';
+import { columnFrom, fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 import { tableRowStyles } from '@/src/utils/tableStyles';
 
 type ArticlesTableProps = {
@@ -132,19 +134,16 @@ export default function ArticlesTable({
           ) : (
             <Box>
               <TableContainer component={Paper}>
-                <Table>
+                {/* the columns that do not fit on smaller screens are shown below the main value there */}
+                <Table sx={fitOnPhoneSx}>
                   <TableHead>
                     <TableRow>
-                      <TableCell
-                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('md')}>
                         {t('articles.id')}
                       </TableCell>
                       <TableCell>{t('articles.description')}</TableCell>
                       <TableCell>{t('articles.price')}</TableCell>
-                      <TableCell
-                        sx={{ display: { xs: 'none', sm: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('sm')}>
                         {t('articles.amount')}
                       </TableCell>
                       <TableCell>
@@ -153,56 +152,71 @@ export default function ArticlesTable({
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {articles.map((article) => (
-                      <TableRow
-                        key={article.id}
-                        hover
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => handleEditArticle(article)}
-                        data-testid={`article-row-${article.id}`}
-                        sx={tableRowStyles}
-                      >
-                        <TableCell
-                          data-testid={`article-id-${article.id}`}
-                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
+                    {articles.map((article) => {
+                      const amount =
+                        article.amount != null
+                          ? formatNumber(Number(article.amount))
+                          : '–';
+                      return (
+                        <TableRow
+                          key={article.id}
+                          hover
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => handleEditArticle(article)}
+                          data-testid={`article-row-${article.id}`}
+                          sx={tableRowStyles}
                         >
-                          {article.id}
-                        </TableCell>
-                        <TableCell
-                          data-testid={`article-description-${article.id}`}
-                        >
-                          {article.description}
-                        </TableCell>
-                        <TableCell>
-                          {formatNumber(Number(article.price), {
-                            currency: true,
-                          })}
-                        </TableCell>
-                        <TableCell
-                          data-testid={`article-amount-${article.id}`}
-                          sx={{ display: { xs: 'none', sm: 'table-cell' } }}
-                        >
-                          {article.amount != null
-                            ? formatNumber(Number(article.amount))
-                            : '–'}
-                        </TableCell>
-                        <TableCell>
-                          <IconButton
-                            className="deleteButton"
-                            edge="end"
-                            size="small"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleDeleteArticle(article);
-                            }}
-                            color="error"
-                            data-testid={`button-article-delete-${article.id}`}
+                          <TableCell
+                            data-testid={`article-id-${article.id}`}
+                            sx={columnFrom('md')}
                           >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                            {article.id}
+                          </TableCell>
+                          <TableCell>
+                            <span
+                              data-testid={`article-description-${article.id}`}
+                            >
+                              {article.description}
+                            </span>
+                            <StackedValue columnFrom="md">
+                              {article.id}
+                            </StackedValue>
+                            <StackedValue
+                              columnFrom="sm"
+                              label={t('articles.amount')}
+                            >
+                              {amount}
+                            </StackedValue>
+                          </TableCell>
+                          <TableCell>
+                            {formatNumber(Number(article.price), {
+                              currency: true,
+                            })}
+                          </TableCell>
+                          <TableCell
+                            data-testid={`article-amount-${article.id}`}
+                            sx={columnFrom('sm')}
+                          >
+                            {amount}
+                          </TableCell>
+                          <TableCell>
+                            <IconButton
+                              className="deleteButton"
+                              edge="end"
+                              size="small"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleDeleteArticle(article);
+                              }}
+                              color="error"
+                              data-testid={`button-article-delete-${article.id}`}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </TableContainer>

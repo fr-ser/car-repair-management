@@ -25,11 +25,13 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
+import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendCar } from '@/src/types/backend-contracts';
+import { columnFrom, fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 import { tableRowStyles } from '@/src/utils/tableStyles';
 
 type CarsTableProps = {
@@ -132,23 +134,18 @@ export default function CarsTable({
           ) : (
             <Box>
               <TableContainer component={Paper}>
-                <Table>
+                {/* the columns that do not fit on smaller screens are shown below the main value there */}
+                <Table sx={fitOnPhoneSx}>
                   <TableHead>
                     <TableRow>
-                      <TableCell
-                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('md')}>
                         {t('cars.carNumber')}
                       </TableCell>
                       <TableCell>{t('cars.licensePlate')}</TableCell>
-                      <TableCell
-                        sx={{ display: { xs: 'none', sm: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('sm')}>
                         {t('cars.manufacturer')}
                       </TableCell>
-                      <TableCell
-                        sx={{ display: { xs: 'none', sm: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('sm')}>
                         {t('cars.model')}
                       </TableCell>
                       <TableCell>
@@ -168,22 +165,32 @@ export default function CarsTable({
                       >
                         <TableCell
                           data-testid={`car-number-${car.id}`}
-                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
+                          sx={columnFrom('md')}
                         >
                           {car.carNumber}
                         </TableCell>
-                        <TableCell data-testid={`car-license-plate-${car.id}`}>
-                          {car.licensePlate}
+                        <TableCell>
+                          <span data-testid={`car-license-plate-${car.id}`}>
+                            {car.licensePlate}
+                          </span>
+                          <StackedValue columnFrom="sm">
+                            {[car.manufacturer, car.model]
+                              .filter(Boolean)
+                              .join(' ')}
+                          </StackedValue>
+                          <StackedValue columnFrom="md">
+                            {car.carNumber}
+                          </StackedValue>
                         </TableCell>
                         <TableCell
                           data-testid={`car-manufacturer-${car.id}`}
-                          sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                          sx={columnFrom('sm')}
                         >
                           {car.manufacturer}
                         </TableCell>
                         <TableCell
                           data-testid={`car-model-${car.id}`}
-                          sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                          sx={columnFrom('sm')}
                         >
                           {car.model}
                         </TableCell>

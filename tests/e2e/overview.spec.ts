@@ -134,7 +134,7 @@ test('not invoiced orders fit on a phone, even with long words', async ({
     }),
   );
   await page.goto('overview');
-  await expect(page.getByText(longWord, { exact: true })).toBeVisible();
+  await expect(page.getByTestId('not-invoiced-order-row-1')).toBeVisible();
   // the first iPhone SE, the later ones and common Android phones
   for (const width of [320, 360, 375, 390, 412]) {
     await page.setViewportSize({ width, height: 800 });

@@ -25,11 +25,13 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
+import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendClient } from '@/src/types/backend-contracts';
+import { columnFrom, fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 import { tableRowStyles } from '@/src/utils/tableStyles';
 
 type ClientsTableProps = {
@@ -132,12 +134,11 @@ export default function ClientsTable({
           ) : (
             <Box>
               <TableContainer component={Paper}>
-                <Table>
+                {/* the columns that do not fit on smaller screens are shown below the main value there */}
+                <Table sx={fitOnPhoneSx}>
                   <TableHead>
                     <TableRow>
-                      <TableCell
-                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('md')}>
                         {t('clients.clientNumber')}
                       </TableCell>
                       <TableCell>{t('clients.name')}</TableCell>
@@ -159,13 +160,18 @@ export default function ClientsTable({
                       >
                         <TableCell
                           data-testid={`client-number-${client.id}`}
-                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
+                          sx={columnFrom('md')}
                         >
                           {client.clientNumber}
                         </TableCell>
-                        <TableCell data-testid={`client-name-${client.id}`}>
-                          {client.firstName}&nbsp;
-                          {client.lastName}
+                        <TableCell>
+                          <span data-testid={`client-name-${client.id}`}>
+                            {client.firstName}&nbsp;
+                            {client.lastName}
+                          </span>
+                          <StackedValue columnFrom="md">
+                            {client.clientNumber}
+                          </StackedValue>
                         </TableCell>
                         <TableCell data-testid={`client-company-${client.id}`}>
                           {client.company}
