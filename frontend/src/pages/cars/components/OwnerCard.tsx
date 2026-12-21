@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import useDebounce from '@/src/hooks/useDebounce';
 import * as apiService from '@/src/services/backend-service';
 import { BackendClient } from '@/src/types/backend-contracts';
+import { wrappingCardHeaderStyles } from '@/src/utils/cardStyles';
 import { clientDisplayName, clientOptionLabel } from '@/src/utils/clients';
 
 type OwnerCardProps = {
@@ -94,7 +95,7 @@ export default function OwnerCard({
               {t('cars.owner.assign')}
             </Button>
           }
-          sx={{ pb: 1 }}
+          sx={wrappingCardHeaderStyles}
         />
         <CardContent sx={{ pt: 0 }}>
           {clientId == null ? (

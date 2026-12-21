@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { deleteRow } from './helpers';
+import { deleteRow, expectCardHeaderButtonsFit } from './helpers';
 
 test('create-edit-delete-client', async ({ page }) => {
   await page.goto('clients');
@@ -37,4 +37,18 @@ test('create-edit-delete-client', async ({ page }) => {
   );
 
   await deleteRow(row);
+});
+
+test('client dialog cards fit on a phone', async ({ page }) => {
+  await page.goto('clients');
+  const row = page
+    .getByTestId(/client-row-.*/)
+    .filter({ hasText: 'Test First 1' });
+  // the first iPhone SE and the later ones
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 667 });
+    await row.click();
+    await expectCardHeaderButtonsFit(page);
+    await page.keyboard.press('Escape');
+  }
 });

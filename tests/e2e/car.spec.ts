@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { deleteRow, selectOption } from './helpers';
+import { deleteRow, expectCardHeaderButtonsFit, selectOption } from './helpers';
 
 const SEED_DATA_CLIENT_FIRST_NAME = 'Car Assignment';
 
@@ -65,4 +65,15 @@ test('assign-owner-to-car-and-see-it-under-client', async ({ page }) => {
     .filter({ hasText: SEED_DATA_CLIENT_FIRST_NAME })
     .click();
   await expect(page.getByText(plate)).toBeVisible();
+});
+
+test('car dialog cards fit on a phone', async ({ page }) => {
+  await page.goto('cars');
+  // the first iPhone SE and the later ones
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 667 });
+    await page.getByTestId('button-car-create').click();
+    await expectCardHeaderButtonsFit(page);
+    await page.keyboard.press('Escape');
+  }
 });

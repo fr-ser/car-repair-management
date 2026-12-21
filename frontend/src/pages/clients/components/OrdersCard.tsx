@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 
 import * as apiService from '@/src/services/backend-service';
 import { ORDER_STATUS } from '@/src/types/orders';
+import { wrappingCardHeaderStyles } from '@/src/utils/cardStyles';
 import { orderStatusLabel } from '@/src/utils/labels';
 
 function statusColor(
@@ -71,7 +72,7 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
             {t('clients.orders.showAll')}
           </Button>
         }
-        sx={{ pb: 1 }}
+        sx={wrappingCardHeaderStyles}
       />
       <CardContent sx={{ pt: 0, '&:last-child': { pb: 1 } }}>
         {isLoading ? (
