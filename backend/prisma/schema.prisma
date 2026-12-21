@@ -173,3 +173,26 @@ model DocumentPosition {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// The device of the latest page load of each user, shown on the debug page (see "Device of the user" in DEVELOPMENT.md)
+// createdAt is the first page load, updatedAt the latest
+model LastPageLoad {
+  userName String @id
+
+  // read from the user agent; null where it tells nothing
+  deviceType String? // e.g. "mobile", "tablet" or "desktop"
+  os         String? // name and version, e.g. "iOS 26.0"
+  browser    String? // name and version, e.g. "Safari 26.0"
+
+  // in CSS pixels
+  screenWidth  Int
+  screenHeight Int
+  windowWidth  Int
+  windowHeight Int
+  pixelRatio   Float
+  touchPoints  Int
+  userAgent    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

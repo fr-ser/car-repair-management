@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
+import { LastPageLoad } from '@/src/generated/prisma/client';
+
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 /** The major tables, by their name in the database, so the SQL tab of the debug page can query them */
@@ -37,5 +39,12 @@ export class DatabaseOverviewService {
       count: results[table]._count,
       lastCreatedAt: results[table]._max.createdAt,
     }));
+  }
+
+  /** The latest page load of each user, the most recent first */
+  getLastPageLoads(): Promise<LastPageLoad[]> {
+    return this.prisma.lastPageLoad.findMany({
+      orderBy: { updatedAt: 'desc' },
+    });
   }
 }

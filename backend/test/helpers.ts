@@ -18,6 +18,7 @@ export async function resetDatabase(prisma: PrismaService) {
     prisma.article.deleteMany(),
     prisma.car.deleteMany(),
     prisma.client.deleteMany(),
+    prisma.lastPageLoad.deleteMany(),
   ]);
 }
 
