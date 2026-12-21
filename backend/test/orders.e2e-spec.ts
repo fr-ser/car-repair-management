@@ -170,32 +170,103 @@ describe('Orders e2e', () => {
     await app.asUser().delete('/api/orders/999999').expectStatus(404);
   });
 
-  it('lists only orders in progress in the pending overview', async () => {
-    await createOrder({ ...orderWith([]), title: 'Open job' });
-    await createOrder({
-      ...orderWith([]),
-      title: 'Finished job',
-      status: OrderStatus.DONE,
-    });
-    await createOrder({
-      ...orderWith([]),
-      title: 'Cancelled job',
-      status: OrderStatus.CANCELLED,
+  describe('not invoiced overview', () => {
+    async function createDocument(orderId: number, type: string) {
+      await app
+        .asUser()
+        .post('/api/documents')
+        .withBody({ orderId, type })
+        .expectStatus(201);
+    }
+
+    async function fetchNotInvoiced(
+      query: Record<string, string> = { page: '1' },
+    ) {
+      const response = await app
+        .asUser()
+        .get('/api/orders/overview/not-invoiced')
+        .withQueryParams(query)
+        .expectStatus(200)
+        .toss();
+      return response.body as {
+        data: {
+          title: string;
+          car: { licensePlate: string };
+          client: { lastName: string };
+        }[];
+        meta: { totalItems: number };
+      };
+    }
+
+    function order(title: string, orderDate = '2026-03-17') {
+      // documents need at least one item
+      return { ...orderWith([item(0, undefined, '1')]), title, orderDate };
+    }
+
+    it('lists only orders without an invoice, whatever their status', async () => {
+      await createOrder(order('Without document'));
+      const withOffer = await createOrder(order('With offer'));
+      await createDocument(withOffer, 'offer');
+      const invoiced = await createOrder(order('Invoiced'));
+      await createDocument(invoiced, 'invoice');
+      await createOrder({ ...order('Done'), status: OrderStatus.DONE });
+      await createOrder({
+        ...order('Cancelled'),
+        status: OrderStatus.CANCELLED,
+      });
+
+      const body = await fetchNotInvoiced();
+
+      expect(body.data.map(({ title }) => title).sort()).toEqual([
+        'Cancelled',
+        'Done',
+        'With offer',
+        'Without document',
+      ]);
+      expect(body.data[0].car.licensePlate).toBe('TEST 1');
+      expect(body.data[0].client.lastName).toBe('Smith');
+      expect(body.meta.totalItems).toBe(4);
     });
 
-    const response = await app
-      .asUser()
-      .get('/api/orders/overview/pending')
-      .expectStatus(200)
-      .toss();
+    it('sorts by order date, newest first, and paginates', async () => {
+      await createOrder(order('Middle', '2026-02-01'));
+      await createOrder(order('Oldest', '2026-01-01'));
+      await createOrder(order('Newest', '2026-03-01'));
 
-    const body = response.body as {
-      data: { title: string; car: { licensePlate: string } }[];
-      meta: { totalItems: number };
-    };
-    expect(body.data.map(({ title }) => title)).toEqual(['Open job']);
-    expect(body.data[0].car.licensePlate).toBe('TEST 1');
-    expect(body.meta.totalItems).toBe(1);
+      const firstPage = await fetchNotInvoiced({ limit: '2' });
+      const secondPage = await fetchNotInvoiced({ limit: '2', page: '2' });
+
+      expect(firstPage.data.map(({ title }) => title)).toEqual([
+        'Newest',
+        'Middle',
+      ]);
+      expect(firstPage.meta.totalItems).toBe(3);
+      expect(secondPage.data.map(({ title }) => title)).toEqual(['Oldest']);
+    });
+
+    it('searches in order, car and client', async () => {
+      await createOrder(order('Brake job'));
+      await createOrder(order('100% check'));
+
+      expect(
+        (await fetchNotInvoiced({ search: 'brake' })).data.map(
+          ({ title }) => title,
+        ),
+      ).toEqual(['Brake job']);
+      expect((await fetchNotInvoiced({ search: 'smi' })).meta.totalItems).toBe(
+        2,
+      );
+      expect(
+        (await fetchNotInvoiced({ search: 'test 1' })).meta.totalItems,
+      ).toBe(2);
+      // % and _ are matched literally, not as wildcards
+      expect(
+        (await fetchNotInvoiced({ search: '0%' })).data.map(
+          ({ title }) => title,
+        ),
+      ).toEqual(['100% check']);
+      expect((await fetchNotInvoiced({ search: '_' })).meta.totalItems).toBe(0);
+    });
   });
 
   it('filters the order list by car', async () => {

@@ -10,6 +10,8 @@ import {
   Query,
 } from '@nestjs/common';
 
+import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
+
 import {
   CreateOrderDto,
   OrdersListQueryDto,
@@ -31,9 +33,9 @@ export class OrdersController {
     return this.ordersService.findAll(query);
   }
 
-  @Get('overview/pending')
-  findPendingOverview(@Query() query: OrdersListQueryDto) {
-    return this.ordersService.findPendingOverview(query);
+  @Get('overview/not-invoiced')
+  findNotInvoicedOverview(@Query() query: SearchPaginationQueryDto) {
+    return this.ordersService.findNotInvoicedOverview(query);
   }
 
   @Get(':id')

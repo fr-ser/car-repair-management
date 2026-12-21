@@ -230,7 +230,9 @@ const de = {
     deleteMessage: 'Möchten Sie den Auftrag "{{title}}" wirklich löschen?',
   },
   overview: {
-    pendingOrders: 'Offene Aufträge',
+    notInvoicedOrders: 'Nicht abgerechnete Aufträge',
+    notInvoicedOrdersHint:
+      'Aufträge, zu denen noch keine Rechnung erstellt wurde.',
     search: 'Suche nach Kunde, Unternehmen, ID, Auftrag oder Kennzeichen',
     clientOrCompany: 'Kunde/Unternehmen',
   },

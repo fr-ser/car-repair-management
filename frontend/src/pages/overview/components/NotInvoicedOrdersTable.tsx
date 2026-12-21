@@ -23,10 +23,10 @@ import { useTranslation } from 'react-i18next';
 
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
-import { BackendPendingOrder } from '@/src/types/backend-contracts';
+import { BackendOverviewOrder } from '@/src/types/backend-contracts';
 import { clientOptionLabel } from '@/src/utils/clients';
 
-export function PendingOrdersTable() {
+export function NotInvoicedOrdersTable() {
   const { t } = useTranslation();
   const {
     items: orders,
@@ -36,8 +36,8 @@ export function PendingOrdersTable() {
     rowsPerPage,
     searchTerm,
     handlers,
-  } = useTableData<BackendPendingOrder>('pending-orders', (p, l, s) =>
-    apiClient.fetchPendingOrders(p, l, s),
+  } = useTableData<BackendOverviewOrder>('not-invoiced-orders', (p, l, s) =>
+    apiClient.fetchNotInvoicedOrders(p, l, s),
   );
 
   return (

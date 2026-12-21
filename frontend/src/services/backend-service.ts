@@ -10,8 +10,8 @@ import {
   BackendDocument,
   BackendDocumentWithPositions,
   BackendOrderWithPositions,
+  BackendOverviewOrder,
   BackendPaginatedResponse,
-  BackendPendingOrder,
 } from '@/src/types/backend-contracts';
 import { CreateCarRequest, UpdateCarRequest } from '@/src/types/cars';
 import { CreateClientRequest } from '@/src/types/clients';
@@ -176,9 +176,9 @@ export function fetchOrders(
   return apiFetch<BackendPaginatedResponse<BackendOrderWithPositions>>(url);
 }
 
-export function fetchPendingOrders(page = 0, limit = 10, search = '') {
-  return apiFetch<BackendPaginatedResponse<BackendPendingOrder>>(
-    paginatedUrl('/api/orders/overview/pending', page, limit, search),
+export function fetchNotInvoicedOrders(page = 0, limit = 10, search = '') {
+  return apiFetch<BackendPaginatedResponse<BackendOverviewOrder>>(
+    paginatedUrl('/api/orders/overview/not-invoiced', page, limit, search),
   );
 }
 

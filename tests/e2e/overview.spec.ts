@@ -1,13 +1,49 @@
 import { expect, test } from '@playwright/test';
 
-test('view-pending-orders-overview', async ({ page }) => {
+import { deleteRow, fillNewOrder } from './helpers';
+
+test('not-invoiced-orders-overview', async ({ page }) => {
+  const uniqueTitle = `Overview Auftrag ${Date.now()}`;
+  await fillNewOrder(page, uniqueTitle, '17032026');
+  await page.getByRole('button', { name: 'Position hinzufügen' }).click();
+  await page.getByTestId('position-description-0').fill('Test service');
+  await page.getByLabel('Preis/Einheit').fill('50');
+  await page.getByLabel('Menge').fill('1');
+  await page.getByTestId('button-order-save').click();
+  await expect(page.getByText('Auftrag erstellt')).toBeVisible();
+
+  // The new order has no invoice yet
   await page.goto('overview');
-
-  // "Offene Aufträge" tab should be visible
   await expect(
-    page.getByRole('tab', { name: 'Offene Aufträge' }),
+    page.getByRole('tab', { name: 'Nicht abgerechnete Aufträge' }),
   ).toBeVisible();
+  await page.getByPlaceholder(/^Suche nach Kunde/).fill(uniqueTitle);
+  await expect(page.getByText(uniqueTitle)).toBeVisible();
 
-  // The seeded in-progress order must appear in the pending orders table
-  await expect(page.getByText('Test Order 2')).toBeVisible();
+  // Once invoiced, it leaves the overview
+  await page.goto('orders');
+  const orderRow = page
+    .getByTestId(/order-row-.*/)
+    .filter({ hasText: uniqueTitle });
+  await orderRow.click();
+  await page.getByTestId('button-order-save-as-invoice').click();
+  await expect(page).toHaveURL(/\/documents\/\d+/, { timeout: 15_000 });
+  const documentId = new URL(page.url()).pathname.split('/').pop();
+
+  await page.goto('overview');
+  // Wait for the search result, so the check cannot pass while it loads
+  const searchResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes('/api/orders/overview/not-invoiced') &&
+      new URL(response.url()).searchParams.get('search') === uniqueTitle,
+  );
+  await page.getByPlaceholder(/^Suche nach Kunde/).fill(uniqueTitle);
+  await searchResponse;
+  await expect(page.getByText(uniqueTitle)).toBeHidden();
+
+  // Cleanup: delete the invoice and the order
+  await page.goto('documents');
+  await deleteRow(page.getByTestId(`document-row-${documentId}`));
+  await page.goto('orders');
+  await deleteRow(orderRow);
 });
