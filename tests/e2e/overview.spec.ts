@@ -47,3 +47,53 @@ test('not-invoiced-orders-overview', async ({ page }) => {
   await page.goto('orders');
   await deleteRow(orderRow);
 });
+
+test('cancel-and-delete-from-not-invoiced-orders-overview', async ({
+  page,
+}) => {
+  const titles = [
+    `Overview cancel ${Date.now()}`,
+    `Overview delete ${Date.now()}`,
+  ];
+  for (const title of titles) {
+    await fillNewOrder(page, title, '17032026');
+    await page.getByTestId('button-order-save').click();
+    await expect(page.getByText('Auftrag erstellt')).toBeVisible();
+  }
+
+  await page.goto('overview');
+  const search = page.getByPlaceholder(/^Suche nach Kunde/);
+  const row = (title: string) =>
+    page.getByTestId(/^not-invoiced-order-row-/).filter({ hasText: title });
+
+  // Cancelled orders leave the overview, but stay in the order list
+  await search.fill(titles[0]);
+  await row(titles[0])
+    .getByTestId(/^button-order-cancel-/)
+    .click();
+  await page.getByTestId('confirm-dialog-button-confirm').click();
+  await expect(
+    page.getByText('Auftrag wurde als abgebrochen markiert'),
+  ).toBeVisible();
+  await expect(row(titles[0])).toBeHidden();
+
+  await search.fill(titles[1]);
+  await row(titles[1])
+    .getByTestId(/^button-order-delete-/)
+    .click();
+  await page.getByTestId('confirm-dialog-button-confirm').click();
+  await expect(page.getByText('Auftrag wurde gelöscht')).toBeVisible();
+  await expect(row(titles[1])).toBeHidden();
+
+  await page.goto('orders');
+  const orderRow = page
+    .getByTestId(/order-row-.*/)
+    .filter({ hasText: titles[0] });
+  await expect(orderRow).toBeVisible();
+  await expect(
+    page.getByTestId(/order-row-.*/).filter({ hasText: titles[1] }),
+  ).toBeHidden();
+
+  // Cleanup
+  await deleteRow(orderRow);
+});

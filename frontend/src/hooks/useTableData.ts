@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -28,17 +28,21 @@ export default function useTableData<T>(
   const { showNotification } = useNotification();
   const { t } = useTranslation();
 
+  const baseKey = typeof queryKey === 'string' ? [queryKey] : queryKey;
   // The rows always come from the query for the current page and search,
   // so a slow response for an older page or search can never overwrite them.
   const queryResult = useQuery({
-    queryKey: [
-      ...(typeof queryKey === 'string' ? [queryKey] : queryKey),
-      page,
-      rowsPerPage,
-      debouncedSearchTerm,
-    ],
+    queryKey: [...baseKey, page, rowsPerPage, debouncedSearchTerm],
     queryFn: () => fetchFn(page, rowsPerPage, debouncedSearchTerm),
-    placeholderData: keepPreviousData,
+    // While another page or search loads the previous rows stay, to avoid a
+    // flicker; after a change of the filters they would be wrong, so the
+    // table shows its spinner instead
+    placeholderData: (previousData, previousQuery) =>
+      baseKey.every((part, index) =>
+        Object.is(part, previousQuery?.queryKey[index]),
+      )
+        ? previousData
+        : undefined,
   });
 
   const { error } = queryResult;

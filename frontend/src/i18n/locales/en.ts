@@ -233,6 +233,12 @@ const en: typeof de = {
     notInvoicedOrdersHint:
       'Orders without an invoice yet (except cancelled ones).',
     hideOrdersWithOffer: 'Hide orders with a cost estimate',
+    cancelOrder: 'Mark as cancelled',
+    cancelOrderTitle: 'Confirmation - cancel order - {{title}}',
+    cancelOrderMessage:
+      'Do you really want to mark the order "{{title}}" as cancelled? It then no longer appears in this overview.',
+    orderCancelled: 'Order was marked as cancelled',
+    deleteOrder: 'Delete order',
     search: 'Search by client, company, ID, order or license plate',
     clientOrCompany: 'Client/company',
   },

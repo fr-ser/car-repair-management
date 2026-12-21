@@ -13,6 +13,7 @@ function setup<T>(
     limit: number,
     search: string,
   ) => Promise<{ data: T[]; meta: { totalItems: number } }>,
+  queryKey: () => string | readonly unknown[] = () => 'items',
 ) {
   const showNotification = vi.fn();
   const queryClient = new QueryClient({
@@ -25,7 +26,9 @@ function setup<T>(
       </NotificationContext>
     </QueryClientProvider>
   );
-  const hook = renderHook(() => useTableData('items', fetchFn), { wrapper });
+  const hook = renderHook(() => useTableData(queryKey(), fetchFn), {
+    wrapper,
+  });
   return { ...hook, showNotification };
 }
 
@@ -69,6 +72,48 @@ describe('useTableData', () => {
       slowFirstPage.resolve({ data: ['page 0'], meta: { totalItems: 20 } }),
     );
     expect(result.current.items).toEqual(['page 1']);
+  });
+
+  it('keeps the previous rows while another page loads', async () => {
+    const secondPage = deferred<{
+      data: string[];
+      meta: { totalItems: number };
+    }>();
+    const { result } = setup((page: number) =>
+      page === 0
+        ? Promise.resolve({ data: ['page 0'], meta: { totalItems: 20 } })
+        : secondPage.promise,
+    );
+    await waitFor(() => expect(result.current.items).toEqual(['page 0']));
+
+    act(() => result.current.handlers.onPageChange(null, 1));
+
+    expect(result.current.isPending).toBe(false);
+    expect(result.current.items).toEqual(['page 0']);
+  });
+
+  it('drops the previous rows while a changed filter loads', async () => {
+    let filter = 'all';
+    const filtered = deferred<{
+      data: string[];
+      meta: { totalItems: number };
+    }>();
+    const { result, rerender } = setup(
+      () =>
+        filter === 'all'
+          ? Promise.resolve({ data: ['all'], meta: { totalItems: 1 } })
+          : filtered.promise,
+      () => ['items', filter],
+    );
+    await waitFor(() => expect(result.current.items).toEqual(['all']));
+
+    filter = 'some';
+    rerender();
+
+    expect(result.current.isPending).toBe(true);
+    expect(result.current.items).toEqual([]);
+    filtered.resolve({ data: ['some'], meta: { totalItems: 1 } });
+    await waitFor(() => expect(result.current.items).toEqual(['some']));
   });
 
   it('shows a notification when loading fails', async () => {
