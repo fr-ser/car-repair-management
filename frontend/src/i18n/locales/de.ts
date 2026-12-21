@@ -241,7 +241,7 @@ const de = {
     orderCancelled: 'Auftrag wurde als abgebrochen markiert',
     deleteOrder: 'Auftrag löschen',
     search: 'Suche nach Kunde, Unternehmen, ID, Auftrag oder Kennzeichen',
-    clientOrCompany: 'Kunde/Unternehmen',
+    clientOrCompany: 'Kunde / Unternehmen',
   },
   documents: {
     title: 'Dokumente',

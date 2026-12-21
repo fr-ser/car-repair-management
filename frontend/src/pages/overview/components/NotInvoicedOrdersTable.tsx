@@ -134,27 +134,51 @@ export function NotInvoicedOrdersTable() {
           ) : (
             <Box>
               <TableContainer component={Paper}>
-                <Table>
+                {/*
+                  The column widths are set per screen size instead of following the content, so a long
+                  word cannot widen the table beyond the screen: it is hyphenated where the browser
+                  knows German, or else broken. On phones the cells also get less padding.
+                */}
+                <Table
+                  sx={{
+                    tableLayout: 'fixed',
+                    '& .MuiTableCell-root': {
+                      px: { xs: 1, sm: 2 },
+                      overflowWrap: 'anywhere',
+                      hyphens: 'auto',
+                    },
+                  }}
+                >
                   <TableHead>
                     <TableRow>
                       <TableCell
-                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
+                        sx={{
+                          display: { xs: 'none', md: 'table-cell' },
+                          width: 140,
+                        }}
                       >
                         {t('orders.orderNumber')}
                       </TableCell>
                       <TableCell>{t('orders.orderTitle')}</TableCell>
+                      {/* the car shows from md on: on smaller screens the title and the client need the room */}
                       <TableCell
-                        sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
                       >
                         {t('orders.car')}
                       </TableCell>
                       <TableCell>{t('overview.clientOrCompany')}</TableCell>
                       <TableCell
-                        sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                        sx={{
+                          display: { xs: 'none', sm: 'table-cell' },
+                          width: 120,
+                        }}
                       >
                         {t('orders.date')}
                       </TableCell>
-                      <TableCell>{/* actions */}</TableCell>
+                      {/* on phones the buttons are stacked */}
+                      <TableCell sx={{ width: { xs: 48, sm: 96 } }}>
+                        {/* actions */}
+                      </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -172,7 +196,7 @@ export function NotInvoicedOrdersTable() {
                         </TableCell>
                         <TableCell>{order.title}</TableCell>
                         <TableCell
-                          sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
                         >
                           <EntityLink href={`/cars/${order.carId}`}>
                             {[order.car.carNumber, order.car.licensePlate]
@@ -186,32 +210,43 @@ export function NotInvoicedOrdersTable() {
                           </EntityLink>
                         </TableCell>
                         <TableCell
-                          sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                          sx={{
+                            display: { xs: 'none', sm: 'table-cell' },
+                            whiteSpace: 'nowrap',
+                          }}
                         >
                           {order.orderDate}
                         </TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          <Tooltip title={t('overview.cancelOrder')}>
-                            <IconButton
-                              size="small"
-                              onClick={() => handleCancelOrder(order)}
-                              aria-label={t('overview.cancelOrder')}
-                              data-testid={`button-order-cancel-${order.id}`}
-                            >
-                              <BlockIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={t('overview.deleteOrder')}>
-                            <IconButton
-                              size="small"
-                              color="error"
-                              onClick={() => handleDeleteOrder(order)}
-                              aria-label={t('overview.deleteOrder')}
-                              data-testid={`button-order-delete-${order.id}`}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                        <TableCell>
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              flexDirection: { xs: 'column', sm: 'row' },
+                              alignItems: 'center',
+                            }}
+                          >
+                            <Tooltip title={t('overview.cancelOrder')}>
+                              <IconButton
+                                size="small"
+                                onClick={() => handleCancelOrder(order)}
+                                aria-label={t('overview.cancelOrder')}
+                                data-testid={`button-order-cancel-${order.id}`}
+                              >
+                                <BlockIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={t('overview.deleteOrder')}>
+                              <IconButton
+                                size="small"
+                                color="error"
+                                onClick={() => handleDeleteOrder(order)}
+                                aria-label={t('overview.deleteOrder')}
+                                data-testid={`button-order-delete-${order.id}`}
+                              >
+                                <DeleteIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </Box>
                         </TableCell>
                       </TableRow>
                     ))}
