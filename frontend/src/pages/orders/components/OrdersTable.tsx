@@ -1,7 +1,6 @@
 import {
   AddBox as AddBoxIcon,
   Delete as DeleteIcon,
-  OpenInNew as OpenInNewIcon,
   Receipt as ReceiptIcon,
   Search as SearchIcon,
 } from '@mui/icons-material';
@@ -24,17 +23,19 @@ import TableHead from '@mui/material/TableHead';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import EntityLink from '@/src/components/EntityLink';
+import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendOrderWithPositions } from '@/src/types/backend-contracts';
 import { clientDisplayName, clientOptionLabel } from '@/src/utils/clients';
+import { columnFrom, fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 import { tableRowStyles } from '@/src/utils/tableStyles';
 
 type OrdersTableProps = {
@@ -196,133 +197,84 @@ export default function OrdersTable({
           ) : (
             <Box>
               <TableContainer component={Paper}>
-                <Table>
+                {/* the columns that do not fit on smaller screens are shown below the title there */}
+                <Table sx={fitOnPhoneSx}>
                   <TableHead>
                     <TableRow>
-                      <TableCell
-                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('md')}>
                         {t('orders.orderNumber')}
                       </TableCell>
                       <TableCell>{t('orders.orderTitle')}</TableCell>
-                      <TableCell
-                        sx={{ display: { xs: 'none', sm: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('sm')}>
                         {t('cars.licensePlate')}
                       </TableCell>
-                      <TableCell
-                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('md')}>
                         {t('orders.client')}
                       </TableCell>
-                      <TableCell
-                        sx={{ display: { xs: 'none', sm: 'table-cell' } }}
-                      >
-                        {t('orders.date')}
-                      </TableCell>
+                      {/* the date has a column on all screens, the title shares the row only with the delete button */}
+                      <TableCell>{t('orders.date')}</TableCell>
                       <TableCell>{/* actions */}</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {orders.map((order) => (
-                      <TableRow
-                        key={order.id}
-                        hover
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => handleEditOrder(order.id)}
-                        data-testid={`order-row-${order.id}`}
-                        sx={tableRowStyles}
-                      >
-                        <TableCell
-                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
+                    {orders.map((order) => {
+                      const car = (
+                        <EntityLink href={`/cars/${order.carId}`}>
+                          {[order.car.carNumber, order.car.licensePlate]
+                            .filter(Boolean)
+                            .join(' – ')}
+                        </EntityLink>
+                      );
+                      const client = (
+                        <EntityLink href={`/clients/${order.clientId}`}>
+                          {clientOptionLabel(order.client)}
+                        </EntityLink>
+                      );
+                      return (
+                        <TableRow
+                          key={order.id}
+                          hover
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => handleEditOrder(order.id)}
+                          data-testid={`order-row-${order.id}`}
+                          sx={tableRowStyles}
                         >
-                          {order.orderNumber}
-                        </TableCell>
-                        <TableCell>{order.title}</TableCell>
-                        <TableCell
-                          sx={{ display: { xs: 'none', sm: 'table-cell' } }}
-                        >
-                          <Box
-                            component="span"
-                            sx={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                            }}
-                          >
-                            {[order.car.carNumber, order.car.licensePlate]
-                              .filter(Boolean)
-                              .join(' – ')}
-                            <Tooltip title={t('common.openInNewTab')}>
-                              <IconButton
-                                component="a"
-                                href={`/cars/${order.carId}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                size="small"
-                                sx={{
-                                  p: 0.25,
-                                  ml: 0.5,
-                                  color: 'action.active',
-                                }}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <OpenInNewIcon sx={{ fontSize: 14 }} />
-                              </IconButton>
-                            </Tooltip>
-                          </Box>
-                        </TableCell>
-                        <TableCell
-                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                        >
-                          <Box
-                            component="span"
-                            sx={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                            }}
-                          >
-                            {clientOptionLabel(order.client)}
-                            <Tooltip title={t('common.openInNewTab')}>
-                              <IconButton
-                                component="a"
-                                href={`/clients/${order.clientId}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                size="small"
-                                sx={{
-                                  p: 0.25,
-                                  ml: 0.5,
-                                  color: 'action.active',
-                                }}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <OpenInNewIcon sx={{ fontSize: 14 }} />
-                              </IconButton>
-                            </Tooltip>
-                          </Box>
-                        </TableCell>
-                        <TableCell
-                          sx={{ display: { xs: 'none', sm: 'table-cell' } }}
-                        >
-                          {order.orderDate}
-                        </TableCell>
-                        <TableCell>
-                          <IconButton
-                            className="deleteButton"
-                            edge="end"
-                            size="small"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleDeleteOrder(order);
-                            }}
-                            color="error"
-                            data-testid={`button-order-delete-${order.id}`}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                          <TableCell sx={columnFrom('md')}>
+                            {order.orderNumber}
+                          </TableCell>
+                          <TableCell>
+                            {order.title}
+                            <StackedValue columnFrom="sm">{car}</StackedValue>
+                            <StackedValue columnFrom="md">
+                              {client}
+                            </StackedValue>
+                            <StackedValue columnFrom="md">
+                              {order.orderNumber}
+                            </StackedValue>
+                          </TableCell>
+                          <TableCell sx={columnFrom('sm')}>{car}</TableCell>
+                          <TableCell sx={columnFrom('md')}>{client}</TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            {order.orderDate}
+                          </TableCell>
+                          <TableCell>
+                            <IconButton
+                              className="deleteButton"
+                              edge="end"
+                              size="small"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleDeleteOrder(order);
+                              }}
+                              color="error"
+                              data-testid={`button-order-delete-${order.id}`}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </TableContainer>

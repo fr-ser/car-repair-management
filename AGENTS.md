@@ -102,6 +102,11 @@ Every text it shows goes through `t()` with a key in `frontend/src/i18n/locales/
 Documents (invoices, offers: `DocumentView`, the backend PDFs and e-invoices) and emails are for the shop's clients or are sent by the backend: they stay German and do not use the translations.
 Numbers and prices keep the German format in every language, as they are shared with the documents.
 
+Every page must also be usable on a phone; the reference phone is the iPhone SE (375 px wide, Playwright's `iPhone SE (3rd gen)`), and pages must not overflow at the 320 px of the first iPhone SE.
+On smaller screens, change the layout instead of hiding information.
+A table column that does not fit is hidden with `columnFrom` (`frontend/src/utils/responsiveColumns.ts`) and its value is shown below the main value of the row with `StackedValue` and the same breakpoint; tables use `fitOnPhoneSx` for their cells.
+Check phone layouts with e2e tests at these widths (see `tests/e2e/tables.spec.ts`).
+
 ### Data model
 
 **Client** — has many **Cars** (optional FK).

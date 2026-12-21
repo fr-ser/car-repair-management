@@ -28,12 +28,14 @@ import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendDocument } from '@/src/types/backend-contracts';
 import { documentTypeLabel } from '@/src/utils/labels';
+import { columnFrom, fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 import { tableRowStyles } from '@/src/utils/tableStyles';
 
 type DocumentsTableProps = {
@@ -191,7 +193,8 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
           ) : (
             <Box>
               <TableContainer component={Paper}>
-                <Table>
+                {/* the columns that do not fit on smaller screens are shown below the main value there */}
+                <Table sx={fitOnPhoneSx}>
                   <TableHead>
                     <TableRow>
                       <TableCell padding="checkbox">
@@ -202,82 +205,84 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
                         />
                       </TableCell>
                       <TableCell>{t('documents.number')}</TableCell>
-                      <TableCell
-                        sx={{ display: { xs: 'none', sm: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('sm')}>
                         {t('documents.typeLabel')}
                       </TableCell>
                       <TableCell>{t('documents.date')}</TableCell>
-                      <TableCell
-                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('md')}>
                         {t('documents.client')}
                       </TableCell>
-                      <TableCell
-                        sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                      >
+                      <TableCell sx={columnFrom('md')}>
                         {t('documents.car')}
                       </TableCell>
                       <TableCell>{/* actions */}</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {documents.map((doc) => (
-                      <TableRow
-                        key={doc.id}
-                        hover
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => handleViewDocument(doc.id)}
-                        data-testid={`document-row-${doc.id}`}
-                        sx={tableRowStyles}
-                      >
-                        <TableCell padding="checkbox">
-                          <Checkbox
-                            checked={selectedIds.has(doc.id)}
-                            onClick={(event) => event.stopPropagation()}
-                            onChange={() => handleToggleSelect(doc.id)}
-                          />
-                        </TableCell>
-                        <TableCell>{doc.documentNumber}</TableCell>
-                        <TableCell
-                          sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                    {documents.map((doc) => {
+                      const client = [
+                        doc.clientCompany,
+                        doc.clientFirstName,
+                        doc.clientLastName,
+                      ]
+                        .filter(Boolean)
+                        .join(' ');
+                      return (
+                        <TableRow
+                          key={doc.id}
+                          hover
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => handleViewDocument(doc.id)}
+                          data-testid={`document-row-${doc.id}`}
+                          sx={tableRowStyles}
                         >
-                          {documentTypeLabel(doc.type, t)}
-                        </TableCell>
-                        <TableCell>{doc.documentDate}</TableCell>
-                        <TableCell
-                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                        >
-                          {[
-                            doc.clientCompany,
-                            doc.clientFirstName,
-                            doc.clientLastName,
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                        </TableCell>
-                        <TableCell
-                          sx={{ display: { xs: 'none', md: 'table-cell' } }}
-                        >
-                          {doc.carLicensePlate}
-                        </TableCell>
-                        <TableCell>
-                          <IconButton
-                            className="deleteButton"
-                            edge="end"
-                            size="small"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleDeleteDocument(doc);
-                            }}
-                            color="error"
-                            data-testid={`button-document-delete-${doc.id}`}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                          <TableCell padding="checkbox">
+                            <Checkbox
+                              checked={selectedIds.has(doc.id)}
+                              onClick={(event) => event.stopPropagation()}
+                              onChange={() => handleToggleSelect(doc.id)}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            {doc.documentNumber}
+                            <StackedValue columnFrom="sm">
+                              {documentTypeLabel(doc.type, t)}
+                            </StackedValue>
+                            <StackedValue columnFrom="md">
+                              {client}
+                            </StackedValue>
+                            <StackedValue columnFrom="md">
+                              {doc.carLicensePlate}
+                            </StackedValue>
+                          </TableCell>
+                          <TableCell sx={columnFrom('sm')}>
+                            {documentTypeLabel(doc.type, t)}
+                          </TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            {doc.documentDate}
+                          </TableCell>
+                          <TableCell sx={columnFrom('md')}>{client}</TableCell>
+                          <TableCell sx={columnFrom('md')}>
+                            {doc.carLicensePlate}
+                          </TableCell>
+                          <TableCell>
+                            <IconButton
+                              className="deleteButton"
+                              edge="end"
+                              size="small"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleDeleteDocument(doc);
+                              }}
+                              color="error"
+                              data-testid={`button-document-delete-${doc.id}`}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </TableContainer>
