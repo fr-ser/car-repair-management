@@ -279,7 +279,7 @@ const de = {
     tabs: {
       logs: 'Logs',
       fail2ban: 'fail2ban',
-      database: 'Datenbank',
+      activity: 'Aktivität',
       sql: 'SQL',
     },
     logs: {
@@ -297,6 +297,23 @@ const de = {
       search: 'Suchen',
       download: 'Herunterladen',
       noMatches: 'Keine Treffer',
+    },
+    activity: {
+      users: 'Letzter Seitenaufruf je Benutzer',
+      database: 'Datenbank',
+      noPageLoads: 'Noch kein Benutzer hat die App geöffnet.',
+      user: 'Benutzer',
+      lastPageLoad: 'Letzter Seitenaufruf',
+      device: 'Gerät',
+      window: 'Fenster',
+      screen: 'Bildschirm',
+      unknown: 'Unbekannt',
+      deviceTypes: {
+        mobile: 'Handy',
+        tablet: 'Tablet',
+        desktop: 'Computer',
+        tv: 'Fernseher',
+      },
     },
     database: {
       data: 'Daten',

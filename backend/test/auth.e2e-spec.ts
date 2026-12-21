@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { IncomingMessage } from 'http';
 import pactum from 'pactum';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 
@@ -70,6 +70,11 @@ describe('Auth e2e', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 ' +
       '(KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 
+    // the tests of this file do not empty the database (resetDb: false)
+    beforeEach(async () => {
+      await app.prisma.lastPageLoad.deleteMany();
+    });
+
     afterEach(() => {
       vi.restoreAllMocks();
     });
@@ -94,12 +99,89 @@ describe('Auth e2e', () => {
       ]);
     });
 
-    it('lets the read-only user report the device', async () => {
+    it('stores the device as the latest page load of the user', async () => {
+      await app
+        .asUser()
+        .post('/api/auth/device')
+        .withHeaders('User-Agent', iPhoneUserAgent)
+        .withBody(device)
+        .expectStatus(204);
+
+      expect(await app.prisma.lastPageLoad.findMany()).toEqual([
+        {
+          userName: app.env('USERNAME'),
+          deviceType: 'mobile',
+          os: 'iOS 26.0',
+          browser: 'Safari 26.0',
+          ...device,
+          userAgent: iPhoneUserAgent,
+          createdAt: expect.any(Date),
+          updatedAt: expect.any(Date),
+        },
+      ]);
+    });
+
+    it('replaces the earlier page load of the same user and keeps the time of the first', async () => {
+      const report = (request: ReturnType<typeof app.asUser>, body: object) =>
+        request.post('/api/auth/device').withBody(body).expectStatus(204);
+      await report(app.asUser(), device);
+      await report(app.asAdministration(), device);
+      const [first, administration] = await app.prisma.lastPageLoad.findMany({
+        orderBy: { updatedAt: 'asc' },
+      });
+
+      const desktop = {
+        ...device,
+        screenWidth: 1920,
+        windowWidth: 1903,
+        touchPoints: 0,
+      };
+      await report(app.asUser(), desktop);
+
+      const user = await app.prisma.lastPageLoad.findUniqueOrThrow({
+        where: { userName: app.env('USERNAME') },
+      });
+      expect(user).toMatchObject({
+        createdAt: first.createdAt,
+        screenWidth: 1920,
+        windowWidth: 1903,
+        touchPoints: 0,
+      });
+      expect(user.updatedAt.getTime()).toBeGreaterThan(
+        administration.updatedAt.getTime(),
+      );
+      expect(
+        await app.prisma.lastPageLoad.findUniqueOrThrow({
+          where: { userName: app.env('ADMINISTRATION_USERNAME') },
+        }),
+      ).toEqual(administration);
+    });
+
+    it('stores no user agent for a request with an empty one', async () => {
+      await app
+        .asUser()
+        .post('/api/auth/device')
+        .withHeaders('User-Agent', '')
+        .withBody(device)
+        .expectStatus(204);
+
+      expect(await app.prisma.lastPageLoad.findMany()).toEqual([
+        expect.objectContaining({
+          deviceType: null,
+          os: null,
+          browser: null,
+          userAgent: null,
+        }),
+      ]);
+    });
+
+    it('does not let the read-only user report the device, as it stores data', async () => {
       await app
         .asReadOnly()
         .post('/api/auth/device')
         .withBody(device)
-        .expectStatus(204);
+        .expectStatus(403);
+      expect(await app.prisma.lastPageLoad.count()).toBe(0);
     });
 
     it('rejects an invalid device', async () => {

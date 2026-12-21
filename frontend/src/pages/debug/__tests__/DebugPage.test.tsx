@@ -6,6 +6,7 @@ import {
   fetchCurrentUser,
   fetchDatabaseOverview,
   fetchFail2banStatus,
+  fetchLastPageLoads,
   fetchLogs,
 } from '@/src/services/backend-service';
 import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
@@ -20,6 +21,7 @@ vi.mock('@/src/services/backend-service', async () => {
     fetchCurrentUser: vi.fn(),
     fetchDatabaseOverview: vi.fn(),
     fetchFail2banStatus: vi.fn(),
+    fetchLastPageLoads: vi.fn(),
     fetchLogs: vi.fn(),
   };
 });
@@ -38,8 +40,9 @@ async function renderAs(user: CurrentUser) {
 }
 
 beforeEach(() => {
-  // the database tab loads when the page opens
+  // the activity tab loads when the page opens
   vi.mocked(fetchDatabaseOverview).mockResolvedValue([]);
+  vi.mocked(fetchLastPageLoads).mockResolvedValue([]);
 });
 
 function fillForm() {
@@ -57,6 +60,7 @@ function fillForm() {
 describe('DebugPage', () => {
   beforeEach(async () => {
     await renderAs(administration);
+    fireEvent.click(screen.getByRole('tab', { name: 'Logs' }));
   });
 
   it('links to the filtered logs for downloading', () => {
@@ -162,14 +166,19 @@ describe('DebugPage', () => {
 });
 
 describe('DebugPage tabs', () => {
-  it('shows the logs first and keeps the inputs of a tab when switching', async () => {
+  it('shows the activity first and keeps the inputs of a tab when switching', async () => {
     await renderAs(administration);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Aktivität',
       'Logs',
       'fail2ban',
-      'Datenbank',
       'SQL',
     ]);
+    expect(await screen.findByTestId('user-activity-empty')).toBeVisible();
+    expect(screen.getByLabelText('Filter (Regex)')).not.toBeVisible();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Logs' }));
+    expect(screen.getByTestId('user-activity-empty')).not.toBeVisible();
     fireEvent.change(screen.getByLabelText('Filter (Regex)'), {
       target: { value: 'Dropbox' },
     });
@@ -184,7 +193,7 @@ describe('DebugPage tabs', () => {
   });
 });
 
-describe('DebugPage database overview', () => {
+describe('DebugPage activity', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -198,7 +207,6 @@ describe('DebugPage database overview', () => {
       { table: 'Order', count: 3, lastCreatedAt: '2026-02-01T11:00:00Z' },
     ]);
     await renderAs(administration);
-    fireEvent.click(screen.getByRole('tab', { name: 'Datenbank' }));
 
     const table = await screen.findByTestId('database-overview');
     const rows = within(table).getAllByRole('row');
@@ -212,6 +220,73 @@ describe('DebugPage database overview', () => {
       'KundenClient1.234Zuletzt erstellt: 01.02.2026, 09:30 (vor 3 Stunden)',
     );
     expect(rows[3]).toHaveTextContent('ArtikelArticle0Zuletzt erstellt: –');
+  });
+
+  it('shows the latest page load of each user', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-02-01T11:30:00Z'));
+    const iPhone = {
+      userName: 'workshop',
+      deviceType: 'mobile',
+      os: 'iOS 26.0',
+      browser: 'Safari 26.0',
+      screenWidth: 375,
+      screenHeight: 667,
+      windowWidth: 375,
+      windowHeight: 548,
+      pixelRatio: 2,
+      touchPoints: 5,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X)',
+      createdAt: '2026-01-01T08:00:00Z',
+      updatedAt: '2026-02-01T11:20:00Z',
+    };
+    vi.mocked(fetchLastPageLoads).mockResolvedValue([
+      iPhone,
+      {
+        ...iPhone,
+        userName: 'admin',
+        deviceType: null,
+        os: null,
+        browser: null,
+        screenWidth: 1920,
+        screenHeight: 1080,
+        windowWidth: 1903,
+        windowHeight: 959,
+        pixelRatio: 1.100000023841858,
+        touchPoints: 0,
+        userAgent: null,
+        updatedAt: '2026-01-29T11:30:00Z',
+      },
+    ]);
+    await renderAs(administration);
+
+    const table = await screen.findByTestId('user-activity');
+    const rows = within(table).getAllByRole('row');
+    expect(rows[0]).toHaveTextContent(
+      'BenutzerLetzter SeitenaufrufGerätFensterBildschirm',
+    );
+    // in German local time, and how long before loading it was
+    expect(rows[1]).toHaveTextContent(
+      'workshop01.02.2026, 12:20 (vor 10 Minuten)Handy, iOS 26.0, Safari 26.0Fenster: 375×548Bildschirm: 375×667, 2x',
+    );
+    // what the user agent did not tell is left out
+    expect(rows[2]).toHaveTextContent(
+      'admin29.01.2026, 12:30 (vor 3 Tagen)UnbekanntFenster: 1903×959Bildschirm: 1920×1080, 1,1x',
+    );
+    // the full user agent is in the tooltip of the device
+    expect(within(rows[1]).getByTitle(iPhone.userAgent)).toHaveTextContent(
+      'Handy, iOS 26.0, Safari 26.0',
+    );
+  });
+
+  it('reloads both tables', async () => {
+    await renderAs(administration);
+    await screen.findByTestId('user-activity-empty');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aktualisieren' }));
+
+    await vi.waitFor(() => expect(fetchLastPageLoads).toHaveBeenCalledTimes(2));
+    expect(fetchDatabaseOverview).toHaveBeenCalledTimes(2);
   });
 });
 

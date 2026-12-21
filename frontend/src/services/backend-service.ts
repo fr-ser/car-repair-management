@@ -394,6 +394,32 @@ export function fetchDatabaseOverview() {
   return apiFetch<TableOverview[]>('/api/database-overview');
 }
 
+/** The device of the latest page load of a user (see `reportDevice`) */
+export type LastPageLoad = {
+  userName: string;
+  /** Read from the user agent, e.g. "mobile"; null where it tells nothing */
+  deviceType: string | null;
+  os: string | null;
+  browser: string | null;
+  /** In CSS pixels, like the window size */
+  screenWidth: number;
+  screenHeight: number;
+  windowWidth: number;
+  windowHeight: number;
+  pixelRatio: number;
+  touchPoints: number;
+  userAgent: string | null;
+  /** ISO timestamp of the first page load */
+  createdAt: string;
+  /** ISO timestamp of the latest page load */
+  updatedAt: string;
+};
+
+/** The latest page load of each user, the most recent first */
+export function fetchLastPageLoads() {
+  return apiFetch<LastPageLoad[]>('/api/database-overview/last-page-loads');
+}
+
 /** An IP address that a fail2ban jail blocks in the firewall */
 export type Fail2banBan = {
   ip: string;
