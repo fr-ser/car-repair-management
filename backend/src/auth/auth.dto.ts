@@ -1,4 +1,14 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsPositive,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
+
+import type { ClientDevice } from '@/src/common/device';
 
 export class LoginDto {
   @IsString()
@@ -8,6 +18,38 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty()
   declare password: string;
+}
+
+export class ClientDeviceDto implements ClientDevice {
+  @IsInt()
+  @Min(0)
+  @Max(100_000)
+  declare screenWidth: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(100_000)
+  declare screenHeight: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(100_000)
+  declare windowWidth: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(100_000)
+  declare windowHeight: number;
+
+  @IsNumber()
+  @IsPositive()
+  @Max(100)
+  declare pixelRatio: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  declare touchPoints: number;
 }
 
 // The login of the workshop (USERNAME/PASSWORD): may use the whole app except the debug endpoints

@@ -10,11 +10,7 @@ import Card from '@mui/material/Card';
 import CardHeader from '@mui/material/CardHeader';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -26,9 +22,7 @@ import { documentTypeLabel } from '@/src/utils/labels';
 
 import { DocumentView } from './components/DocumentView';
 
-const queryClient = new QueryClient();
-
-function DocumentDetailContent() {
+export default function DocumentDetailPage() {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -162,13 +156,5 @@ function DocumentDetailContent() {
         </Card>
       )}
     </Box>
-  );
-}
-
-export default function DocumentDetailPage() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <DocumentDetailContent />
-    </QueryClientProvider>
   );
 }

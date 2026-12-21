@@ -23,9 +23,10 @@ src/
 ├── hooks/            # Reusable custom hooks
 ├── i18n/             # Translations of the web interface (see "Translations")
 ├── services/         # API calls, external services (e.g. fetch, axios, etc.)
+├── test-helpers/     # Shared helpers of the unit tests (e.g. rendering with a query client)
 ├── types/            # TypeScript type definitions & interfaces
 ├── utils/            # General utility functions (date formatters, validators, etc.)
-└── main.tsx          # App entry point with routes (or index.tsx)
+└── main.tsx          # App entry point with routes and the query client of the whole app
 ```
 
 ## Translations

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -8,6 +8,7 @@ import {
   fetchFail2banStatus,
   fetchLogs,
 } from '@/src/services/backend-service';
+import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 import { RequestError } from '@/src/types/errors';
 
 import DebugPage from '../DebugPage';
@@ -31,7 +32,7 @@ const administration: CurrentUser = {
 /** Renders the page and waits until the role of the user is known */
 async function renderAs(user: CurrentUser) {
   vi.mocked(fetchCurrentUser).mockResolvedValue(user);
-  render(<DebugPage />);
+  renderWithQueryClient(<DebugPage />);
   await screen.findByText(/Debug/);
   await vi.waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
 }

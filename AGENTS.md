@@ -19,7 +19,7 @@ Do not follow its technical patterns; use the conventions established in this re
 ## Documentation
 
 - `README.md`: short overview for people new to the repository (what the app does, quick start, user roles, links); keep it short
-- `DEVELOPMENT.md`: developer setup, operating systems, running, testing and building
+- `DEVELOPMENT.md`: developer setup, operating systems, running, logging, testing and building
 - `backend/README.md`: database migrations, the Dropbox integration and authentication
 - `frontend/README.md`: frontend folder structure
 - `deployment-car-repair/README.md`: production machine, deployment and operations (environment variables, HTTPS, logs, debug endpoints, fail2ban, read-only API access)
@@ -96,6 +96,7 @@ The versions are in each `package.json`.
 - `types/` — Shared TypeScript types
 
 State management uses TanStack Query for all server state.
+The app has one query client, provided in `main.tsx`, so all components share one cache; do not create another one in a component (tests render with `renderWithQueryClient` from `src/test-helpers/`).
 Render query results directly (`data`, `error`); do not copy them into `useState`, which lets a late response overwrite newer data.
 The texts of the web interface go through i18next and are fixed to German for now; see "Translations" in `frontend/README.md`.
 Every text it shows goes through `t()` with a key in `frontend/src/i18n/locales/de.ts`, translated in the other locale files.

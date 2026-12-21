@@ -11,11 +11,7 @@ import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { FormEvent, ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -37,16 +33,13 @@ type DebugTab = 'logs' | 'fail2ban' | 'database' | 'sql';
 // Developer-facing page, only in the navigation of the administration user (the backend also refuses everyone else)
 export default function DebugPage() {
   const { t } = useTranslation();
-  const [queryClient] = useState(() => new QueryClient());
   return (
-    <QueryClientProvider client={queryClient}>
-      <Box sx={{ p: 2 }}>
-        <Typography variant="h6">{t('debug.title')}</Typography>
-        <AdministrationOnly>
-          <DebugTabs />
-        </AdministrationOnly>
-      </Box>
-    </QueryClientProvider>
+    <Box sx={{ p: 2 }}>
+      <Typography variant="h6">{t('debug.title')}</Typography>
+      <AdministrationOnly>
+        <DebugTabs />
+      </AdministrationOnly>
+    </Box>
   );
 }
 
