@@ -350,7 +350,10 @@ function ItemRow({
         }
         sx={{ gridArea: 'net' }}
         slotProps={{
-          formHelperText: { sx: { color: 'warning.main' } },
+          // the field is disabled, whose grey would otherwise override the warning color
+          formHelperText: {
+            sx: { '&, &.Mui-disabled': { color: 'warning.main' } },
+          },
         }}
       />
       <RemoveButton index={index} onRemove={onRemove} gridArea="remove" />

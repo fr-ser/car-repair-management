@@ -58,7 +58,7 @@ describe('OrderPositionsEditor', () => {
     expect(screen.getByTestId('position-item-1')).toHaveAttribute(
       'data-without-value',
     );
-    expect(screen.getAllByText('Position ohne Wert')).toHaveLength(1);
+    expect(screen.getAllByText('Ohne Wert')).toHaveLength(1);
   });
 
   it('does not highlight a new item that is still empty', () => {
@@ -67,6 +67,6 @@ describe('OrderPositionsEditor', () => {
     expect(screen.getByTestId('position-item-0')).not.toHaveAttribute(
       'data-without-value',
     );
-    expect(screen.queryByText('Position ohne Wert')).toBeNull();
+    expect(screen.queryByText('Ohne Wert')).toBeNull();
   });
 });

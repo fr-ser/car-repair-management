@@ -200,7 +200,7 @@ const en: typeof de = {
       amount: 'Quantity',
       discount: 'Discount %',
       net: 'Net',
-      withoutValue: 'Position without value',
+      withoutValue: 'No value',
       heading: 'Heading',
       addHeading: 'Add heading',
       addItem: 'Add position',
