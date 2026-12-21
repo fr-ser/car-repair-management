@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   UserRole,
   fetchCurrentUser,
+  reportDevice,
   signOut,
 } from '@/src/services/backend-service';
 
@@ -12,6 +13,7 @@ import MenuBar from '../MenuBar';
 
 vi.mock('@/src/services/backend-service', () => ({
   fetchCurrentUser: vi.fn(),
+  reportDevice: vi.fn(),
   signOut: vi.fn(),
 }));
 
@@ -27,6 +29,7 @@ function mockRole(role: UserRole) {
 
 beforeEach(() => {
   mockRole('user');
+  vi.mocked(reportDevice).mockResolvedValue();
 });
 
 describe('MenuBar debug item', () => {
@@ -68,6 +71,19 @@ describe('MenuBar debug item', () => {
     );
 
     expect(fetchCurrentUser).not.toHaveBeenCalled();
+    expect(reportDevice).not.toHaveBeenCalled();
+  });
+});
+
+describe('MenuBar device report', () => {
+  it('reports the device once the user is known', async () => {
+    render(
+      <MemoryRouter initialEntries={['/documents']}>
+        <MenuBar />
+      </MemoryRouter>,
+    );
+
+    await vi.waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
   });
 });
 

@@ -64,6 +64,33 @@ export function fetchCurrentUser() {
   return apiFetch<CurrentUser>('/api/auth/me');
 }
 
+/** What only the browser knows about the device, in CSS pixels, for the log of the backend */
+type ClientDevice = {
+  screenWidth: number;
+  screenHeight: number;
+  windowWidth: number;
+  windowHeight: number;
+  pixelRatio: number;
+  touchPoints: number;
+};
+
+/** Lets the backend log the device; not through apiFetch, as a failure must neither redirect nor show an error */
+export async function reportDevice() {
+  const device: ClientDevice = {
+    screenWidth: window.screen.width,
+    screenHeight: window.screen.height,
+    windowWidth: window.innerWidth,
+    windowHeight: window.innerHeight,
+    pixelRatio: window.devicePixelRatio,
+    touchPoints: navigator.maxTouchPoints,
+  };
+  await fetch('/api/auth/device', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(device),
+  });
+}
+
 export async function signOut() {
   await fetch(`/api/auth/sign-out`, { method: 'POST' });
   // a full page load also drops all cached data of the previous user

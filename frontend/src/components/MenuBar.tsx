@@ -31,6 +31,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+import useReportDevice from '@/src/hooks/useReportDevice';
 import { fetchCurrentUser, signOut } from '@/src/services/backend-service';
 
 export default function MenuBar() {
@@ -58,6 +59,8 @@ function MenuBarContent() {
     queryFn: fetchCurrentUser,
     enabled: pathname !== '/login',
   });
+  // the menu bar is on every page, so it reports the device once the user is known
+  useReportDevice(currentUser);
   // only the administration may use the debug page
   const showDebug = currentUser?.role === 'administration';
 
