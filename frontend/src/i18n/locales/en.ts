@@ -229,7 +229,10 @@ const en: typeof de = {
     deleteMessage: 'Do you really want to delete the order "{{title}}"?',
   },
   overview: {
-    pendingOrders: 'Pending orders',
+    notInvoicedOrders: 'Not invoiced orders',
+    notInvoicedOrdersHint:
+      'Orders without an invoice yet (except cancelled ones).',
+    hideOrdersWithOffer: 'Hide orders with a cost estimate',
     search: 'Search by client, company, ID, order or license plate',
     clientOrCompany: 'Client/company',
   },

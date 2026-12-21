@@ -11,8 +11,12 @@ type FetchFn<T> = (
   search: string,
 ) => Promise<{ data: T[]; meta: { totalItems: number } }>;
 
+/**
+ * `queryKey` names the table's query; an array also holds the filters
+ * `fetchFn` depends on besides page and search (e.g. `['items', filter]`)
+ */
 export default function useTableData<T>(
-  queryKey: string,
+  queryKey: string | readonly unknown[],
   fetchFn: FetchFn<T>,
   initialSearch = '',
 ) {
@@ -27,7 +31,12 @@ export default function useTableData<T>(
   // The rows always come from the query for the current page and search,
   // so a slow response for an older page or search can never overwrite them.
   const queryResult = useQuery({
-    queryKey: [queryKey, page, rowsPerPage, debouncedSearchTerm],
+    queryKey: [
+      ...(typeof queryKey === 'string' ? [queryKey] : queryKey),
+      page,
+      rowsPerPage,
+      debouncedSearchTerm,
+    ],
     queryFn: () => fetchFn(page, rowsPerPage, debouncedSearchTerm),
     placeholderData: keepPreviousData,
   });

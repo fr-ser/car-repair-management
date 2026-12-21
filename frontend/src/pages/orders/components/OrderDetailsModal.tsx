@@ -325,6 +325,8 @@ export default function OrderDetailsModal({
     queryFn: () => apiService.fetchOrder(selectedOrderId!),
     enabled: !!selectedOrderId && isOpen,
   });
+  // Until the order is loaded the form is empty, so the buttons that save it are disabled
+  const isOrderPending = isOrderLoading && selectedOrderId != undefined;
 
   const {
     formData,
@@ -466,7 +468,7 @@ export default function OrderDetailsModal({
         </Box>
       </DialogTitle>
       <DialogContent>
-        {isOrderLoading && selectedOrderId ? (
+        {isOrderPending ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
             <CircularProgress />
           </Box>
@@ -816,7 +818,7 @@ export default function OrderDetailsModal({
               variant="outlined"
               size="small"
               onClick={() => saveAsDocumentMutation.mutate(DOCUMENT_TYPE.OFFER)}
-              disabled={saveAsDocumentMutation.isPending}
+              disabled={isOrderPending || saveAsDocumentMutation.isPending}
               sx={documentButtonSx}
               data-testid="button-order-save-as-offer"
             >
@@ -828,7 +830,7 @@ export default function OrderDetailsModal({
               onClick={() =>
                 saveAsDocumentMutation.mutate(DOCUMENT_TYPE.INVOICE)
               }
-              disabled={saveAsDocumentMutation.isPending}
+              disabled={isOrderPending || saveAsDocumentMutation.isPending}
               sx={documentButtonSx}
               data-testid="button-order-save-as-invoice"
             >
@@ -842,6 +844,7 @@ export default function OrderDetailsModal({
             mutation.isPending ? <CircularProgress size={20} /> : <SaveIcon />
           }
           onClick={() => mutation.mutate()}
+          disabled={isOrderPending}
           sx={{ order: { xs: 2, sm: 0 }, flex: { xs: '1 1 auto', sm: 'none' } }}
           data-testid="button-order-save"
         >

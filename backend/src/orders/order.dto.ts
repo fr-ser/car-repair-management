@@ -1,7 +1,8 @@
 import { PartialType } from '@nestjs/mapped-types';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -12,7 +13,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-import { IsIsoDate } from '@/src/common/class-validators';
+import { IsIsoDate, queryParamToBoolean } from '@/src/common/class-validators';
 import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
 
 export class OrdersListQueryDto extends SearchPaginationQueryDto {
@@ -25,6 +26,14 @@ export class OrdersListQueryDto extends SearchPaginationQueryDto {
   @Type(() => Number)
   @IsInt()
   carId?: number;
+}
+
+export class NotInvoicedOrdersQueryDto extends SearchPaginationQueryDto {
+  /** Also leave out the orders with an offer (Kostenvoranschlag) */
+  @IsOptional()
+  @Transform(queryParamToBoolean)
+  @IsBoolean()
+  withoutOffer: boolean = false;
 }
 
 export enum OrderStatus {

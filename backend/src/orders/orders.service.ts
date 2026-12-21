@@ -2,14 +2,13 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { Prisma } from '@/src/generated/prisma/client';
 
-import {
-  PaginatedResponseDto,
-  SearchPaginationQueryDto,
-} from '@/src/common/dto/pagination.dto';
+import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
+import { DOCUMENT_TYPE } from '@/src/documents/document.dto';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import {
   CreateOrderDto,
+  NotInvoicedOrdersQueryDto,
   OrderStatus,
   OrdersListQueryDto,
   UpdateOrderDto,
@@ -23,7 +22,7 @@ const orderInclude = {
   },
 };
 
-const pendingOverviewInclude = {
+const overviewInclude = {
   car: { select: { carNumber: true, licensePlate: true } },
   client: {
     select: {
@@ -34,6 +33,18 @@ const pendingOverviewInclude = {
     },
   },
 };
+
+// The columns the overview report searches in, in raw SQL
+const overviewSearchColumns = [
+  'o."orderNumber"',
+  'o."title"',
+  'car."licensePlate"',
+  'car."carNumber"',
+  'client."firstName"',
+  'client."lastName"',
+  'client."company"',
+  'client."clientNumber"',
+];
 
 @Injectable()
 export class OrdersService {
@@ -72,37 +83,55 @@ export class OrdersService {
     });
   }
 
-  async findPendingOverview(query: SearchPaginationQueryDto) {
-    const { page, limit, search } = query;
+  // Orders without an invoice (and optionally without an offer). The users do
+  // not maintain the status, so only cancelled orders, an explicit choice, are
+  // left out. Documents keep only the order id, without a relation Prisma could
+  // filter on, so the filter is raw SQL.
+  async findNotInvoicedOverview(query: NotInvoicedOrdersQueryDto) {
+    const { page, limit, search, withoutOffer } = query;
 
-    const where: Prisma.OrderWhereInput = {
-      status: OrderStatus.IN_PROGRESS,
-    };
+    const excludedTypes: string[] = [DOCUMENT_TYPE.INVOICE];
+    if (withoutOffer) excludedTypes.push(DOCUMENT_TYPE.OFFER);
+    const conditions = [
+      Prisma.sql`o."status" <> ${OrderStatus.CANCELLED}`,
+      Prisma.sql`NOT EXISTS (
+        SELECT 1 FROM "Document" d
+        WHERE d."type" IN (${Prisma.join(excludedTypes)}) AND d."orderId" = o."id"
+      )`,
+    ];
     if (search) {
-      where.OR = [
-        { orderNumber: { contains: search } },
-        { title: { contains: search } },
-        { car: { licensePlate: { contains: search } } },
-        { car: { carNumber: { contains: search } } },
-        { client: { firstName: { contains: search } } },
-        { client: { lastName: { contains: search } } },
-        { client: { company: { contains: search } } },
-        { client: { clientNumber: { contains: search } } },
-      ];
+      const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+      const matches = overviewSearchColumns.map(
+        (column) =>
+          Prisma.sql`${Prisma.raw(column)} LIKE ${pattern} ESCAPE '\\'`,
+      );
+      conditions.push(Prisma.sql`(${Prisma.join(matches, ' OR ')})`);
     }
+    const from = Prisma.sql`
+      FROM "Order" o
+      JOIN "Car" car ON car."id" = o."carId"
+      JOIN "Client" client ON client."id" = o."clientId"
+      WHERE ${Prisma.join(conditions, ' AND ')}`;
 
-    const [total, data] = await Promise.all([
-      this.prisma.order.count({ where }),
-      this.prisma.order.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip: query.skip,
-        take: limit,
-        include: pendingOverviewInclude,
-      }),
+    const [countRows, idRows] = await Promise.all([
+      this.prisma.$queryRaw<{ total: number | bigint }[]>`
+        SELECT COUNT(*) AS total ${from}`,
+      this.prisma.$queryRaw<{ id: number }[]>`
+        SELECT o."id" ${from}
+        ORDER BY o."orderDate" DESC, o."id" DESC
+        LIMIT ${limit} OFFSET ${query.skip}`,
     ]);
 
-    return new PaginatedResponseDto(data, total, { page, limit });
+    const data = await this.prisma.order.findMany({
+      where: { id: { in: idRows.map(({ id }) => id) } },
+      orderBy: [{ orderDate: 'desc' }, { id: 'desc' }],
+      include: overviewInclude,
+    });
+
+    return new PaginatedResponseDto(data, Number(countRows[0].total), {
+      page,
+      limit,
+    });
   }
 
   async findAll(query: OrdersListQueryDto) {

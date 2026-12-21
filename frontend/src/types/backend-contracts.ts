@@ -39,7 +39,7 @@ export interface BackendOrderWithPositions extends BackendOrder {
   };
 }
 
-export interface BackendPendingOrder extends BackendOrder {
+export interface BackendOverviewOrder extends BackendOrder {
   car: { carNumber: string | null; licensePlate: string };
   client: {
     clientNumber: string | null;
