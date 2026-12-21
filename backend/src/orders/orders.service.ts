@@ -2,15 +2,13 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { Prisma } from '@/src/generated/prisma/client';
 
-import {
-  PaginatedResponseDto,
-  SearchPaginationQueryDto,
-} from '@/src/common/dto/pagination.dto';
+import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
 import { DOCUMENT_TYPE } from '@/src/documents/document.dto';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import {
   CreateOrderDto,
+  NotInvoicedOrdersQueryDto,
   OrderStatus,
   OrdersListQueryDto,
   UpdateOrderDto,
@@ -85,16 +83,20 @@ export class OrdersService {
     });
   }
 
-  // Orders without an invoice, whatever their status: the users do not
-  // maintain the status. Documents keep only the order id, without a relation
-  // Prisma could filter on, so the filter is raw SQL.
-  async findNotInvoicedOverview(query: SearchPaginationQueryDto) {
-    const { page, limit, search } = query;
+  // Orders without an invoice (and optionally without an offer). The users do
+  // not maintain the status, so only cancelled orders, an explicit choice, are
+  // left out. Documents keep only the order id, without a relation Prisma could
+  // filter on, so the filter is raw SQL.
+  async findNotInvoicedOverview(query: NotInvoicedOrdersQueryDto) {
+    const { page, limit, search, withoutOffer } = query;
 
+    const excludedTypes: string[] = [DOCUMENT_TYPE.INVOICE];
+    if (withoutOffer) excludedTypes.push(DOCUMENT_TYPE.OFFER);
     const conditions = [
+      Prisma.sql`o."status" <> ${OrderStatus.CANCELLED}`,
       Prisma.sql`NOT EXISTS (
         SELECT 1 FROM "Document" d
-        WHERE d."type" = ${DOCUMENT_TYPE.INVOICE} AND d."orderId" = o."id"
+        WHERE d."type" IN (${Prisma.join(excludedTypes)}) AND d."orderId" = o."id"
       )`,
     ];
     if (search) {

@@ -5,7 +5,9 @@ import {
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -19,6 +21,7 @@ import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import useTableData from '@/src/hooks/useTableData';
@@ -28,6 +31,7 @@ import { clientOptionLabel } from '@/src/utils/clients';
 
 export function NotInvoicedOrdersTable() {
   const { t } = useTranslation();
+  const [withoutOffer, setWithoutOffer] = useState(false);
   const {
     items: orders,
     totalItems,
@@ -36,8 +40,9 @@ export function NotInvoicedOrdersTable() {
     rowsPerPage,
     searchTerm,
     handlers,
-  } = useTableData<BackendOverviewOrder>('not-invoiced-orders', (p, l, s) =>
-    apiClient.fetchNotInvoicedOrders(p, l, s),
+  } = useTableData<BackendOverviewOrder>(
+    ['not-invoiced-orders', withoutOffer],
+    (p, l, s) => apiClient.fetchNotInvoicedOrders(p, l, s, withoutOffer),
   );
 
   return (
@@ -58,7 +63,20 @@ export function NotInvoicedOrdersTable() {
                 ),
               },
             }}
-            sx={{ mb: 2 }}
+            sx={{ mb: 1 }}
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={withoutOffer}
+                onChange={(event) => {
+                  setWithoutOffer(event.target.checked);
+                  handlers.onPageChange(null, 0);
+                }}
+              />
+            }
+            label={t('overview.hideOrdersWithOffer')}
+            sx={{ mb: 1 }}
           />
 
           {isPending ? (

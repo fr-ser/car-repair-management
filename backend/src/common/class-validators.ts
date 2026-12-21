@@ -90,3 +90,15 @@ export function IsIsoDate(validationOptions?: ValidationOptions) {
     validationOptions,
   );
 }
+
+/**
+ * For `@Transform` of a boolean query param: query params arrive as strings,
+ * so 'false' would otherwise become true with implicit conversion
+ */
+export const queryParamToBoolean = ({
+  obj,
+  key,
+}: {
+  obj: Record<string, unknown>;
+  key: string;
+}) => obj[key] === true || obj[key] === 'true' || obj[key] === '1';

@@ -8,16 +8,9 @@ import {
   Min,
 } from 'class-validator';
 
-import { LOG_LEVELS, type LogLevelFilter } from './logs.service';
+import { queryParamToBoolean } from '@/src/common/class-validators';
 
-// Query params arrive as strings, so 'false' would otherwise become true with implicit conversion
-const toBoolean = ({
-  obj,
-  key,
-}: {
-  obj: Record<string, unknown>;
-  key: string;
-}) => obj[key] === true || obj[key] === 'true' || obj[key] === '1';
+import { LOG_LEVELS, type LogLevelFilter } from './logs.service';
 
 export class LogsQueryDto {
   /** Only keep lines matching this regular expression (like `grep -E`) */
@@ -37,7 +30,7 @@ export class LogsQueryDto {
 
   /** Match `grep` and `exclude` case-insensitively (like `grep -i`) */
   @IsOptional()
-  @Transform(toBoolean)
+  @Transform(queryParamToBoolean)
   @IsBoolean()
   ignoreCase: boolean = false;
 
@@ -56,7 +49,7 @@ export class LogsQueryDto {
 
   /** Send the logs as a file download instead of showing them in the browser */
   @IsOptional()
-  @Transform(toBoolean)
+  @Transform(queryParamToBoolean)
   @IsBoolean()
   download: boolean = false;
 }

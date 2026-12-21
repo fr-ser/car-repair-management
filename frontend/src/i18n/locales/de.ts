@@ -232,7 +232,8 @@ const de = {
   overview: {
     notInvoicedOrders: 'Nicht abgerechnete Aufträge',
     notInvoicedOrdersHint:
-      'Aufträge, zu denen noch keine Rechnung erstellt wurde.',
+      'Aufträge, zu denen noch keine Rechnung erstellt wurde (ohne abgebrochene).',
+    hideOrdersWithOffer: 'Aufträge mit Kostenvoranschlag ausblenden',
     search: 'Suche nach Kunde, Unternehmen, ID, Auftrag oder Kennzeichen',
     clientOrCompany: 'Kunde/Unternehmen',
   },

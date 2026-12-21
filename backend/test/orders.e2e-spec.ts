@@ -203,7 +203,7 @@ describe('Orders e2e', () => {
       return { ...orderWith([item(0, undefined, '1')]), title, orderDate };
     }
 
-    it('lists only orders without an invoice, whatever their status', async () => {
+    it('lists the orders without an invoice that are not cancelled', async () => {
       await createOrder(order('Without document'));
       const withOffer = await createOrder(order('With offer'));
       await createDocument(withOffer, 'offer');
@@ -218,14 +218,23 @@ describe('Orders e2e', () => {
       const body = await fetchNotInvoiced();
 
       expect(body.data.map(({ title }) => title).sort()).toEqual([
-        'Cancelled',
         'Done',
         'With offer',
         'Without document',
       ]);
       expect(body.data[0].car.licensePlate).toBe('TEST 1');
       expect(body.data[0].client.lastName).toBe('Smith');
-      expect(body.meta.totalItems).toBe(4);
+      expect(body.meta.totalItems).toBe(3);
+
+      const withoutOffer = await fetchNotInvoiced({ withoutOffer: 'true' });
+      expect(withoutOffer.data.map(({ title }) => title).sort()).toEqual([
+        'Done',
+        'Without document',
+      ]);
+      expect(withoutOffer.meta.totalItems).toBe(2);
+      expect(
+        (await fetchNotInvoiced({ withoutOffer: 'false' })).meta.totalItems,
+      ).toBe(3);
     });
 
     it('sorts by order date, newest first, and paginates', async () => {

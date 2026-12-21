@@ -112,6 +112,7 @@ Items can reference an **Article**, whose inventory follows the order on save, u
 
 The users do not maintain the order status: orders stay "in progress" after they are done.
 Do not base features on it; derive the state of an order from other data instead (e.g. whether an invoice exists for it).
+Only "cancelled" is set on purpose, so leaving out cancelled orders is fine.
 
 Dates are stored as strings in SQLite (no native Date type):
 

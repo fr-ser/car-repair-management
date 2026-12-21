@@ -230,7 +230,9 @@ const en: typeof de = {
   },
   overview: {
     notInvoicedOrders: 'Not invoiced orders',
-    notInvoicedOrdersHint: 'Orders without an invoice yet.',
+    notInvoicedOrdersHint:
+      'Orders without an invoice yet (except cancelled ones).',
+    hideOrdersWithOffer: 'Hide orders with a cost estimate',
     search: 'Search by client, company, ID, order or license plate',
     clientOrCompany: 'Client/company',
   },
