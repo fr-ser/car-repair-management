@@ -61,7 +61,15 @@ function DocumentDetailContent() {
             </Box>
           }
           action={
-            <Box sx={{ display: 'flex', gap: 1 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'flex-end',
+                gap: 1,
+                '& > .MuiButton-root': { flexGrow: { xs: 1, sm: 0 } },
+              }}
+            >
               {document && (
                 <Button
                   variant="contained"
@@ -122,6 +130,16 @@ function DocumentDetailContent() {
               </Button>
             </Box>
           }
+          sx={{
+            flexWrap: 'wrap',
+            gap: 1,
+            '& .MuiCardHeader-action': {
+              m: 0,
+              ml: 'auto',
+              width: { xs: '100%', sm: 'auto' },
+              maxWidth: '100%',
+            },
+          }}
         />
       </Card>
 
