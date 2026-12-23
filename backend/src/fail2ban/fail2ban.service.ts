@@ -21,6 +21,9 @@ export const JAIL_ORDER = [
   'car-repair-non-browser',
 ];
 
+/** A jail with more bans, which are mostly scanners, lists only their IP addresses */
+export const MAX_DETAILED_BANS = 5;
+
 /** Jails missing from `JAIL_ORDER` come last, in the order of fail2ban (`sort` is stable) */
 function getJailRank(name: string): number {
   const rank = JAIL_ORDER.indexOf(name);
@@ -44,7 +47,10 @@ export type Fail2banJail = {
   totalFailed: number;
   /** Bans since fail2ban started */
   totalBanned: number;
-  bans: Fail2banBan[];
+  /** The addresses of all current bans */
+  bannedIps: string[];
+  /** The current bans with their times, or null if there are too many to show each in detail */
+  bans: Fail2banBan[] | null;
 };
 
 /** fail2ban on the server: not installed (e.g. in development), not running or not reachable, or its jails */
@@ -137,6 +143,17 @@ function parseCounter(output: string, label: string): number {
   return Number(counter[1]);
 }
 
+/** The IP addresses in the output of `fail2ban-client status <jail>`, e.g. `` `- Banned IP list:\t203.0.113.5 2001:db8::9`` */
+export function parseBannedIps(output: string): string[] {
+  const ipList = /Banned IP list:(.*)$/m.exec(output);
+  if (!ipList) {
+    throw new Error(
+      `No "Banned IP list" in the output of fail2ban-client: ${output}`,
+    );
+  }
+  return ipList[1].split(/\s+/).filter((ip) => ip !== '');
+}
+
 /** A time that fail2ban printed: the local time of the server, on which the backend runs too */
 function parseLocalTime(text: string): Date {
   const [year, month, day, hours, minutes, seconds] = text
@@ -174,20 +191,33 @@ export function parseBans(output: string): Fail2banBan[] {
     });
 }
 
+/**
+ * The bans with their times, which need another call of the client.
+ * It starts slowly on the Raspberry Pi, so it runs only if they are shown.
+ */
+async function getDetailedBans(
+  name: string,
+  bannedIps: string[],
+  client: Fail2banClient,
+): Promise<Fail2banBan[] | null> {
+  if (bannedIps.length === 0) return [];
+  if (bannedIps.length > MAX_DETAILED_BANS) return null;
+  return parseBans(await client(['get', name, 'banip', '--with-time']));
+}
+
 async function getJail(
   name: string,
   client: Fail2banClient,
 ): Promise<Fail2banJail> {
-  const [status, bans] = await Promise.all([
-    client(['status', name]),
-    client(['get', name, 'banip', '--with-time']),
-  ]);
+  const status = await client(['status', name]);
+  const bannedIps = parseBannedIps(status);
   return {
     name,
     currentlyFailed: parseCounter(status, 'Currently failed'),
     totalFailed: parseCounter(status, 'Total failed'),
     totalBanned: parseCounter(status, 'Total banned'),
-    bans: parseBans(bans),
+    bannedIps,
+    bans: await getDetailedBans(name, bannedIps, client),
   };
 }
 

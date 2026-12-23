@@ -72,6 +72,36 @@ function SmallScreenLabel({ children }: { children: string }) {
   );
 }
 
+/** The addresses of a jail with too many bans to show each in detail */
+function BannedIpList({ ips }: { ips: string[] }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Typography variant="body2">
+        {t('debug.fail2ban.bannedAddresses', { count: ips.length })}
+      </Typography>
+      <Box
+        component="ul"
+        sx={{
+          m: 0,
+          p: 0,
+          listStyle: 'none',
+          display: 'flex',
+          flexWrap: 'wrap',
+          columnGap: 2,
+          fontFamily: 'monospace',
+          fontSize: '0.875rem',
+          '& li': { overflowWrap: 'anywhere' },
+        }}
+      >
+        {ips.map((ip) => (
+          <li key={ip}>{ip}</li>
+        ))}
+      </Box>
+    </>
+  );
+}
+
 function Jail({ jail, loadedAt }: { jail: Fail2banJail; loadedAt: number }) {
   const { t } = useTranslation();
   const formatTime = (timestamp: string) =>
@@ -126,7 +156,9 @@ function Jail({ jail, loadedAt }: { jail: Fail2banJail; loadedAt: number }) {
           </Box>
         ))}
       </Box>
-      {jail.bans.length === 0 ? (
+      {jail.bans === null ? (
+        <BannedIpList ips={jail.bannedIps} />
+      ) : jail.bans.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
           {t('debug.fail2ban.noBans')}
         </Typography>
@@ -206,7 +238,8 @@ function StatusDetails({
 
 /**
  * The status of fail2ban, which blocks IP addresses after too many failed logins or rejected requests: for each jail
- * the failed logins and the banned addresses, with when their ban started and ends (in German local time).
+ * the failed logins and the banned addresses, with when their ban started and ends (in German local time)
+ * unless there are many.
  * It loads only once `enabled`, as fail2ban-client starts slowly on the Raspberry Pi.
  */
 export default function Fail2banOverview({ enabled }: { enabled: boolean }) {
