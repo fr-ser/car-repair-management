@@ -57,3 +57,16 @@ People who work with the web interface may prefer another language, but invoices
 
 **Consequences:** The texts of the web interface live in `frontend/src/i18n/locales/`, with German as the reference that TypeScript checks every key against.
 Numbers and prices keep the German format in every language, because the number inputs parse it and the documents share it; dates follow the language (British formats for English).
+
+## ADR-005: Production log outside the app folders, rotated by the app
+
+**Date:** 2026-12-23
+
+**Decision:** The production log is in `~/apps/logs/car-repair/`, which no deployment touches, and the app rotates it by copying it to `app.log.1` and emptying it.
+
+**Context:** fail2ban reads a log again from the start, and counts its old failures as new ones, when the file is replaced or shortened to a part of its content.
+The app shortened the log every night and every deployment copied it into a new app folder, so failed logins spread over several days could ban a user.
+
+**Consequences:** The log path is set in one place for PM2 and the app (`pm2.config.js`) and repeated in the fail2ban jails, which a test checks.
+The app rotates the log itself instead of leaving it to logrotate: it already had a nightly task for this, and logrotate would need its own setup as root on the server.
+Lines written during the rotation can be lost, and up to about two rotations of history are kept.

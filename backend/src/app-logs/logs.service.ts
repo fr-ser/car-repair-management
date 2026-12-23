@@ -2,6 +2,8 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { readFile } from 'fs/promises';
 
+import { getRotatedLogPath } from './rotated-log-path';
+
 // Nest colors its log output, which ends up in the log file as ANSI escape codes
 // eslint-disable-next-line no-control-regex
 const ANSI_ESCAPE_PATTERN = /\x1b\[[0-9;]*m/g;
@@ -77,6 +79,15 @@ export function filterLogLines(lines: string[], filter: LogFilter): string[] {
   return filter.tail ? kept.slice(-filter.tail) : kept;
 }
 
+async function readLogFile(path: string): Promise<string> {
+  try {
+    return await readFile(path, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
 @Injectable()
 export class LogsService {
   constructor(private configService: ConfigService) {}
@@ -84,13 +95,10 @@ export class LogsService {
   async getLogs(filter: LogFilter): Promise<string> {
     const logFilePath = this.configService.getOrThrow<string>('LOG_FILE_PATH');
 
-    let content: string;
-    try {
-      content = await readFile(logFilePath, 'utf8');
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
-      throw error;
-    }
+    // the rotated file first: right after a rotation the log itself is almost empty
+    const content =
+      (await readLogFile(getRotatedLogPath(logFilePath))) +
+      (await readLogFile(logFilePath));
 
     const lines = content.replace(ANSI_ESCAPE_PATTERN, '').split('\n');
     if (lines.at(-1) === '') lines.pop();

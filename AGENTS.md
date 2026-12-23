@@ -86,6 +86,7 @@ The versions are in each `package.json`.
 - Log through a Nest `Logger`, never `console`, so every line gets the level prefix of `common/app-logger.ts`; filtering the log by level relies on it.
 - fail2ban on the production machine parses the request log lines.
   A change of the request line, its tags or the logger's prefix needs a change of `deployment-car-repair/fail2ban/filter.d/car-repair.conf`; `test/fail2ban-filter.e2e-spec.ts` checks them against each other.
+- Never shorten the production log to a part of its content, copy it back or replace it: fail2ban then counts all its old failures again and bans users (see "Rules for the log file" in `deployment-car-repair/README.md`).
 
 ### Frontend (`frontend/src/`)
 

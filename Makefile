@@ -87,6 +87,8 @@ deploy-build-no-test: ## build and upload to production machine, without tests
 deploy-upload: ## upload an existing build (see build-all) to the production machine
 	@# Start from an empty folder, so nothing from an earlier upload or a reverted install is left behind.
 	$(SSH_CMD) $(SSH_HOST) 'rm -rf ~/apps/next-car-repair && mkdir -p ~/apps/next-car-repair/prisma'
+	@# The upload brings the fail2ban configuration, and fail2ban does not start if the log of a jail is missing.
+	$(SSH_CMD) $(SSH_HOST) 'mkdir -p ~/apps/logs/car-repair && touch ~/apps/logs/car-repair/app.log'
 	rsync -az -e "$(SSH_CMD)" ./backend/dist/ $(SSH_HOST):~/apps/next-car-repair/dist
 	rsync -az -e "$(SSH_CMD)" ./backend/package.json ./backend/package-lock.json $(SSH_HOST):~/apps/next-car-repair/
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/next-car-repair/scripts
@@ -119,7 +121,8 @@ deploy-script: ## copy backend scripts to the production machine
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/car-repair/scripts
 
 deploy-log-to-local: ## copy the production log to the local machine
-	$(SCP_CMD) $(SSH_HOST):~/apps/car-repair/app.log ./app.log
+	@# the rotated log first; it does not exist before the first rotation
+	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/logs/car-repair && { cat app.log.1 2>/dev/null || true; cat app.log; }' > ./app.log
 
 deploy-database-to-local: ## copy the production database to the local machine
 	$(SCP_CMD) $(SSH_HOST):~/apps/car-repair/production.db ./backend/production.db
