@@ -23,8 +23,10 @@ banaction = %(banaction_allports)s
 [car-repair]
 enabled  = true
 filter   = car-repair
-logpath  = /home/pi/apps/car-repair/app.log
-# polling, because every deployment moves the whole ~/apps/car-repair folder
+# Never shorten, copy back or replace this file: fail2ban then counts all its old failures again
+# (see "fail2ban" in deployment-car-repair/README.md)
+logpath  = /home/pi/apps/logs/car-repair/app.log
+# set explicitly, because some packages default to systemd, which ignores logpath
 backend  = polling
 maxretry = 10
 # Every port until /etc/fail2ban/jail.d/car-repair-ports.local, which only exists on the production machine,

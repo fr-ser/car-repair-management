@@ -9,6 +9,7 @@ describe('Logs e2e', () => {
   const logFilePath = () => app.env('LOG_FILE_PATH');
 
   beforeEach(async () => {
+    await rm(`${logFilePath()}.1`, { force: true });
     await writeFile(
       logFilePath(),
       [
@@ -23,6 +24,7 @@ describe('Logs e2e', () => {
 
   afterAll(async () => {
     await rm(logFilePath(), { force: true });
+    await rm(`${logFilePath()}.1`, { force: true });
   });
 
   it('requires authentication', async () => {
@@ -45,6 +47,27 @@ describe('Logs e2e', () => {
           '[Nest] 1  - LOG [HTTP] GET /api/orders',
           '[Nest] 1  - ERROR [ExceptionsHandler] boom',
           '    at someFunction (file.js:1:1)',
+          '[Nest] 1  - LOG [HTTP] GET /api/cars',
+          '',
+        ].join('\n'),
+      );
+  });
+
+  it('returns the rotated log before the current one', async () => {
+    await writeFile(
+      `${logFilePath()}.1`,
+      '[Nest] 1  - LOG [HTTP] GET /api/clients\n',
+    );
+
+    await app
+      .asAdministration()
+      .get('/api/logs')
+      .withQueryParams({ grep: 'HTTP' })
+      .expectStatus(200)
+      .expectBody(
+        [
+          '[Nest] 1  - LOG [HTTP] GET /api/clients',
+          '[Nest] 1  - LOG [HTTP] GET /api/orders',
           '[Nest] 1  - LOG [HTTP] GET /api/cars',
           '',
         ].join('\n'),

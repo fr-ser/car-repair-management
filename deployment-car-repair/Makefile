@@ -14,13 +14,17 @@ BACKUP_KEEP := 10
 # Every step between stopping production and activate-next leaves the live install untouched,
 # so on failure the previous version is started again and production keeps its database.
 update: prepare-next stop-production
-	@$(MAKE) backup-database copy-production-state migrate-next || $(MAKE) restart-after-failure
+	@$(MAKE) backup-database copy-production-state prepare-log migrate-next || $(MAKE) restart-after-failure
 	$(MAKE) activate-next
 	$(MAKE) start-production
 	$(MAKE) ensure-boot-startup
 	$(MAKE) fail2ban-reload
 
-start-production:
+# Creates the log that pm2 writes and fail2ban watches, before either of them starts with its path.
+prepare-log:
+	sh ./prepare-log.sh
+
+start-production: prepare-log
 	pm2 start pm2.config.js
 	pm2 save
 
@@ -45,6 +49,7 @@ ensure-boot-startup:
 
 # Applies the fail2ban configuration in fail2ban/, which the symlinks in /etc/fail2ban point to (see "fail2ban" in README.md).
 # A deployment copies a new version of it here, so `update` runs this too; without fail2ban it does nothing.
+# So do a revert and a failed deployment, because the app may start with another log path than the one fail2ban watches.
 # It runs after the app is up again, so a failure does not affect the app; `fail2ban-client -t` checks the configuration first.
 fail2ban-reload:
 	@if ! command -v fail2ban-client > /dev/null; then echo "fail2ban is not installed: skipping its reload"; exit 0; fi; \
@@ -55,6 +60,7 @@ restart-after-failure:
 	@echo "Deployment failed before the new version was activated: restarting the previous version with its unchanged database."
 	@echo ""
 	$(MAKE) start-production
+	-$(MAKE) fail2ban-reload
 	@exit 1
 
 prepare-next:
@@ -80,8 +86,6 @@ copy-production-state:
 	cp ~/apps/car-repair/.env ~/apps/next-car-repair
 	@# copy over the database
 	cp ~/apps/car-repair/*.db ~/apps/next-car-repair
-	@# keep logs across directory swaps
-	@if [ -f "$$HOME/apps/car-repair/app.log" ]; then cp -p "$$HOME/apps/car-repair/app.log" "$$HOME/apps/next-car-repair/app.log"; else touch "$$HOME/apps/next-car-repair/app.log"; fi
 
 activate-next:
 	rm -rf ~/apps/backup-car-repair
@@ -132,6 +136,6 @@ revert:
 	mv ~/apps/backup-car-repair ~/apps/car-repair
 
 	pm2 delete car-repair || true
-	pm2 start pm2.config.js
-	pm2 save
+	$(MAKE) start-production
 	$(MAKE) ensure-boot-startup
+	$(MAKE) fail2ban-reload

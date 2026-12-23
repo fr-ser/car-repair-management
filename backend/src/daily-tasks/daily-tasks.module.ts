@@ -7,7 +7,7 @@ import { DailyTasksService } from './daily-tasks.service';
 import { DropboxService } from './dropbox.service';
 import { DynDnsService } from './dyndns.service';
 import { EmailService } from './email.service';
-import { LogTrimService } from './log-trim.service';
+import { LogRotationService } from './log-rotation.service';
 import { NotificationsService } from './notifications.service';
 
 @Module({
@@ -19,7 +19,7 @@ import { NotificationsService } from './notifications.service';
     BackupService,
     EmailService,
     DropboxService,
-    LogTrimService,
+    LogRotationService,
     DynDnsService,
   ],
 })

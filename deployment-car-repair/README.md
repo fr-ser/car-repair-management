@@ -23,7 +23,7 @@ Variables that are self-explanatory and required (e.g. `PORT`, `DATABASE_URL`) a
 | Variable                                                                                | Required | Default           | Meaning                                                                                                                                                                                            |
 | --------------------------------------------------------------------------------------- | -------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `STATIC_FILE_ROOT`                                                                      | yes      |                   | Folder of the built frontend, relative to the backend; `dist/static` in production                                                                                                                 |
-| `LOG_FILE_PATH`                                                                         | yes      |                   | File the application log is written to, which `/api/logs` and the debug page read (see [Reading logs without SSH](#reading-logs-without-ssh))                                                      |
+| `LOG_FILE_PATH`                                                                         | yes      |                   | Log that `/api/logs` and the debug page read and the app rotates; `pm2.config.js` sets it in production, which takes precedence over `.env`                                                        |
 | `JWT_SECRET`                                                                            | yes      |                   | Signs the login cookies; changing it signs everyone out                                                                                                                                            |
 | `USERNAME`, `PASSWORD`                                                                  | yes      |                   | Login of the workshop (see "User roles" in the root `README.md`)                                                                                                                                   |
 | `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD`                                    | no       | none              | Login of the administration, the only one with the debug page; set both or neither                                                                                                                 |
@@ -298,7 +298,10 @@ Backup and notification jobs run inside the NestJS process via `@nestjs/schedule
 
 ## Reading logs without SSH
 
-The application log (`app.log`, trimmed daily to the most recent ~670 KB) can be read through `GET /api/logs`.
+The application log can be read through `GET /api/logs`.
+It is in `~/apps/logs/car-repair/app.log`, outside the app folders, so deployments and reverts do not touch it.
+At 4:00 every night the app moves its content to `app.log.1` next to it, replacing the older one, if it is larger than 1 MB (see [Rules for the log file](#rules-for-the-log-file)).
+The endpoint returns `app.log.1` followed by `app.log`.
 Only the administration and read-only logins may read it (the workshop user gets `403`), so the easiest way is to open the URL in a browser that is logged in as the administration user, e.g. on a phone.
 For the administration user the navigation has a "Debug" page (`/debug`) that shows the logs filtered with the options below, or downloads them.
 
@@ -351,7 +354,7 @@ The app itself does not limit failed logins.
 
 - `sshd` jail: 5 failed SSH logins within an hour, read from the systemd journal, block the IP address on every port.
 - `car-repair` jail: 10 failed app logins within an hour block the IP address on the ports of the app, so someone who mistyped the app password can still log in over SSH to lift the ban.
-  It reads the request lines with the user `invalid-credentials` (a failed sign-in or wrong Basic auth, see [Reading logs without SSH](#reading-logs-without-ssh)) in `~/apps/car-repair/app.log`.
+  It reads the request lines with the user `invalid-credentials` (a failed sign-in or wrong Basic auth, see [Reading logs without SSH](#reading-logs-without-ssh)) in `~/apps/logs/car-repair/app.log`.
   Expired login cookies do not count.
 - `car-repair-scanner` jail: 3 requests within an hour for paths of known attacks (e.g. `/.env`, `/wp-login.php`, request lines tagged `[scanner]`) block the IP address on the ports of the app.
   No user of the app requests such paths, from a browser or not.
@@ -363,8 +366,8 @@ The app itself does not limit failed logins.
   This relies on the router passing on the public address of requests from the internet, as the request log shows; if they all came from the router's address, the app jail would block nobody.
 
 The configuration is in [`fail2ban/`](./fail2ban), laid out like `/etc/fail2ban`, which links to these files.
-Every deployment copies them to `~/apps/deployment-car-repair/fail2ban/`, and `make update` (the `deploy-upgrade` step) applies them with `make fail2ban-reload`, which checks the configuration first.
-All jails of the app read `~/apps/car-repair/app.log` with the same filter, `filter.d/car-repair.conf`, whose parameter `mode` selects the lines.
+Every deployment copies them to `~/apps/deployment-car-repair/fail2ban/`, and `make update` (the `deploy-upgrade` step) applies them with `make fail2ban-reload`, which checks the configuration first; a revert and a failed upgrade reload it too.
+All jails of the app read `~/apps/logs/car-repair/app.log` with the same filter, `filter.d/car-repair.conf`, whose parameter `mode` selects the lines.
 `fail2ban.local` lowers fail2ban's own log (`/var/log/fail2ban.log`) to bans, unbans and errors, because at the default level it logs every failed attempt, thousands of lines a day on the SD card.
 The ports of the app are not in the public repository: they are set only on the production machine, in `/etc/fail2ban/jail.d/car-repair-ports.local`.
 The other jails of the app take their ports from the `car-repair` jail, so this file covers them too.
@@ -372,7 +375,7 @@ Without it the jails of the app block every port.
 The jail blocks the ports the app listens on (`PORT` and `HTTPS_PORT` in `.env`), not the external ones of the router.
 List `HTTPS_PORT` even while `USE_HTTPS` is off, so that the jail covers HTTPS as soon as it is turned on, and change the file whenever one of the ports changes.
 
-To set it up on the production machine, after a deployment or `make deploy-upload` has copied the `deployment-car-repair` folder there:
+To set it up on the production machine, after a deployment or `make deploy-upload` has copied the `deployment-car-repair` folder there and created the log:
 
 ```bash
 sudo apt-get install -y fail2ban python3-systemd
@@ -398,6 +401,23 @@ sudo tail -n 50 /var/log/fail2ban.log             # bans and unbans
 The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the failed logins and the banned addresses, with when each ban started and ends (UTC timestamps, `null` for a permanent ban), e.g. `{ "state": "running", "jails": [{ "name": "sshd", "currentlyFailed": 2, "totalFailed": 7, "totalBanned": 1, "bans": [{ "ip": "203.0.113.5", "bannedSince": "2026-12-17T10:20:01.000Z", "bannedUntil": "2026-12-17T11:20:01.000Z" }] }] }`.
 `state` is `not_installed` without fail2ban, or `not_running` with a `detail` if `fail2ban-client` fails.
 Only the administration and read-only logins may use them.
+
+### Rules for the log file
+
+Never shorten `app.log` to a part of its content, copy it back, or replace it with another file, not even with the same content.
+fail2ban then reads the file again from the start and counts every old failure as if it had just happened, whatever its timestamp, so a user with a few failed logins over several days gets banned.
+Restarting or reloading fail2ban with an unchanged log is harmless, and so is emptying the log completely, which is how the app rotates it.
+Old log content belongs in `app.log.1`, which fail2ban does not read.
+
+These are the signs of such a change:
+
+- `/var/log/fail2ban.log` contains "Detected a log entry ... before the current time in operation mode. This looks like a timezone problem".
+- Many bans start within the same few seconds.
+- An address is banned with fewer recent failures in the log than the `maxretry` of the jail.
+
+The path of the log is set in `pm2.config.js`, `prepare-log.sh`, `fail2ban/jail.local` and the `Makefile` in the root of the repository; `backend/test/production-log.e2e-spec.ts` checks that they agree.
+
+### Permissions
 
 `fail2ban-client` needs root, so the app runs it with `sudo -n`, as do `make fail2ban-reload` and the deployment.
 The default user `pi` may use `sudo` without a password; for a user that may not, allow exactly these commands with `sudo visudo -f /etc/sudoers.d/car-repair-fail2ban`:

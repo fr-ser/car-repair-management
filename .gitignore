@@ -27,6 +27,7 @@ deployment/production
 # app artifacts
 # local dev and test logs, and the login cookie of the backend's trigger commands
 car-repair-*.log
+car-repair-*.log.1
 car-repair-session.txt
 *.pdf
 !backend/src/documents/test-snapshots/*.pdf
