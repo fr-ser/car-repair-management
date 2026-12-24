@@ -18,6 +18,7 @@ import { CreateClientRequest } from '@/src/types/clients';
 import { CreateDocumentRequest, DOCUMENT_TYPE } from '@/src/types/documents';
 import * as Errors from '@/src/types/errors';
 import { CreateOrderRequest, UpdateOrderRequest } from '@/src/types/orders';
+import { loginUrl } from '@/src/utils/loginRedirect';
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -311,7 +312,7 @@ function handleErrorResponse(response: Response, responseData: unknown) {
   if (response.ok) return;
 
   if (response.status === 401) {
-    window.location.href = '/login';
+    window.location.href = loginUrl(window.location);
     return;
   }
 

@@ -2,9 +2,10 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { Alert, Avatar, Box, Button, TextField } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { signIn } from '@/src/services/backend-service';
+import { pageAfterLogin } from '@/src/utils/loginRedirect';
 
 export default function LoginPage() {
   const { t } = useTranslation();
@@ -13,6 +14,7 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginError, setLoginError] = useState('');
   const navigate = useNavigate();
+  const { search } = useLocation();
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
@@ -20,7 +22,8 @@ export default function LoginPage() {
 
     try {
       await signIn(userName, password);
-      navigate('/');
+      // replaces the login page, so the back button does not lead to it again
+      navigate(pageAfterLogin(search), { replace: true });
     } catch {
       setLoginError(t('login.failed'));
     } finally {

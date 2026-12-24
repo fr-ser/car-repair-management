@@ -46,7 +46,7 @@ describe('PDF downloads', () => {
   });
 
   it('redirects unauthorized downloads to login without consuming the PDF', async () => {
-    const location = { href: '' };
+    const location = { href: '', pathname: '/cars', search: '', hash: '' };
     const blob = vi.fn();
     vi.stubGlobal('window', { location });
     stubFetch({
@@ -58,7 +58,7 @@ describe('PDF downloads', () => {
 
     await downloadDocumentPdf(invoice);
 
-    expect(location.href).toBe('/login');
+    expect(location.href).toBe('/login?from=%2Fcars');
     expect(blob).not.toHaveBeenCalled();
   });
 
@@ -156,7 +156,7 @@ describe('apiFetch', () => {
   });
 
   it('redirects to login on a 401 without a body', async () => {
-    const location = { href: '' };
+    const location = { href: '', pathname: '/cars', search: '', hash: '' };
     vi.stubGlobal('window', { location });
     stubFetch({
       ok: false,
@@ -168,7 +168,7 @@ describe('apiFetch', () => {
 
     await fetchClients();
 
-    expect(location.href).toBe('/login');
+    expect(location.href).toBe('/login?from=%2Fcars');
   });
 
   it('encodes article ids in the URL', async () => {
