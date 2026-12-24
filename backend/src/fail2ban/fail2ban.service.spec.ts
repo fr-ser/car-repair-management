@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import {
   Fail2banClient,
   JAIL_ORDER,
+  MAX_DETAILED_BANS,
   getFail2banStatus,
+  parseBannedIps,
   parseBans,
   parseJailNames,
 } from './fail2ban.service';
@@ -28,11 +30,11 @@ const SSHD_STATUS = [
 const SSHD_BANS =
   '203.0.113.5 \t2026-12-17 10:20:01 + 7200 = 2026-12-17 12:20:01\n';
 const CAR_REPAIR_STATUS = SSHD_STATUS.replace('sshd', 'car-repair')
+  .replace('Currently banned:\t1', 'Currently banned:\t0')
+  .replace('203.0.113.5', '')
   .replace('Currently failed:\t2', 'Currently failed:\t0')
   .replace('Total failed:\t7', 'Total failed:\t1')
   .replace('Total banned:\t3', 'Total banned:\t0');
-// a jail without bans prints an empty line
-const NO_BANS = '\n';
 
 /** fail2ban prints the local time of the server; the expected values follow the time zone of the test */
 function localTime(hours: number, minutes: number, seconds: number) {
@@ -65,6 +67,26 @@ describe('parseJailNames', () => {
 
   it('fails on unexpected output', () => {
     expect(() => parseJailNames('something else')).toThrow('Unexpected output');
+  });
+});
+
+describe('parseBannedIps', () => {
+  it('reads the IP addresses', () => {
+    const output = SSHD_STATUS.replace(
+      '203.0.113.5',
+      '203.0.113.5 2001:db8::9',
+    );
+    expect(parseBannedIps(output)).toEqual(['203.0.113.5', '2001:db8::9']);
+  });
+
+  it('returns no addresses for an empty list', () => {
+    expect(parseBannedIps(CAR_REPAIR_STATUS)).toEqual([]);
+  });
+
+  it('fails on unexpected output', () => {
+    expect(() => parseBannedIps('something else')).toThrow(
+      'No "Banned IP list"',
+    );
   });
 });
 
@@ -102,7 +124,8 @@ describe('parseBans', () => {
   });
 
   it('returns no bans for empty output', () => {
-    expect(parseBans(NO_BANS)).toEqual([]);
+    // printed if the last ban ended since the status was read
+    expect(parseBans('\n')).toEqual([]);
   });
 
   it('fails on an unexpected line', () => {
@@ -116,8 +139,8 @@ describe('getFail2banStatus', () => {
       status: STATUS,
       'status sshd': SSHD_STATUS,
       'get sshd banip --with-time': SSHD_BANS,
+      // without bans there is no need to ask for their times
       'status car-repair': CAR_REPAIR_STATUS,
-      'get car-repair banip --with-time': NO_BANS,
     });
     expect(await getFail2banStatus(client)).toEqual({
       state: 'running',
@@ -127,6 +150,7 @@ describe('getFail2banStatus', () => {
           currentlyFailed: 0,
           totalFailed: 1,
           totalBanned: 0,
+          bannedIps: [],
           bans: [],
         },
         {
@@ -134,6 +158,7 @@ describe('getFail2banStatus', () => {
           currentlyFailed: 2,
           totalFailed: 7,
           totalBanned: 3,
+          bannedIps: ['203.0.113.5'],
           bans: [
             {
               ip: '203.0.113.5',
@@ -143,6 +168,36 @@ describe('getFail2banStatus', () => {
           ],
         },
       ],
+    });
+  });
+
+  it('returns only the addresses of a jail with many bans, without asking for the times', async () => {
+    const ips = Array.from(
+      { length: MAX_DETAILED_BANS + 1 },
+      (_, i) => `203.0.113.${i}`,
+    );
+    const getStatus = (bannedIps: string[]) =>
+      getFail2banStatus(
+        fakeClient({
+          status: 'Status\n|- Number of jail:\t1\n`- Jail list:\tsshd\n',
+          'status sshd': SSHD_STATUS.replace(
+            '203.0.113.5',
+            bannedIps.join(' '),
+          ),
+          ...(bannedIps.length <= MAX_DETAILED_BANS && {
+            'get sshd banip --with-time': bannedIps
+              .map((ip) => SSHD_BANS.replace('203.0.113.5', ip))
+              .join(''),
+          }),
+        }),
+      );
+
+    expect(await getStatus(ips)).toMatchObject({
+      jails: [{ bannedIps: ips, bans: null }],
+    });
+    const fewer = ips.slice(1);
+    expect(await getStatus(fewer)).toMatchObject({
+      jails: [{ bannedIps: fewer, bans: fewer.map((ip) => ({ ip })) }],
     });
   });
 
@@ -159,7 +214,6 @@ describe('getFail2banStatus', () => {
     };
     for (const name of names) {
       outputs[`status ${name}`] = CAR_REPAIR_STATUS;
-      outputs[`get ${name} banip --with-time`] = NO_BANS;
     }
     const result = await getFail2banStatus(fakeClient(outputs));
     expect(

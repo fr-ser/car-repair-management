@@ -338,6 +338,7 @@ const de = {
       totalFailed: 'Fehlversuche seit dem Start von fail2ban',
       totalBanned: 'Sperren seit dem Start von fail2ban',
       noBans: 'Keine gesperrten Adressen.',
+      bannedAddresses: '{{count}} gesperrte Adressen:',
       ip: 'IP-Adresse',
       bannedSince: 'Gesperrt seit',
       bannedUntil: 'Gesperrt bis',

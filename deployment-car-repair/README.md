@@ -398,7 +398,8 @@ sudo fail2ban-client unban <ip>                   # in every jail
 sudo tail -n 50 /var/log/fail2ban.log             # bans and unbans
 ```
 
-The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the failed logins and the banned addresses, with when each ban started and ends (UTC timestamps, `null` for a permanent ban), e.g. `{ "state": "running", "jails": [{ "name": "sshd", "currentlyFailed": 2, "totalFailed": 7, "totalBanned": 1, "bans": [{ "ip": "203.0.113.5", "bannedSince": "2026-12-17T10:20:01.000Z", "bannedUntil": "2026-12-17T11:20:01.000Z" }] }] }`.
+The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the failed logins and the banned addresses, with when each ban started and ends (UTC timestamps, `null` for a permanent ban), e.g. `{ "state": "running", "jails": [{ "name": "sshd", "currentlyFailed": 2, "totalFailed": 7, "totalBanned": 1, "bannedIps": ["203.0.113.5"], "bans": [{ "ip": "203.0.113.5", "bannedSince": "2026-12-17T10:20:01.000Z", "bannedUntil": "2026-12-17T11:20:01.000Z" }] }] }`.
+A jail with more than 5 banned addresses lists only the addresses (`bans` is `null`, `bannedIps` has them all); `sudo fail2ban-client get <jail> banip --with-time` prints their times.
 `state` is `not_installed` without fail2ban, or `not_running` with a `detail` if `fail2ban-client` fails.
 Only the administration and read-only logins may use them.
 

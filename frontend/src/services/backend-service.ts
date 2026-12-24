@@ -436,7 +436,10 @@ export type Fail2banJail = {
   currentlyFailed: number;
   totalFailed: number;
   totalBanned: number;
-  bans: Fail2banBan[];
+  /** The addresses of all current bans */
+  bannedIps: string[];
+  /** The current bans with their times, or null if there are too many to show each in detail */
+  bans: Fail2banBan[] | null;
 };
 
 /** fail2ban on the production machine: not installed (e.g. in development), not running or not reachable, or its jails */

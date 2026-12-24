@@ -325,6 +325,7 @@ describe('DebugPage fail2ban', () => {
   it('shows the counters and bans of each jail', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-17T10:30:00Z'));
+    const scannerIps = [1, 2, 3, 4, 5, 6].map((host) => `198.51.100.${host}`);
     vi.mocked(fetchFail2banStatus).mockResolvedValue({
       state: 'running',
       jails: [
@@ -333,6 +334,7 @@ describe('DebugPage fail2ban', () => {
           currentlyFailed: 3,
           totalFailed: 1234,
           totalBanned: 0,
+          bannedIps: [],
           bans: [],
         },
         {
@@ -340,13 +342,15 @@ describe('DebugPage fail2ban', () => {
           currentlyFailed: 0,
           totalFailed: 55,
           totalBanned: 18,
-          bans: [],
+          bannedIps: scannerIps,
+          bans: null,
         },
         {
           name: 'sshd',
           currentlyFailed: 0,
           totalFailed: 7,
           totalBanned: 2,
+          bannedIps: ['203.0.113.5', '2001:db8::9'],
           bans: [
             {
               ip: '203.0.113.5',
@@ -373,11 +377,18 @@ describe('DebugPage fail2ban', () => {
     );
     expect(app).toHaveTextContent('Keine gesperrten Adressen.');
 
+    // a jail with many bans lists only the addresses
+    const scanner = screen.getByTestId('fail2ban-jail-car-repair-scanner');
+    expect(within(scanner).getByRole('heading')).toHaveTextContent(
+      'Angriffsversuche auf die App car-repair-scanner',
+    );
+    expect(scanner).toHaveTextContent('6 gesperrte Adressen:');
     expect(
-      within(screen.getByTestId('fail2ban-jail-car-repair-scanner')).getByRole(
-        'heading',
-      ),
-    ).toHaveTextContent('Angriffsversuche auf die App car-repair-scanner');
+      within(scanner)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(scannerIps);
+    expect(within(scanner).queryByRole('table')).toBeNull();
 
     const ssh = screen.getByTestId('fail2ban-jail-sshd');
     expect(within(ssh).getByRole('heading')).toHaveTextContent(
