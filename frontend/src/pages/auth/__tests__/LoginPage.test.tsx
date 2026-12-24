@@ -37,4 +37,37 @@ describe('LoginPage Component', () => {
 
     expect(signIn).toHaveBeenCalledWith('testuser', 'testpassword');
   });
+
+  it.each([
+    ['/login?from=%2Forders%2F12', '/orders/12'],
+    ['/login', '/'],
+  ])('leads from %s to %s after the login', async (loginPage, target) => {
+    render(
+      <MemoryRouter initialEntries={[loginPage]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Einloggen' }));
+    });
+
+    expect(mockNavigate).toHaveBeenCalledWith(target, { replace: true });
+  });
+
+  it('stays on the login page when the login fails', async () => {
+    vi.mocked(signIn).mockRejectedValueOnce(new Error('login failed'));
+    render(
+      <MemoryRouter initialEntries={['/login?from=%2Fcars']}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Einloggen' }));
+    });
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
 });
