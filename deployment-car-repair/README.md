@@ -9,20 +9,21 @@ When the environment files need to be updated it has to be done in two places:
   - Local deployments need it inside the repository before building.
   - CI deployments write it from the `FRONTEND_ENV_PRODUCTION` secret of the `production` GitHub environment (paste the full file content there).
 
-- `.env` - remote
+- `~/apps/data/car-repair/.env` - remote
   - This needs to be done on the remote before restarting the backend.
   - Make sure `STATIC_FILE_ROOT=dist/static` is set in the remote `.env`.
   - [Backend variables](#backend-variables) lists the variables that are optional or need explaining.
-  - Each upgrade carries it over from the previous install.
+  - It is in the [data folder](#data-folder), so upgrades and reverts leave it alone.
 
 ### Backend variables
 
 The backend checks its variables at startup and does not start if a required one is missing or a value is invalid.
-Variables that are self-explanatory and required (e.g. `PORT`, `DATABASE_URL`) are left out.
+Variables that are self-explanatory and required (e.g. `PORT`) are left out.
 
 | Variable                                                                                | Required | Default           | Meaning                                                                                                                                                                                            |
 | --------------------------------------------------------------------------------------- | -------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `STATIC_FILE_ROOT`                                                                      | yes      |                   | Folder of the built frontend, relative to the backend; `dist/static` in production                                                                                                                 |
+| `DATABASE_URL`                                                                          | yes      |                   | SQLite database; `pm2.config.js` sets it in production, which takes precedence over `.env`                                                                                                         |
 | `LOG_FILE_PATH`                                                                         | yes      |                   | Log that `/api/logs` and the debug page read and the app rotates; `pm2.config.js` sets it in production, which takes precedence over `.env`                                                        |
 | `JWT_SECRET`                                                                            | yes      |                   | Signs the login cookies; changing it signs everyone out                                                                                                                                            |
 | `USERNAME`, `PASSWORD`                                                                  | yes      |                   | Login of the workshop (see "User roles" in the root `README.md`)                                                                                                                                   |
@@ -40,6 +41,28 @@ Variables that are self-explanatory and required (e.g. `PORT`, `DATABASE_URL`) a
 | `DISABLE_REQUEST_LOGGING`                                                               | no       | `false`           | `true` stops logging HTTP requests                                                                                                                                                                 |
 | `LOG_ASSET_REQUESTS`                                                                    | no       | `false`           | `true` also logs the requests for the frontend's files under `/assets`                                                                                                                             |
 | `DOC_*`                                                                                 | yes      |                   | Company details printed on invoices and offers                                                                                                                                                     |
+
+## Data folder
+
+Everything that must survive a deployment is in `~/apps/data/car-repair/` on the production machine, outside the app folders (`car-repair`, `next-car-repair` and `backup-car-repair`), which upgrades and reverts swap:
+
+| File                     | Content                                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `.env`                   | The [environment](#environment) of the backend                                                             |
+| `production.db`          | The live database                                                                                          |
+| `backup-production.db`   | The database from before the last upgrade, for a revert; only exists if that upgrade ran migrations        |
+| `next-production.db`     | The copy an upgrade runs migrations on; only stays after a failed upgrade, until the next one              |
+| `reverted-production.db` | The database that the last revert replaced, with the data entered between the upgrade and the revert       |
+| `logs/`                  | The [log](#reading-logs-without-ssh) with its older parts                                                  |
+
+`pm2.config.js` passes these paths to the app, and `backend/test/production-data.e2e-spec.ts` checks that all scripts agree on them and runs upgrades and reverts in a temporary folder.
+The certificates (`~/apps/certificates`) and the [database backups](#database-backups-on-the-server) are in folders of their own, which deployments do not swap either.
+
+Up to December 2026 the `.env` and the database were in the app folder, copied by every upgrade, and the log was in `~/apps/logs/car-repair`.
+The first upgrade or start with the data folder moves them (`prepare-data.sh`).
+It only copies the log, because fail2ban still reads the old one at that time; delete `~/apps/logs/car-repair` afterwards.
+Do not deploy a version from before the data folder with its own `deployment-car-repair` folder any more: it looks for the data in the app folder.
+A revert to such a version works, because it keeps the current `deployment-car-repair` folder.
 
 ## Node.js version
 
@@ -91,7 +114,7 @@ The remote `.env` settings (all except `USE_HTTPS` only needed with `USE_HTTPS=t
      --deploy-hook /home/pi/apps/deployment-car-repair/certbot-deploy-hook.sh
    ```
 
-4. Add the variables above to `~/apps/car-repair/.env`, with `USE_HTTPS=true`, and restart the app with `pm2 restart car-repair`.
+4. Add the variables above to `~/apps/data/car-repair/.env`, with `USE_HTTPS=true`, and restart the app with `pm2 restart car-repair`.
 
 Certbot stores the webroot and the hook in `/etc/letsencrypt/renewal/<domain>.conf`, and the certbot package renews the certificate automatically (systemd timer or cron).
 The app reads the certificate only at startup, so the hook restarts it after every renewal; it only runs when a certificate was actually renewed.
@@ -146,7 +169,7 @@ Choose one of these actions:
 - `deploy` - run all tests, build, upload, and activate the new version (causes brief downtime)
 - `upload` - run all tests, build, and upload without activating
 - `upgrade` - activate the previously uploaded version (causes brief downtime)
-- `revert` - roll back to the previous version, including its database (causes brief downtime, see below)
+- `revert` - roll back to the previous version (causes brief downtime, see [Reverting](#reverting))
 
 Every upgrade backs up the database on the server first and runs pending migrations (see [Database Migrations](#database-migrations)).
 
@@ -201,7 +224,7 @@ This needs SSH access to the server and the `SSH_USER`, `SSH_ADDRESS`, and `SSH_
 
 - `make deploy-build` runs all tests, builds, and uploads the new version
 - `make deploy-upgrade` activates it and runs pending migrations (causes brief downtime)
-- `make deploy-revert` rolls back to the previous version
+- `make deploy-revert` rolls back to the previous version (see [Reverting](#reverting))
 
 ## Deployed version
 
@@ -213,10 +236,11 @@ On the production machine, the file is `~/apps/car-repair/dist/build-info.txt` (
 
 Migrations never run on application startup, but every upgrade runs the pending ones, so there is no separate release variant for them.
 `make deploy-upload` uploads `backend/prisma/migrations/` next to the build.
-An upgrade stops production, backs up the database (see below), and copies it into the uploaded version in `~/apps/next-car-repair`.
-It then runs the pending migrations on that copy with `scripts/1970-01-01-migrate.js`, which does nothing if there are none.
-If it applied any, it checks the result with SQLite's integrity and foreign key checks.
-Only if all of that succeeds does it activate the new version and start the app again.
+An upgrade stops production, backs up the database (see below), and copies it to `next-production.db` in the [data folder](#data-folder).
+It then runs the pending migrations on that copy with `scripts/1970-01-01-migrate.js`.
+Without pending migrations it deletes the copy, and the live database stays as it is.
+Otherwise it checks the copy with SQLite's integrity and foreign key checks, and puts it in place of the live database, which becomes `backup-production.db`.
+Only if the migrations and checks succeed does it activate the new version and start the app again.
 
 If any step after stopping production fails, the new version is not activated: the previous version is started again with its untouched database, and the deployment reports the failure.
 The uploaded version stays in `~/apps/next-car-repair` for investigation.
@@ -239,19 +263,28 @@ The 10 newest copies are kept, so deploying several times in a row does not lose
 These copies are in addition to the nightly Dropbox backup (see [Scheduled tasks](#scheduled-tasks)).
 
 `make list-database-backups` lists them, newest first.
-To restore one, stop the app, copy it over the live database (`DATABASE_URL` in `~/apps/car-repair/.env`), and start the app again:
+To restore one, stop the app, copy it over the live database, and start the app again:
 
 ```bash
 cd ~/apps/deployment-car-repair
 pm2 stop car-repair
-cp ~/apps/database-backups/<time>_<commit>.db ~/apps/car-repair/production.db
+cp ~/apps/database-backups/<time>_<commit>.db ~/apps/data/car-repair/production.db
 pm2 start car-repair
 ```
 
 Make sure the restored database matches the schema of the running version: the commit in the file name tells which version it belongs to.
 
-`revert` swaps back the whole previous install including its database, so data entered since the last upgrade is lost.
-Before reverting, take a copy with `make backup-database` if that data might be needed.
+## Reverting
+
+A revert swaps back the previous version of the app.
+What happens to the database depends on the last upgrade:
+
+- If it ran no migrations, the database stays as it is, with all data entered since then.
+- If it ran migrations, the previous version may not work with the migrated database, so the database from before the upgrade comes back.
+  Data entered since the upgrade is then missing in the app; the replaced database stays in the [data folder](#data-folder) as `reverted-production.db` until the next revert of this kind.
+
+The `.env` and the log always stay as they are.
+Only one step back is possible: after a revert, there is no previous version until the next upgrade.
 
 ## Restart after a reboot
 
@@ -289,7 +322,7 @@ cd ~/apps/car-repair && node scripts/<filename.js> <args>
 Example:
 
 ```bash
-cd ~/apps/car-repair && node scripts/2026-04-11-2-fix-all-timestamps.js --db ./production.db
+cd ~/apps/car-repair && node scripts/2026-04-11-2-fix-all-timestamps.js --db ~/apps/data/car-repair/production.db
 ```
 
 ## Scheduled tasks
@@ -299,9 +332,11 @@ Backup and notification jobs run inside the NestJS process via `@nestjs/schedule
 ## Reading logs without SSH
 
 The application log can be read through `GET /api/logs`.
-It is in `~/apps/logs/car-repair/app.log`, outside the app folders, so deployments and reverts do not touch it.
+It is `logs/app.log` in the [data folder](#data-folder), so deployments and reverts do not touch it.
 At 4:00 every night the app moves its content to `app.log.1` next to it, replacing the older one, if it is larger than 1 MB (see [Rules for the log file](#rules-for-the-log-file)).
-The endpoint returns `app.log.1` followed by `app.log`.
+Before that, it adds the `ERROR` and `FATAL` lines of the older `app.log.1` to `app.log.errors`, which keeps the newest 1 MB of them.
+So errors stay available much longer than the other lines, but without the lines around them.
+The endpoint returns `app.log.errors`, `app.log.1` and `app.log`, in this order; no line is in two of them.
 Only the administration and read-only logins may read it (the workshop user gets `403`), so the easiest way is to open the URL in a browser that is logged in as the administration user, e.g. on a phone.
 For the administration user the navigation has a "Debug" page (`/debug`) that shows the logs filtered with the options below, or downloads them.
 
@@ -354,7 +389,7 @@ The app itself does not limit failed logins.
 
 - `sshd` jail: 5 failed SSH logins within an hour, read from the systemd journal, block the IP address on every port.
 - `car-repair` jail: 10 failed app logins within an hour block the IP address on the ports of the app, so someone who mistyped the app password can still log in over SSH to lift the ban.
-  It reads the request lines with the user `invalid-credentials` (a failed sign-in or wrong Basic auth, see [Reading logs without SSH](#reading-logs-without-ssh)) in `~/apps/logs/car-repair/app.log`.
+  It reads the request lines with the user `invalid-credentials` (a failed sign-in or wrong Basic auth, see [Reading logs without SSH](#reading-logs-without-ssh)) in `logs/app.log` in the [data folder](#data-folder).
   Expired login cookies do not count.
 - `car-repair-scanner` jail: 3 requests within an hour for paths of known attacks (e.g. `/.env`, `/wp-login.php`, request lines tagged `[scanner]`) block the IP address on the ports of the app.
   No user of the app requests such paths, from a browser or not.
@@ -367,7 +402,7 @@ The app itself does not limit failed logins.
 
 The configuration is in [`fail2ban/`](./fail2ban), laid out like `/etc/fail2ban`, which links to these files.
 Every deployment copies them to `~/apps/deployment-car-repair/fail2ban/`, and `make update` (the `deploy-upgrade` step) applies them with `make fail2ban-reload`, which checks the configuration first; a revert and a failed upgrade reload it too.
-All jails of the app read `~/apps/logs/car-repair/app.log` with the same filter, `filter.d/car-repair.conf`, whose parameter `mode` selects the lines.
+All jails of the app read this log with the same filter, `filter.d/car-repair.conf`, whose parameter `mode` selects the lines.
 `fail2ban.local` lowers fail2ban's own log (`/var/log/fail2ban.log`) to bans, unbans and errors, because at the default level it logs every failed attempt, thousands of lines a day on the SD card.
 The ports of the app are not in the public repository: they are set only on the production machine, in `/etc/fail2ban/jail.d/car-repair-ports.local`.
 The other jails of the app take their ports from the `car-repair` jail, so this file covers them too.
@@ -410,7 +445,7 @@ Only the administration and read-only logins may use them.
 Never shorten `app.log` to a part of its content, copy it back, or replace it with another file, not even with the same content.
 fail2ban then reads the file again from the start and counts every old failure as if it had just happened, whatever its timestamp, so a user with a few failed logins over several days gets banned.
 Restarting or reloading fail2ban with an unchanged log is harmless, and so is emptying the log completely, which is how the app rotates it.
-Old log content belongs in `app.log.1`, which fail2ban does not read.
+Old log content belongs in `app.log.1` and `app.log.errors`, which fail2ban does not read.
 
 These are the signs of such a change:
 
@@ -418,7 +453,8 @@ These are the signs of such a change:
 - Many bans start within the same few seconds.
 - An address is banned with fewer recent failures in the log than the `maxretry` of the jail.
 
-The path of the log is set in `pm2.config.js`, `prepare-log.sh`, `fail2ban/jail.local` and the `Makefile` in the root of the repository; `backend/test/production-log.e2e-spec.ts` checks that they agree.
+The path of the log is set in `pm2.config.js`, `prepare-data.sh`, `fail2ban/jail.local` and the `Makefile` in the root of the repository; `backend/test/production-data.e2e-spec.ts` checks that they agree.
+Reading the same lines from another path also counts them again: when the path changes, start with an empty log and make the old one `app.log.1`.
 
 ### Permissions
 

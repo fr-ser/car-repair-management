@@ -4,27 +4,38 @@
 NODE_BIN := /home/pi/.nvm/versions/node/v22.22.2/bin
 export PATH := $(NODE_BIN):$(PATH)
 
-# Database copies taken on every deployment, kept outside the app folders so that
-# swapping or deleting those folders (activate-next, revert) never touches them.
+# The .env, the database and the log are outside the app folders, which activate-next and revert swap
+# (see "Data folder" in README.md; keep the path in step with pm2.config.js and prepare-data.sh).
+DATA_DIR := $(HOME)/apps/data/car-repair
+DATABASE := $(DATA_DIR)/production.db
+# the migrated copy, until activate-next puts it in place
+NEXT_DATABASE := $(DATA_DIR)/next-production.db
+# the database from before the last upgrade, for revert; it only exists if that upgrade ran migrations
+BACKUP_DATABASE := $(DATA_DIR)/backup-production.db
+# the database that the last revert replaced
+REVERTED_DATABASE := $(DATA_DIR)/reverted-production.db
+
+# Database copies taken on every deployment.
 BACKUP_DIR := $(HOME)/apps/database-backups
 # Number of copies to keep: deploying several times in a row must not push out the copy from before a migration.
 BACKUP_KEEP := 10
 
-# Pending migrations run on the copied database in the next install, before it is activated.
-# Every step between stopping production and activate-next leaves the live install untouched,
-# so on failure the previous version is started again and production keeps its database.
-update: prepare-next stop-production
-	@$(MAKE) backup-database copy-production-state prepare-log migrate-next || $(MAKE) restart-after-failure
+# Pending migrations run on a copy of the database, which replaces it when the new version is activated.
+# Every step between stopping production and activate-next leaves the live version and its database unchanged,
+# so on failure the previous version is started again with it.
+update: prepare-next
+	@$(MAKE) prepare-data backup-database migrate-next || $(MAKE) restart-after-failure
 	$(MAKE) activate-next
 	$(MAKE) start-production
 	$(MAKE) ensure-boot-startup
 	$(MAKE) fail2ban-reload
 
-# Creates the log that pm2 writes and fail2ban watches, before either of them starts with its path.
-prepare-log:
-	sh ./prepare-log.sh
+# Moves the data of versions from before the data folder there, and creates the log that pm2 writes and
+# fail2ban watches, before either of them starts with its path. The app must not write to the files meanwhile.
+prepare-data: stop-production
+	sh ./prepare-data.sh
 
-start-production: prepare-log
+start-production: prepare-data
 	pm2 start pm2.config.js
 	pm2 save
 
@@ -81,38 +92,35 @@ prepare-next:
 stop-production:
 	pm2 delete car-repair || true
 
-copy-production-state:
-	@# copy over the production configuration
-	cp ~/apps/car-repair/.env ~/apps/next-car-repair
-	@# copy over the database
-	cp ~/apps/car-repair/*.db ~/apps/next-car-repair
-
 activate-next:
 	rm -rf ~/apps/backup-car-repair
 	mv ~/apps/car-repair ~/apps/backup-car-repair
 	mv ~/apps/next-car-repair ~/apps/car-repair
+	@# Without migrations the database stays as it is, and a revert keeps it.
+	rm -f $(BACKUP_DATABASE)
+	if [ -e $(NEXT_DATABASE) ]; then mv $(DATABASE) $(BACKUP_DATABASE) && mv $(NEXT_DATABASE) $(DATABASE); fi
 
 # Applies pending migrations to the database of the active install (node:sqlite is still experimental in Node 22; its warning is hidden).
 migrate:
 	cd ~/apps/car-repair && \
 		node --disable-warning=ExperimentalWarning scripts/1970-01-01-migrate.js \
-			--db "$$(node ../deployment-car-repair/database.js path)" --migrations ./prisma/migrations
+			--db $(DATABASE) --migrations ./prisma/migrations
 
-# The migration script does nothing without pending migrations; the database is only checked if it applied any.
-# The database must be the copy inside the next install: an absolute DATABASE_URL would migrate the live one.
+# The migration script does nothing without pending migrations; then the copy is not needed.
+# After a failure the copy stays for investigation, until the next upgrade.
 migrate-next:
+	rm -f $(NEXT_DATABASE)*
 	cd ~/apps/next-car-repair && \
-		database=$$(node ../deployment-car-repair/database.js path) && \
-		case "$$database" in "$$PWD"/*) ;; *) echo "DATABASE_URL must point into the install, got $$database"; exit 1;; esac && \
-		before=$$(node ../deployment-car-repair/database.js migration-count) && \
+		node ../deployment-car-repair/database.js backup $(DATABASE) $(NEXT_DATABASE) && \
+		before=$$(node ../deployment-car-repair/database.js migration-count $(NEXT_DATABASE)) && \
 		node --disable-warning=ExperimentalWarning scripts/1970-01-01-migrate.js \
-			--db "$$database" --migrations ./prisma/migrations && \
-		after=$$(node ../deployment-car-repair/database.js migration-count) && \
+			--db $(NEXT_DATABASE) --migrations ./prisma/migrations && \
+		after=$$(node ../deployment-car-repair/database.js migration-count $(NEXT_DATABASE)) && \
 		if [ "$$before" = "$$after" ]; then \
-			echo "No pending migrations"; \
+			rm $(NEXT_DATABASE); \
 		else \
 			echo "Applied $$((after - before)) migration(s), checking the database" && \
-			node ../deployment-car-repair/database.js check; \
+			node ../deployment-car-repair/database.js check $(NEXT_DATABASE); \
 		fi
 
 # Copy name: <time>_<commit of the version that used this database>.db, so names sort chronologically.
@@ -120,22 +128,29 @@ backup-database:
 	mkdir -p $(BACKUP_DIR)
 	cd ~/apps/car-repair && \
 		commit=$$(sed -n 's/^commit=//p' dist/build-info.txt 2>/dev/null | cut -c1-12) && \
-		node ../deployment-car-repair/database.js backup "$(BACKUP_DIR)/$$(date +%Y-%m-%dT%H-%M-%S)_$${commit:-unknown}.db"
+		node ../deployment-car-repair/database.js backup $(DATABASE) "$(BACKUP_DIR)/$$(date +%Y-%m-%dT%H-%M-%S)_$${commit:-unknown}.db"
 	ls -1 $(BACKUP_DIR)/*.db | sort -r | tail -n +$$(( $(BACKUP_KEEP) + 1 )) | xargs -r rm -v --
 
 list-database-backups:
 	@ls -1 $(BACKUP_DIR)/*.db 2>/dev/null | sort -r || echo "No database backups in $(BACKUP_DIR)"
 
 check-database:
-	cd ~/apps/car-repair && node ../deployment-car-repair/database.js check
+	cd ~/apps/car-repair && node ../deployment-car-repair/database.js check $(DATABASE)
 
-# Restores the previous install including its database: data written since the last deployment is lost.
+# Restores the previous version. Only if the last upgrade ran migrations, which the previous version may not work with,
+# the database from before it comes back too: data written since then is then only in REVERTED_DATABASE.
+# A journal of an interrupted write belongs to the database it was written for: SQLite would apply it to the other one.
 revert:
+	@test -d ~/apps/backup-car-repair || { echo "There is no previous version to revert to"; exit 1; }
+	$(MAKE) stop-production
 	rm -rf ~/apps/next-car-repair
 	mv ~/apps/car-repair ~/apps/next-car-repair
 	mv ~/apps/backup-car-repair ~/apps/car-repair
-
-	pm2 delete car-repair || true
+	if [ -e $(BACKUP_DATABASE) ]; then \
+		rm -f $(REVERTED_DATABASE)*; \
+		if [ -e $(DATABASE)-journal ]; then mv $(DATABASE)-journal $(REVERTED_DATABASE)-journal; fi && \
+		mv $(DATABASE) $(REVERTED_DATABASE) && mv $(BACKUP_DATABASE) $(DATABASE); \
+	fi
 	$(MAKE) start-production
 	$(MAKE) ensure-boot-startup
 	$(MAKE) fail2ban-reload

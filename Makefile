@@ -88,7 +88,7 @@ deploy-upload: ## upload an existing build (see build-all) to the production mac
 	@# Start from an empty folder, so nothing from an earlier upload or a reverted install is left behind.
 	$(SSH_CMD) $(SSH_HOST) 'rm -rf ~/apps/next-car-repair && mkdir -p ~/apps/next-car-repair/prisma'
 	@# The upload brings the fail2ban configuration, and fail2ban does not start if the log of a jail is missing.
-	$(SSH_CMD) $(SSH_HOST) 'mkdir -p ~/apps/logs/car-repair && touch ~/apps/logs/car-repair/app.log'
+	$(SSH_CMD) $(SSH_HOST) 'mkdir -p ~/apps/data/car-repair/logs && touch ~/apps/data/car-repair/logs/app.log'
 	rsync -az -e "$(SSH_CMD)" ./backend/dist/ $(SSH_HOST):~/apps/next-car-repair/dist
 	rsync -az -e "$(SSH_CMD)" ./backend/package.json ./backend/package-lock.json $(SSH_HOST):~/apps/next-car-repair/
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/next-car-repair/scripts
@@ -106,7 +106,7 @@ deploy-read-version: ## read the deployed version from the production machine an
 deploy-upgrade: ## update the application and run pending database migrations on the production machine (causes downtime)
 	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/deployment-car-repair && make update'
 
-deploy-revert: ## roll back to the previous version, including its database, on the production machine (causes downtime)
+deploy-revert: ## roll back to the previous version on the production machine (causes downtime)
 	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/deployment-car-repair && make revert'
 
 deploy-ssh: ## open SSH terminal on production machine
@@ -121,11 +121,11 @@ deploy-script: ## copy backend scripts to the production machine
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/car-repair/scripts
 
 deploy-log-to-local: ## copy the production log to the local machine
-	@# the rotated log first; it does not exist before the first rotation
-	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/logs/car-repair && { cat app.log.1 2>/dev/null || true; cat app.log; }' > ./app.log
+	@# oldest first; the old errors and the rotated log do not exist before the first rotations
+	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/data/car-repair/logs && { cat app.log.errors app.log.1 2>/dev/null || true; cat app.log; }' > ./app.log
 
 deploy-database-to-local: ## copy the production database to the local machine
-	$(SCP_CMD) $(SSH_HOST):~/apps/car-repair/production.db ./backend/production.db
+	$(SCP_CMD) $(SSH_HOST):~/apps/data/car-repair/production.db ./backend/production.db
 
 deploy-database-to-remote: ## copy the local database to the production machine
-	$(SCP_CMD) ./backend/production.db $(SSH_HOST):~/apps/car-repair/production.copy.db
+	$(SCP_CMD) ./backend/production.db $(SSH_HOST):~/apps/data/car-repair/production.copy.db

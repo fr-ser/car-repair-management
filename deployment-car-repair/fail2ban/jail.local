@@ -25,7 +25,7 @@ enabled  = true
 filter   = car-repair
 # Never shorten, copy back or replace this file: fail2ban then counts all its old failures again
 # (see "fail2ban" in deployment-car-repair/README.md)
-logpath  = /home/pi/apps/logs/car-repair/app.log
+logpath  = /home/pi/apps/data/car-repair/logs/app.log
 # set explicitly, because some packages default to systemd, which ignores logpath
 backend  = polling
 maxretry = 10
