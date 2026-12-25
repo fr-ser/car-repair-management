@@ -1,6 +1,7 @@
-// Outside the app folders, which every deployment swaps, because fail2ban watches this file (see "fail2ban" in README.md).
-// Keep the path in step with prepare-log.sh, fail2ban/jail.local and the Makefile in the root of the repository.
-const logFile = `${process.env.HOME}/apps/logs/car-repair/app.log`;
+// Outside the app folders, which every deployment swaps (see "Data folder" in README.md).
+// Keep the paths in step with prepare-data.sh, fail2ban/jail.local and both Makefiles.
+const dataFolder = `${process.env.HOME}/apps/data/car-repair`;
+const logFile = `${dataFolder}/logs/app.log`;
 
 module.exports = {
   apps: [
@@ -11,8 +12,12 @@ module.exports = {
       cwd: '../car-repair/',
       error_file: logFile,
       out_file: logFile,
-      // the app shows and rotates the log; this takes precedence over the .env file
-      env: { LOG_FILE_PATH: logFile },
+      // these take precedence over the .env file
+      env: {
+        CONFIG_PATH: `${dataFolder}/.env`,
+        DATABASE_URL: `file:${dataFolder}/production.db`,
+        LOG_FILE_PATH: logFile,
+      },
     },
   ],
 };

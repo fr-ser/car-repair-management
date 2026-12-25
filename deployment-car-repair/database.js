@@ -1,12 +1,12 @@
 // Database helpers for the deployment Makefile.
-// Run it from inside an app install: it reads DATABASE_URL from that install's .env
-// and uses that install's better-sqlite3 package.
+// Run it from inside an app install, because it uses that install's better-sqlite3 package.
 //
 // Usage:
-//   node ~/apps/deployment-car-repair/database.js path             print the absolute database path
-//   node ~/apps/deployment-car-repair/database.js backup <target>  write a consistent copy of the database to <target>
-//   node ~/apps/deployment-car-repair/database.js check            fail if the integrity or foreign key check finds problems
-//   node ~/apps/deployment-car-repair/database.js migration-count  print the number of migrations applied to the database
+//   node ~/apps/deployment-car-repair/database.js backup <database> <target>  write a consistent copy of the database to <target>
+//   node ~/apps/deployment-car-repair/database.js check <database>            fail if the integrity or foreign key check finds problems
+//   node ~/apps/deployment-car-repair/database.js migration-count <database>  print the number of migrations applied to the database
+//   node ~/apps/deployment-car-repair/database.js install-path                print the absolute path of the database of an install
+//                                                                             from before the data folder, from its .env
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('node:util');
@@ -15,7 +15,7 @@ function requireFromInstall(name) {
   return require(require.resolve(name, { paths: [process.cwd()] }));
 }
 
-function getDatabasePath() {
+function getInstallDatabasePath() {
   // dotenv is only a transitive dependency of the backend, so Node's own .env parser is used instead.
   const { DATABASE_URL } = parseEnv(fs.readFileSync('.env', 'utf8'));
   if (!DATABASE_URL)
@@ -24,16 +24,16 @@ function getDatabasePath() {
   return path.resolve(DATABASE_URL.replace(/^file:/, ''));
 }
 
-function openDatabase(options) {
+function openDatabase(file) {
   const Database = requireFromInstall('better-sqlite3');
-  return new Database(getDatabasePath(), { fileMustExist: true, ...options });
+  return new Database(file, { fileMustExist: true, readonly: true });
 }
 
-async function backup(target) {
-  if (!target) throw new Error('Usage: database.js backup <target>');
+async function backup(file, target) {
+  if (!target) throw new Error('Usage: database.js backup <database> <target>');
   if (fs.existsSync(target))
     throw new Error(`Backup target ${target} already exists`);
-  const database = openDatabase({ readonly: true });
+  const database = openDatabase(file);
   try {
     // SQLite's backup API gives a consistent copy, even while the app is writing.
     await database.backup(target);
@@ -43,8 +43,8 @@ async function backup(target) {
   console.log(`Backed up ${database.name} to ${target}`);
 }
 
-function check() {
-  const database = openDatabase({ readonly: true });
+function check(file) {
+  const database = openDatabase(file);
   try {
     const integrity = database.pragma('integrity_check');
     const integrityOk =
@@ -63,8 +63,8 @@ function check() {
   console.log(`Database check passed for ${database.name}`);
 }
 
-function migrationCount() {
-  const database = openDatabase({ readonly: true });
+function migrationCount(file) {
+  const database = openDatabase(file);
   try {
     // Prisma (and scripts/1970-01-01-migrate.js) records each migration as a row in "_prisma_migrations".
     // Only finished, not rolled back rows count as applied.
@@ -87,23 +87,23 @@ function migrationCount() {
 }
 
 async function main() {
-  const [command, argument] = process.argv.slice(2);
+  const [command, file, target] = process.argv.slice(2);
   switch (command) {
-    case 'path':
-      process.stdout.write(getDatabasePath());
-      break;
     case 'backup':
-      await backup(argument);
+      await backup(file, target);
       break;
     case 'check':
-      check();
+      check(file);
       break;
     case 'migration-count':
-      migrationCount();
+      migrationCount(file);
+      break;
+    case 'install-path':
+      process.stdout.write(getInstallDatabasePath());
       break;
     default:
       throw new Error(
-        'Usage: database.js path | backup <target> | check | migration-count',
+        'Usage: database.js backup <database> <target> | check <database> | migration-count <database> | install-path',
       );
   }
 }

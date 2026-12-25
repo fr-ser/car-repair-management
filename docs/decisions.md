@@ -71,3 +71,18 @@ The app shortened the log every night and every deployment copied it into a new 
 The app rotates the log itself instead of leaving it to logrotate: it already had a nightly task for this, and logrotate would need its own setup as root on the server.
 Lines written during the rotation can be lost, and up to about two rotations of history are kept.
 Only the errors are kept for longer: the rotation moves them to `app.log.errors` before it replaces `app.log.1`, so each line is in one file and reading the files in order gives the whole log.
+
+## ADR-006: One data folder for the environment, the database and the log
+
+**Date:** 2026-12-25
+
+**Decision:** The `.env`, the database and the log of the production app are in `~/apps/data/car-repair/`, which deployments and reverts do not swap.
+An upgrade with migrations still runs them on a copy, which only replaces the database once it is checked; a revert brings the old database back only in that case.
+
+**Context:** Every upgrade copied the `.env` and the database from the live app folder into the new one, and a revert went back to the old copies.
+So a revert lost all data entered since the upgrade, even if the upgrade did not change the database, and also undid changes of the `.env`.
+The log already had a folder of its own (ADR-005), whose path changes to `logs/` in the data folder.
+
+**Consequences:** `pm2.config.js` passes the paths to the app, so also versions from before the data folder run with it after a revert.
+Versions from before it can no longer be deployed with their own deployment scripts.
+The certificates and the database backups stay in their own folders: deployments never swapped them, and certbot and the `.env` refer to the certificates by path.
