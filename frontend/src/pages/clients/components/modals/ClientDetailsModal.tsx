@@ -19,12 +19,14 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import useNotification from '@/src/hooks/notification/useNotification';
+import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
+import useSaveEntity from '@/src/hooks/useSaveEntity';
 import CarsCard from '@/src/pages/clients/components/CarsCard';
 import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import AddCarsModal from '@/src/pages/clients/components/modals/AddCarsModal';
@@ -36,12 +38,15 @@ type ClientDetailsPageProps = {
   selectedClientId?: number;
   isOpen: boolean;
   onClose: () => void;
+  /** Must select the created client */
+  onCreated: (id: number) => void;
 };
 
 export default function ClientDetailsModal({
   selectedClientId,
   isOpen,
   onClose,
+  onCreated,
 }: ClientDetailsPageProps) {
   const { t } = useTranslation();
   const isSmallScreen = useIsSmallScreen();
@@ -53,47 +58,48 @@ export default function ClientDetailsModal({
     enabled: !!selectedClientId && isOpen,
   });
 
-  const { formData, reloadForm, onFormInputChange, getPayload } =
-    useClientForm(selectedClient);
+  const {
+    formData,
+    hasChanges,
+    markAsSaved,
+    reloadForm,
+    onFormInputChange,
+    getPayload,
+  } = useClientForm(selectedClient);
 
   const [carDialogOpen, setCarDialogOpen] = useState(false);
 
   const queryClient = useQueryClient();
 
-  async function handleSubmit() {
-    if (selectedClientId != undefined) {
-      await apiService.updateClient(selectedClientId, getPayload());
-    } else {
-      await apiService.createClient(getPayload());
-    }
-  }
-
-  const mutation = useMutation({
-    mutationFn: handleSubmit,
-    onSuccess: () => {
+  const { save, isSaving, leave } = useSaveEntity({
+    selectedId: selectedClientId,
+    isOpen,
+    create: () => apiService.createClient(getPayload()),
+    update: (id) => apiService.updateClient(id, getPayload()),
+    onSaved: (id, isNew) => {
+      markAsSaved();
       showNotification({
         level: 'success',
-        message:
-          selectedClient !== undefined
-            ? t('clients.updated')
-            : t('clients.created'),
+        message: isNew ? t('clients.created') : t('clients.updated'),
       });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
-      queryClient.invalidateQueries({ queryKey: ['client', selectedClientId] });
+      queryClient.invalidateQueries({ queryKey: ['client', id] });
     },
-    onError: (error: unknown) => {
-      showNotification({
-        level: 'error',
-        message:
-          error instanceof Error ? error.message : t('common.unknownError'),
-      });
-    },
+    onCreated: (client) =>
+      queryClient.setQueryData(['client', client.id], { ...client, cars: [] }),
+    onSelectCreated: onCreated,
   });
 
   const onCleanAndClose = () => {
+    leave();
     reloadForm();
     onClose();
   };
+
+  const requestClose = useConfirmDiscard({
+    hasUnsavedChanges: isOpen && hasChanges && !isSaving,
+    onClose: onCleanAndClose,
+  });
 
   React.useEffect(() => {
     reloadForm(selectedClient);
@@ -102,7 +108,7 @@ export default function ClientDetailsModal({
   return (
     <Dialog
       open={isOpen}
-      onClose={onCleanAndClose}
+      onClose={requestClose}
       maxWidth="xl"
       fullWidth
       // on phones the dialog's margins and rounded corners would only take space from the form
@@ -113,7 +119,7 @@ export default function ClientDetailsModal({
           <PersonIcon />
           {t('clients.dialogTitle')}
           <IconButton
-            onClick={onCleanAndClose}
+            onClick={requestClose}
             sx={{ ml: 'auto' }}
             aria-label={t('common.close')}
           >
@@ -374,14 +380,13 @@ export default function ClientDetailsModal({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCleanAndClose}>{t('common.cancel')}</Button>
+        <Button onClick={requestClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
-          startIcon={
-            mutation.isPending ? <CircularProgress size={24} /> : <SaveIcon />
-          }
+          startIcon={isSaving ? <CircularProgress size={24} /> : <SaveIcon />}
           size="large"
-          onClick={() => mutation.mutate()}
+          onClick={save}
+          disabled={isClientLoading}
           sx={{ flex: { xs: 1, sm: 'none' } }}
           data-testid="button-client-save"
         >

@@ -1,4 +1,5 @@
 import {
+  Add as AddIcon,
   OpenInNew as OpenInNewIcon,
   Receipt as ReceiptIcon,
 } from '@mui/icons-material';
@@ -16,12 +17,21 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import * as apiService from '@/src/services/backend-service';
-import { wrappingCardHeaderStyles } from '@/src/utils/cardStyles';
+import {
+  cardHeaderButtonsStyles,
+  wrappingCardHeaderStyles,
+} from '@/src/utils/cardStyles';
+import { NEW_ENTITY_ID } from '@/src/utils/routes';
 
 type OrdersCardProps =
-  { clientId: number; carId?: never } | { carId: number; clientId?: never };
+  | { clientId: number; carId?: never; ownerId?: never }
+  | { carId: number; ownerId?: number | null; clientId?: never };
 
-export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
+export default function OrdersCard({
+  clientId,
+  carId,
+  ownerId,
+}: OrdersCardProps) {
   const { t } = useTranslation();
   const { data, isLoading } = useQuery({
     queryKey: ['orders', 'preview', { clientId, carId }],
@@ -35,6 +45,13 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
     ? `/orders?clientId=${clientId}`
     : `/orders?carId=${carId}`;
 
+  const newOrderParams = new URLSearchParams();
+  if (carId != null) newOrderParams.set('carId', String(carId));
+  const newOrderClientId = clientId ?? ownerId;
+  if (newOrderClientId != null) {
+    newOrderParams.set('clientId', String(newOrderClientId));
+  }
+
   return (
     <Card elevation={2}>
       <CardHeader
@@ -47,18 +64,34 @@ export default function OrdersCard({ clientId, carId }: OrdersCardProps) {
           </Box>
         }
         action={
-          <Button
-            component="a"
-            href={allOrdersHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="contained"
-            color="secondary"
-            startIcon={<ReceiptIcon />}
-            size="small"
-          >
-            {t('clients.orders.showAll')}
-          </Button>
+          <Box sx={cardHeaderButtonsStyles}>
+            <Button
+              component="a"
+              href={allOrdersHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="contained"
+              color="secondary"
+              startIcon={<ReceiptIcon />}
+              size="small"
+            >
+              {t('clients.orders.showAll')}
+            </Button>
+            {/* in a new tab like the other links, so unsaved changes in this dialog are kept */}
+            <Button
+              component="a"
+              href={`/orders/${NEW_ENTITY_ID}?${newOrderParams}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="contained"
+              color="secondary"
+              startIcon={<AddIcon />}
+              size="small"
+              data-testid="button-orders-card-create"
+            >
+              {t('orders.create')}
+            </Button>
+          </Box>
         }
         sx={wrappingCardHeaderStyles}
       />

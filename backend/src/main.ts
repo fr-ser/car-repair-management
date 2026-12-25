@@ -11,6 +11,7 @@ import { AppLogger } from './common/app-logger';
 import { initRequestLogger } from './common/middleware/request-logger';
 import { registerProcessErrorHandlers } from './common/process-error-handlers';
 import { getConfig } from './config';
+import { warmUpPdf } from './documents/warm-up-pdf';
 
 // set before anything can log, so every line (also of a failed start) has the prefix with the level
 const appLogger = new AppLogger();
@@ -48,6 +49,9 @@ async function bootstrap() {
       logger.log(`HTTPS server is running on port ${config.HTTPS_PORT}`);
     });
   }
+
+  // last, as it blocks the app for some seconds on the production machine
+  await warmUpPdf();
 }
 
 bootstrap().catch((err) => {

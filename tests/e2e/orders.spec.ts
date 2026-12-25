@@ -55,6 +55,53 @@ test('create-edit-delete-order', async ({ page }) => {
   await deleteRow(updatedRow);
 });
 
+test('saving a new order twice does not create a duplicate', async ({
+  page,
+}) => {
+  const title = `Saved twice ${Date.now()}`;
+  await fillNewOrder(page, title, '23022026');
+
+  // the dialog switches to the created order, which can become an invoice right away
+  await page.getByTestId('button-order-save').click();
+  await expect(page).toHaveURL(/\/orders\/\d+$/);
+  await expect(page.getByTestId('button-order-save-as-invoice')).toBeEnabled();
+  await expect(page.getByLabel('Titel')).toHaveValue(title);
+
+  await page.getByTestId('button-order-save').click();
+  await expect(page.getByText('Auftrag aktualisiert')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const row = page.getByTestId(/order-row-.*/).filter({ hasText: title });
+  await expect(row).toHaveCount(1);
+  await deleteRow(row);
+});
+
+test('closing an order with unsaved changes asks first', async ({ page }) => {
+  await page.goto('orders');
+  await page.getByTestId('button-order-create').click();
+  const title = page.getByLabel('Titel');
+  const discardButton = page.getByTestId('confirm-dialog-button-confirm');
+
+  // nothing entered yet: closes without a question
+  await expect(title).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(title).not.toBeVisible();
+
+  await page.getByTestId('button-order-create').click();
+  await title.fill('Unsaved order');
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('button', { name: 'Weiter bearbeiten' }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(discardButton).not.toBeVisible();
+  await expect(title).toHaveValue('Unsaved order');
+
+  await page.keyboard.press('Escape');
+  await discardButton.click();
+  await expect(title).not.toBeVisible();
+});
+
 test('order dialog buttons fit on a phone', async ({ page }) => {
   const title = `Phone order ${Date.now()}`;
   await fillNewOrder(page, title, '23022026');

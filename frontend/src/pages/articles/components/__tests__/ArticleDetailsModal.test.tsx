@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ConfirmationProvider } from '@/src/hooks/confirmation/ConfirmationProvider';
 import * as apiService from '@/src/services/backend-service';
 import { BackendArticle } from '@/src/types/backend-contracts';
 
@@ -22,7 +23,9 @@ describe('ArticleDetailsModal', () => {
     });
     render(
       <QueryClientProvider client={queryClient}>
-        <ArticleDetailsModal isOpen onClose={vi.fn()} />
+        <ConfirmationProvider>
+          <ArticleDetailsModal isOpen onClose={vi.fn()} />
+        </ConfirmationProvider>
       </QueryClientProvider>,
     );
 
@@ -60,11 +63,13 @@ describe('ArticleDetailsModal editing', () => {
     } as unknown as BackendArticle;
     render(
       <QueryClientProvider client={queryClient}>
-        <ArticleDetailsModal
-          selectedArticle={article}
-          isOpen
-          onClose={vi.fn()}
-        />
+        <ConfirmationProvider>
+          <ArticleDetailsModal
+            selectedArticle={article}
+            isOpen
+            onClose={vi.fn()}
+          />
+        </ConfirmationProvider>
       </QueryClientProvider>,
     );
 

@@ -16,6 +16,9 @@ export default function ClientListPage() {
 
   const handleOpen = (clientId: number) => navigate(`/clients/${clientId}`);
   const handleCreate = () => navigate(`/clients/${NEW_ENTITY_ID}`);
+  // replaces the new client in the history, so going back does not open an empty form
+  const handleCreated = (clientId: number) =>
+    navigate(`/clients/${clientId}`, { replace: true });
   const handleClose = () => navigate('/clients', { replace: true });
 
   return (
@@ -28,6 +31,7 @@ export default function ClientListPage() {
         selectedClientId={selectedId}
         isOpen={modalOpen}
         onClose={handleClose}
+        onCreated={handleCreated}
       />
     </Box>
   );

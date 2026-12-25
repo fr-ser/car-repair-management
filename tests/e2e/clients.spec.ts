@@ -39,6 +39,67 @@ test('create-edit-delete-client', async ({ page }) => {
   await deleteRow(row);
 });
 
+test('a new client leads to a new car and a new order for them', async ({
+  page,
+}) => {
+  const lastName = `Chain${Date.now()}`;
+  const plate = `CH-${Date.now()}`;
+  await page.goto('clients');
+  await page.getByTestId('button-client-create').click();
+  await page.getByLabel('Nachname').fill(lastName);
+  await page.getByLabel('Festnetz').fill('123456');
+  await page.getByTestId('button-client-save').click();
+
+  // the links open new tabs
+  const carTab = page.waitForEvent('popup');
+  await page.getByTestId('button-cars-card-create').click();
+  const carPage = await carTab;
+  await expect(carPage.getByTestId('owner-card')).toContainText(lastName);
+  await carPage.getByLabel('Kennzeichen').fill(plate);
+  await carPage.getByLabel('Hersteller').fill('TestMarke');
+  await carPage.getByLabel('Modell').fill('TestModell');
+  await carPage.getByTestId('button-car-save').click();
+
+  const orderTab = carPage.waitForEvent('popup');
+  await carPage.getByTestId('button-orders-card-create').click();
+  const orderPage = await orderTab;
+  await expect(orderPage.getByTestId('order-autocomplete-car')).toHaveValue(
+    new RegExp(plate),
+  );
+  await expect(orderPage.getByTestId('order-autocomplete-client')).toHaveValue(
+    new RegExp(lastName),
+  );
+
+  // from the client, the order starts with their only car
+  await page.reload();
+  const clientOrderTab = page.waitForEvent('popup');
+  await page.getByTestId('button-orders-card-create').click();
+  const clientOrderPage = await clientOrderTab;
+  await expect(
+    clientOrderPage.getByTestId('order-autocomplete-car'),
+  ).toHaveValue(new RegExp(plate));
+  await clientOrderPage.keyboard.press('Escape');
+  await expect(
+    clientOrderPage.getByTestId('order-autocomplete-car'),
+  ).not.toBeVisible();
+
+  // the owner finds the car
+  await carPage.bringToFront();
+  await carPage.goto('cars');
+  await carPage
+    .getByPlaceholder('Suche nach Autonummer, Kennzeichen oder Eigentümer')
+    .fill(lastName);
+  const carRow = carPage.getByTestId(/car-row-.*/).filter({ hasText: plate });
+  await expect(carRow).toBeVisible();
+
+  // clean up, other tests expect the seeded records on the first page
+  await deleteRow(carRow);
+  await carPage.goto('clients');
+  await deleteRow(
+    carPage.getByTestId(/client-row-.*/).filter({ hasText: lastName }),
+  );
+});
+
 test('client dialog cards fit on a phone', async ({ page }) => {
   await page.goto('clients');
   const row = page

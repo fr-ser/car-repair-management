@@ -26,6 +26,12 @@ const en: typeof de = {
     invalidForm: 'The form data is invalid',
     openInNewTab: 'Open in new tab',
     irreversible: 'This action cannot be undone.',
+    unsavedChanges: {
+      title: 'Unsaved changes',
+      message: 'If you close now, the changes you have not saved are lost.',
+      discard: 'Close without saving',
+      keepEditing: 'Keep editing',
+    },
   },
   dates: {
     justNow: 'just now',
@@ -60,7 +66,7 @@ const en: typeof de = {
   cars: {
     title: 'Cars',
     create: 'Create car',
-    search: 'Search by car number or license plate',
+    search: 'Search by car number, license plate or owner',
     carNumber: 'Car number',
     licensePlate: 'License plate',
     manufacturer: 'Manufacturer',

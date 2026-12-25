@@ -5,6 +5,8 @@ export interface ConfirmationOptions {
   title?: string;
   confirmText?: string;
   cancelText?: string;
+  /** Focuses the cancel button, so that pressing Enter by accident does no harm */
+  isCancelFocused?: boolean;
 }
 
 export interface ConfirmationContextType {
