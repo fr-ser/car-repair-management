@@ -430,6 +430,21 @@ export type Fail2banBan = {
   bannedUntil: string | null;
 };
 
+/** When a fail2ban jail bans an IP address and for how long; all durations are in seconds */
+export type Fail2banJailConfig = {
+  /** Failed logins within `findTime` that lead to a ban */
+  maxRetry: number;
+  findTime: number;
+  /** How long a (first) ban lasts, or null for permanent bans */
+  banTime: number | null;
+  /** Whether further bans of the same address last longer each time */
+  banTimeIncrement: boolean;
+  /** The longest ban that `banTimeIncrement` leads to, or null without a limit */
+  maxBanTime: number | null;
+  /** The IP addresses and networks that are never banned */
+  ignoredIps: string[];
+};
+
 /** A fail2ban jail, which bans IP addresses after too many failed logins of one kind (e.g. SSH) */
 export type Fail2banJail = {
   name: string;
@@ -441,6 +456,8 @@ export type Fail2banJail = {
   bannedIps: string[];
   /** The current bans with their times, or null if there are too many to show each in detail */
   bans: Fail2banBan[] | null;
+  /** The configuration of the jail, or null if it could not be read */
+  config: Fail2banJailConfig | null;
 };
 
 /** fail2ban on the production machine: not installed (e.g. in development), not running or not reachable, or its jails */

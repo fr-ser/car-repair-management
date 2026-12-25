@@ -6,7 +6,7 @@ import { ADMINISTRATION_ROLE, READ_ONLY_ROLE } from '@/src/auth/auth.dto';
 import { Fail2banService, Fail2banStatus } from './fail2ban.service';
 
 /**
- * Developer-facing: the jails and current bans of fail2ban, which blocks IP addresses after failed logins,
+ * Developer-facing: the jails, their configuration and the current bans of fail2ban, which blocks IP addresses after failed logins,
  * shown on the debug page (see "fail2ban" in deployment-car-repair/README.md).
  * Like the logs, as the bans name the IP addresses of the failed logins.
  */
