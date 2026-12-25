@@ -200,9 +200,9 @@ If we find a case where stored data needs to be correct but the write path lacks
 
 ## AI Agent instructions
 
-- **IMPORTANT: Never run deployment commands.**
-  Do not run the `deploy-*` Makefile targets, the targets in `deployment-car-repair/Makefile`, `scp` or `rsync` transfers, or SSH commands targeting the production machine.
-  Deployment must always be done manually by the user.
+- **IMPORTANT: Only deploy when the user directly requests it.**
+  Without a direct request, do not start the `deploy` GitHub Actions workflow and do not run the `deploy-*` Makefile targets, the targets in `deployment-car-repair/Makefile`, `scp` or `rsync` transfers, or SSH commands targeting the production machine.
+  A request covers only the deployment it asks for, not later ones.
 
 - Plans should not include manual testing steps.
   Verification sections should only reference automated tests (unit, e2e).
