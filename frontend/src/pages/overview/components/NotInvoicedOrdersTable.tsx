@@ -33,7 +33,7 @@ import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendOverviewOrder } from '@/src/types/backend-contracts';
 import { ORDER_STATUS } from '@/src/types/orders';
-import { clientOptionLabel } from '@/src/utils/clients';
+import { clientListLabel } from '@/src/utils/clients';
 import { columnFrom, fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 
 export function NotInvoicedOrdersTable() {
@@ -197,7 +197,7 @@ export function NotInvoicedOrdersTable() {
                           <TableCell sx={columnFrom('md')}>{car}</TableCell>
                           <TableCell>
                             <EntityLink href={`/clients/${order.clientId}`}>
-                              {clientOptionLabel(order.client)}
+                              {clientListLabel(order.client)}
                             </EntityLink>
                           </TableCell>
                           <TableCell

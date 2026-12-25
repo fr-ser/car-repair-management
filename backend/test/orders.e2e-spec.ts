@@ -278,6 +278,19 @@ describe('Orders e2e', () => {
     });
   });
 
+  it('lists orders with the company of the client', async () => {
+    const company = await app.prisma.client.create({
+      data: { company: 'Sample Company' },
+    });
+    await createOrder({ ...orderWith([]), clientId: company.id });
+
+    await app
+      .asUser()
+      .get('/api/orders')
+      .expectStatus(200)
+      .expectJsonLike({ data: [{ client: { company: 'Sample Company' } }] });
+  });
+
   it('filters the order list by car', async () => {
     const otherCar = await app.prisma.car.create({
       data: { licensePlate: 'OTHER 1', manufacturer: 'X', model: 'Y' },

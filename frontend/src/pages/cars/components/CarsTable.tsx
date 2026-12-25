@@ -25,12 +25,14 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
+import EntityLink from '@/src/components/EntityLink';
 import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
-import { BackendCar } from '@/src/types/backend-contracts';
+import { BackendCarWithOwner } from '@/src/types/backend-contracts';
+import { clientListLabel } from '@/src/utils/clients';
 import { columnFrom, fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 import { tableRowStyles } from '@/src/utils/tableStyles';
 
@@ -53,14 +55,14 @@ export default function CarsTable({
     searchTerm,
     refetch,
     handlers,
-  } = useTableData<BackendCar>('cars', (p, l, s) =>
+  } = useTableData<BackendCarWithOwner>('cars', (p, l, s) =>
     apiClient.fetchCars(p, l, s),
   );
 
   const { confirm } = useConfirmation();
   const { showNotification } = useNotification();
 
-  async function handleDelete(car: BackendCar) {
+  async function handleDelete(car: BackendCarWithOwner) {
     const carText = `${car.licensePlate} ${car.manufacturer}`;
     const isConfirmed = await confirm({
       title: t('cars.deleteTitle', { car: carText }),
@@ -148,69 +150,86 @@ export default function CarsTable({
                       <TableCell sx={columnFrom('sm')}>
                         {t('cars.model')}
                       </TableCell>
+                      <TableCell sx={columnFrom('md')}>
+                        {t('cars.owner.title')}
+                      </TableCell>
                       <TableCell>
                         {/* placeholder for actions, e.g. delete */}
                       </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {cars.map((car) => (
-                      <TableRow
-                        key={car.id}
-                        hover
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => handleEditCar(car.id)}
-                        data-testid={`car-row-${car.id}`}
-                        sx={tableRowStyles}
-                      >
-                        <TableCell
-                          data-testid={`car-number-${car.id}`}
-                          sx={columnFrom('md')}
+                    {cars.map((car) => {
+                      const owner = car.client && (
+                        <EntityLink href={`/clients/${car.clientId}`}>
+                          {clientListLabel(car.client)}
+                        </EntityLink>
+                      );
+                      return (
+                        <TableRow
+                          key={car.id}
+                          hover
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => handleEditCar(car.id)}
+                          data-testid={`car-row-${car.id}`}
+                          sx={tableRowStyles}
                         >
-                          {car.carNumber}
-                        </TableCell>
-                        <TableCell>
-                          <span data-testid={`car-license-plate-${car.id}`}>
-                            {car.licensePlate}
-                          </span>
-                          <StackedValue columnFrom="sm">
-                            {[car.manufacturer, car.model]
-                              .filter(Boolean)
-                              .join(' ')}
-                          </StackedValue>
-                          <StackedValue columnFrom="md">
-                            {car.carNumber}
-                          </StackedValue>
-                        </TableCell>
-                        <TableCell
-                          data-testid={`car-manufacturer-${car.id}`}
-                          sx={columnFrom('sm')}
-                        >
-                          {car.manufacturer}
-                        </TableCell>
-                        <TableCell
-                          data-testid={`car-model-${car.id}`}
-                          sx={columnFrom('sm')}
-                        >
-                          {car.model}
-                        </TableCell>
-                        <TableCell>
-                          <IconButton
-                            className="deleteButton"
-                            edge="end"
-                            size="small"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleDelete(car);
-                            }}
-                            color="error"
-                            data-testid={`button-car-delete-${car.id}`}
+                          <TableCell
+                            data-testid={`car-number-${car.id}`}
+                            sx={columnFrom('md')}
                           >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                            {car.carNumber}
+                          </TableCell>
+                          <TableCell>
+                            <span data-testid={`car-license-plate-${car.id}`}>
+                              {car.licensePlate}
+                            </span>
+                            <StackedValue columnFrom="sm">
+                              {[car.manufacturer, car.model]
+                                .filter(Boolean)
+                                .join(' ')}
+                            </StackedValue>
+                            <StackedValue columnFrom="md">{owner}</StackedValue>
+                            <StackedValue columnFrom="md">
+                              {car.carNumber}
+                            </StackedValue>
+                          </TableCell>
+                          <TableCell
+                            data-testid={`car-manufacturer-${car.id}`}
+                            sx={columnFrom('sm')}
+                          >
+                            {car.manufacturer}
+                          </TableCell>
+                          <TableCell
+                            data-testid={`car-model-${car.id}`}
+                            sx={columnFrom('sm')}
+                          >
+                            {car.model}
+                          </TableCell>
+                          <TableCell
+                            data-testid={`car-owner-${car.id}`}
+                            sx={columnFrom('md')}
+                          >
+                            {owner}
+                          </TableCell>
+                          <TableCell>
+                            <IconButton
+                              className="deleteButton"
+                              edge="end"
+                              size="small"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleDelete(car);
+                              }}
+                              color="error"
+                              data-testid={`button-car-delete-${car.id}`}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </TableContainer>

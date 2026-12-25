@@ -5,6 +5,7 @@ import {
 import {
   BackendArticle,
   BackendCar,
+  BackendCarWithOwner,
   BackendClient,
   BackendClientWithCars,
   BackendDocument,
@@ -148,7 +149,7 @@ export function fetchCars(
 ) {
   let url = paginatedUrl('/api/cars', page, limit, search);
   if (clientId != null) url += `&clientId=${clientId}`;
-  return apiFetch<BackendPaginatedResponse<BackendCar>>(url);
+  return apiFetch<BackendPaginatedResponse<BackendCarWithOwner>>(url);
 }
 
 export function fetchCar(carId: number) {

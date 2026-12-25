@@ -24,3 +24,13 @@ export function clientOptionLabel(client: ClientLike): string {
   const name = [client.firstName, client.lastName].filter(Boolean).join(' ');
   return `${client.clientNumber ?? ''} – ${name || client.company || ''}`;
 }
+
+/**
+ * Returns the label for a client in a list that is searched by name and company:
+ * like the option label, but with both the name and the company if the client has both.
+ */
+export function clientListLabel(client: ClientLike): string {
+  const name = [client.firstName, client.lastName].filter(Boolean).join(' ');
+  const label = clientOptionLabel(client);
+  return name && client.company ? `${label} (${client.company})` : label;
+}

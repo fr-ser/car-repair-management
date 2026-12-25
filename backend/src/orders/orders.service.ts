@@ -18,7 +18,12 @@ const orderInclude = {
   positions: { orderBy: { sortOrder: 'asc' as const } },
   car: { select: { carNumber: true, licensePlate: true } },
   client: {
-    select: { clientNumber: true, firstName: true, lastName: true },
+    select: {
+      clientNumber: true,
+      firstName: true,
+      lastName: true,
+      company: true,
+    },
   },
 };
 
