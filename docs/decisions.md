@@ -70,3 +70,4 @@ The app shortened the log every night and every deployment copied it into a new 
 **Consequences:** The log path is set in one place for PM2 and the app (`pm2.config.js`) and repeated in the fail2ban jails, which a test checks.
 The app rotates the log itself instead of leaving it to logrotate: it already had a nightly task for this, and logrotate would need its own setup as root on the server.
 Lines written during the rotation can be lost, and up to about two rotations of history are kept.
+Only the errors are kept for longer: the rotation moves them to `app.log.errors` before it replaces `app.log.1`, so each line is in one file and reading the files in order gives the whole log.

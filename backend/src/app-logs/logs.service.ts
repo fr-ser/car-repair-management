@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { readFile } from 'fs/promises';
 
-import { getRotatedLogPath } from './rotated-log-path';
+import { getOldErrorsPath, getRotatedLogPath } from './log-paths';
 
 // Nest colors its log output, which ends up in the log file as ANSI escape codes
 // eslint-disable-next-line no-control-regex
@@ -79,13 +79,18 @@ export function filterLogLines(lines: string[], filter: LogFilter): string[] {
   return filter.tail ? kept.slice(-filter.tail) : kept;
 }
 
-async function readLogFile(path: string): Promise<string> {
+/** The lines of a log file without color codes; none if the file does not exist */
+export async function readLogLines(path: string): Promise<string[]> {
+  let content: string;
   try {
-    return await readFile(path, 'utf8');
+    content = await readFile(path, 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
     throw error;
   }
+  const lines = content.replace(ANSI_ESCAPE_PATTERN, '').split('\n');
+  if (lines.at(-1) === '') lines.pop();
+  return lines;
 }
 
 @Injectable()
@@ -95,13 +100,12 @@ export class LogsService {
   async getLogs(filter: LogFilter): Promise<string> {
     const logFilePath = this.configService.getOrThrow<string>('LOG_FILE_PATH');
 
-    // the rotated file first: right after a rotation the log itself is almost empty
-    const content =
-      (await readLogFile(getRotatedLogPath(logFilePath))) +
-      (await readLogFile(logFilePath));
-
-    const lines = content.replace(ANSI_ESCAPE_PATTERN, '').split('\n');
-    if (lines.at(-1) === '') lines.pop();
+    // Oldest first. No line is in two of the files, so together they are the whole log.
+    const lines = [
+      ...(await readLogLines(getOldErrorsPath(logFilePath))),
+      ...(await readLogLines(getRotatedLogPath(logFilePath))),
+      ...(await readLogLines(logFilePath)),
+    ];
 
     const filtered = filterLogLines(lines, filter);
     return filtered.length ? filtered.join('\n') + '\n' : '';

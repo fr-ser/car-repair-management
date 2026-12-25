@@ -121,8 +121,8 @@ deploy-script: ## copy backend scripts to the production machine
 	rsync -az -e "$(SSH_CMD)" ./backend/scripts/ $(SSH_HOST):~/apps/car-repair/scripts
 
 deploy-log-to-local: ## copy the production log to the local machine
-	@# the rotated log first; it does not exist before the first rotation
-	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/logs/car-repair && { cat app.log.1 2>/dev/null || true; cat app.log; }' > ./app.log
+	@# oldest first; the old errors and the rotated log do not exist before the first rotations
+	$(SSH_CMD) $(SSH_HOST) 'cd ~/apps/logs/car-repair && { cat app.log.errors app.log.1 2>/dev/null || true; cat app.log; }' > ./app.log
 
 deploy-database-to-local: ## copy the production database to the local machine
 	$(SCP_CMD) $(SSH_HOST):~/apps/car-repair/production.db ./backend/production.db

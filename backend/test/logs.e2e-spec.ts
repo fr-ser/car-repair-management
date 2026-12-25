@@ -10,6 +10,7 @@ describe('Logs e2e', () => {
 
   beforeEach(async () => {
     await rm(`${logFilePath()}.1`, { force: true });
+    await rm(`${logFilePath()}.errors`, { force: true });
     await writeFile(
       logFilePath(),
       [
@@ -25,6 +26,7 @@ describe('Logs e2e', () => {
   afterAll(async () => {
     await rm(logFilePath(), { force: true });
     await rm(`${logFilePath()}.1`, { force: true });
+    await rm(`${logFilePath()}.errors`, { force: true });
   });
 
   it('requires authentication', async () => {
@@ -69,6 +71,28 @@ describe('Logs e2e', () => {
           '[Nest] 1  - LOG [HTTP] GET /api/clients',
           '[Nest] 1  - LOG [HTTP] GET /api/orders',
           '[Nest] 1  - LOG [HTTP] GET /api/cars',
+          '',
+        ].join('\n'),
+      );
+  });
+
+  it('returns the errors kept from older logs first', async () => {
+    await writeFile(
+      `${logFilePath()}.errors`,
+      '[Nest] 1  - ERROR [Test] oldest\n',
+    );
+    await writeFile(`${logFilePath()}.1`, '[Nest] 1  - ERROR [Test] older\n');
+
+    await app
+      .asAdministration()
+      .get('/api/logs')
+      .withQueryParams({ level: 'error' })
+      .expectStatus(200)
+      .expectBody(
+        [
+          '[Nest] 1  - ERROR [Test] oldest',
+          '[Nest] 1  - ERROR [Test] older',
+          '[Nest] 1  - ERROR [ExceptionsHandler] boom',
           '',
         ].join('\n'),
       );

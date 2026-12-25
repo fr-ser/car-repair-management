@@ -301,7 +301,9 @@ Backup and notification jobs run inside the NestJS process via `@nestjs/schedule
 The application log can be read through `GET /api/logs`.
 It is in `~/apps/logs/car-repair/app.log`, outside the app folders, so deployments and reverts do not touch it.
 At 4:00 every night the app moves its content to `app.log.1` next to it, replacing the older one, if it is larger than 1 MB (see [Rules for the log file](#rules-for-the-log-file)).
-The endpoint returns `app.log.1` followed by `app.log`.
+Before that, it adds the `ERROR` and `FATAL` lines of the older `app.log.1` to `app.log.errors`, which keeps the newest 1 MB of them.
+So errors stay available much longer than the other lines, but without the lines around them.
+The endpoint returns `app.log.errors`, `app.log.1` and `app.log`, in this order; no line is in two of them.
 Only the administration and read-only logins may read it (the workshop user gets `403`), so the easiest way is to open the URL in a browser that is logged in as the administration user, e.g. on a phone.
 For the administration user the navigation has a "Debug" page (`/debug`) that shows the logs filtered with the options below, or downloads them.
 
@@ -408,7 +410,7 @@ Only the administration and read-only logins may use them.
 Never shorten `app.log` to a part of its content, copy it back, or replace it with another file, not even with the same content.
 fail2ban then reads the file again from the start and counts every old failure as if it had just happened, whatever its timestamp, so a user with a few failed logins over several days gets banned.
 Restarting or reloading fail2ban with an unchanged log is harmless, and so is emptying the log completely, which is how the app rotates it.
-Old log content belongs in `app.log.1`, which fail2ban does not read.
+Old log content belongs in `app.log.1` and `app.log.errors`, which fail2ban does not read.
 
 These are the signs of such a change:
 
