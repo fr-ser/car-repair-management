@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { Car } from '@/src/generated/prisma/client';
+import { Car, Prisma } from '@/src/generated/prisma/client';
 
 import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
 import { PrismaService } from '@/src/prisma/prisma.service';
@@ -31,12 +31,15 @@ export class CarsService {
   async findAll(query: CarsQueryDto) {
     const { page, limit, search, clientId } = query;
 
-    const where = {
-      ...(search
+    const searchText = search?.trim();
+
+    const where: Prisma.CarWhereInput = {
+      ...(searchText
         ? {
             OR: [
-              { carNumber: { contains: search } },
-              { licensePlate: { contains: search } },
+              { carNumber: { contains: searchText } },
+              { licensePlate: { contains: searchText } },
+              { client: this._ownerMatches(searchText) },
             ],
           }
         : {}),
@@ -54,6 +57,19 @@ export class CarsService {
     ]);
 
     return new PaginatedResponseDto<Car>(data, total, { page, limit });
+  }
+
+  /** Every word must be in one of the names, so first and last name together find the owner in any order */
+  private _ownerMatches(searchText: string): Prisma.ClientWhereInput {
+    return {
+      AND: searchText.split(/\s+/).map((word) => ({
+        OR: [
+          { firstName: { contains: word } },
+          { lastName: { contains: word } },
+          { company: { contains: word } },
+        ],
+      })),
+    };
   }
 
   findOne(id: number) {
