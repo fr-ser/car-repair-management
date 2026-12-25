@@ -116,6 +116,30 @@ describe('useSaveEntity', () => {
     expect(onSelectCreated).not.toHaveBeenCalled();
   });
 
+  it('does not select the created entity if the answer arrives before the router has closed the dialog', async () => {
+    const { result } = renderSaveEntity({
+      selectedId: undefined,
+      isOpen: true,
+    });
+
+    act(() => {
+      result.current.save();
+      result.current.leave();
+    });
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(7, true));
+    expect(onSelectCreated).not.toHaveBeenCalled();
+  });
+
+  it('is saving right after the click', async () => {
+    const { result } = renderSaveEntity({ selectedId: 7, isOpen: true });
+
+    act(() => result.current.save());
+    expect(result.current.isSaving).toBe(true);
+
+    await waitFor(() => expect(result.current.isSaving).toBe(false));
+  });
+
   it('shows the error and can save again after a failure', async () => {
     create.mockRejectedValueOnce(new Error('Invalid form'));
     const { result } = renderSaveEntity({

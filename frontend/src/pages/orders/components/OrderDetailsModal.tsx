@@ -362,7 +362,7 @@ export default function OrderDetailsModal({
 
   const queryClient = useQueryClient();
 
-  const { save, isSaving } = useSaveEntity({
+  const { save, isSaving, leave } = useSaveEntity({
     selectedId: selectedOrderId,
     isOpen,
     create: () => apiService.createOrder(getPayload()),
@@ -418,6 +418,7 @@ export default function OrderDetailsModal({
   const areDocumentButtonsDisabled = isOrderPending || isAnySaving;
 
   const onCleanAndClose = () => {
+    leave();
     reloadForm();
     onClose();
   };

@@ -71,7 +71,7 @@ export default function ClientDetailsModal({
 
   const queryClient = useQueryClient();
 
-  const { save, isSaving } = useSaveEntity({
+  const { save, isSaving, leave } = useSaveEntity({
     selectedId: selectedClientId,
     isOpen,
     create: () => apiService.createClient(getPayload()),
@@ -91,6 +91,7 @@ export default function ClientDetailsModal({
   });
 
   const onCleanAndClose = () => {
+    leave();
     reloadForm();
     onClose();
   };

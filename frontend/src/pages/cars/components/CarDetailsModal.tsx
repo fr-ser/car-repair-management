@@ -73,7 +73,7 @@ export default function CarDetailsModal({
 
   const queryClient = useQueryClient();
 
-  const { save, isSaving } = useSaveEntity({
+  const { save, isSaving, leave } = useSaveEntity({
     selectedId: selectedCarId,
     isOpen,
     create: () => apiService.createCar(getPayload()),
@@ -97,6 +97,7 @@ export default function CarDetailsModal({
   });
 
   const onCleanAndClose = () => {
+    leave();
     reloadForm();
     onClose();
   };

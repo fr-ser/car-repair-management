@@ -84,13 +84,20 @@ test('a new client leads to a new car and a new order for them', async ({
   ).not.toBeVisible();
 
   // the owner finds the car
+  await carPage.bringToFront();
   await carPage.goto('cars');
   await carPage
     .getByPlaceholder('Suche nach Autonummer, Kennzeichen oder Eigentümer')
     .fill(lastName);
-  await expect(
-    carPage.getByTestId(/car-row-.*/).filter({ hasText: plate }),
-  ).toBeVisible();
+  const carRow = carPage.getByTestId(/car-row-.*/).filter({ hasText: plate });
+  await expect(carRow).toBeVisible();
+
+  // clean up, other tests expect the seeded records on the first page
+  await deleteRow(carRow);
+  await carPage.goto('clients');
+  await deleteRow(
+    carPage.getByTestId(/client-row-.*/).filter({ hasText: lastName }),
+  );
 });
 
 test('client dialog cards fit on a phone', async ({ page }) => {

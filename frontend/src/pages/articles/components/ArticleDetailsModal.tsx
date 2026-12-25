@@ -65,6 +65,9 @@ export default function ArticleDetailsModal({
     }
   }
 
+  // state instead of mutation.isPending, which only changes some milliseconds after the click
+  const [isSaving, setIsSaving] = React.useState(false);
+
   const mutation = useMutation({
     mutationFn: handleSubmit,
     onSuccess: () => {
@@ -85,7 +88,14 @@ export default function ArticleDetailsModal({
           error instanceof Error ? error.message : t('common.unknownError'),
       });
     },
+    onSettled: () => setIsSaving(false),
   });
+
+  const save = () => {
+    if (isSaving) return;
+    setIsSaving(true);
+    mutation.mutate();
+  };
 
   const onCleanAndClose = () => {
     reloadForm();
@@ -93,7 +103,7 @@ export default function ArticleDetailsModal({
   };
 
   const requestClose = useConfirmDiscard({
-    hasUnsavedChanges: isOpen && hasChanges && !mutation.isPending,
+    hasUnsavedChanges: isOpen && hasChanges && !isSaving,
     onClose: onCleanAndClose,
   });
 
@@ -189,13 +199,9 @@ export default function ArticleDetailsModal({
         <Button onClick={requestClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
-          startIcon={
-            mutation.isPending ? <CircularProgress size={24} /> : <SaveIcon />
-          }
+          startIcon={isSaving ? <CircularProgress size={24} /> : <SaveIcon />}
           size="large"
-          onClick={() => {
-            if (!mutation.isPending) mutation.mutate();
-          }}
+          onClick={save}
           sx={{ flex: { xs: 1, sm: 'none' } }}
           data-testid="button-article-save"
         >

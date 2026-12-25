@@ -31,24 +31,31 @@ export default function useSaveEntity<T extends { id: number }>({
   const { t } = useTranslation();
   const { showNotification } = useNotification();
 
+  // State instead of mutation.isPending, which only changes some milliseconds after the click:
+  // closing the dialog in between would ask about unsaved changes.
+  const [isSaving, setIsSaving] = React.useState(false);
+
   // Repeated clicks are ignored with this ref instead of a disabled save button:
   // a disabled button loses the focus, and then the Escape key does not close the dialog.
   // After creating an entity it stays set until the router has selected the entity, a moment after the mutation is done.
   const isBusyRef = React.useRef(false);
+  // Changes whenever the dialog is closed or shows another entity
+  const visitRef = React.useRef(0);
   React.useEffect(() => {
     isBusyRef.current = false;
+    visitRef.current += 1;
   }, [selectedId, isOpen]);
 
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (visit: number) => {
       if (selectedId != undefined) {
         await update(selectedId);
-        return { id: selectedId, created: undefined };
+        return { id: selectedId, created: undefined, visit };
       }
       const created = await create();
-      return { id: created.id, created };
+      return { id: created.id, created, visit };
     },
-    onSuccess: ({ id, created }) => {
+    onSuccess: ({ id, created, visit }) => {
       onSaved(id, created != undefined);
       if (created == undefined) {
         isBusyRef.current = false;
@@ -56,8 +63,8 @@ export default function useSaveEntity<T extends { id: number }>({
       }
 
       onCreated(created);
-      // react-query calls the callback of the latest render, so a dialog closed while saving is not opened again
-      if (isOpen && selectedId == undefined) {
+      // a dialog that was closed while saving must not open again
+      if (visit === visitRef.current) {
         onSelectCreated(id);
       }
     },
@@ -69,13 +76,20 @@ export default function useSaveEntity<T extends { id: number }>({
           error instanceof Error ? error.message : t('common.unknownError'),
       });
     },
+    onSettled: () => setIsSaving(false),
   });
 
   const save = () => {
     if (isBusyRef.current) return;
     isBusyRef.current = true;
-    mutation.mutate();
+    setIsSaving(true);
+    mutation.mutate(visitRef.current);
   };
 
-  return { save, isSaving: mutation.isPending };
+  /** Must be called when the dialog is closed, because the router only updates "isOpen" a moment later */
+  const leave = () => {
+    visitRef.current += 1;
+  };
+
+  return { save, isSaving, leave };
 }
