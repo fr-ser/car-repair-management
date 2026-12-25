@@ -21,6 +21,16 @@ export interface BackendClient extends Client {}
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface BackendCar extends Car {}
 
+/** The fields of a client that the lists of other entities show */
+export type BackendClientName = Pick<
+  Client,
+  'clientNumber' | 'firstName' | 'lastName' | 'company'
+>;
+
+export interface BackendCarWithOwner extends BackendCar {
+  client: BackendClientName | null;
+}
+
 export interface BackendClientWithCars extends BackendClient {
   cars: BackendCar[];
 }
@@ -32,21 +42,12 @@ export interface BackendOrder extends Order {}
 export interface BackendOrderWithPositions extends BackendOrder {
   positions: BackendOrderPosition[];
   car: { carNumber: string | null; licensePlate: string };
-  client: {
-    clientNumber: string | null;
-    firstName: string | null;
-    lastName: string | null;
-  };
+  client: BackendClientName;
 }
 
 export interface BackendOverviewOrder extends BackendOrder {
   car: { carNumber: string | null; licensePlate: string };
-  client: {
-    clientNumber: string | null;
-    firstName: string | null;
-    lastName: string | null;
-    company: string | null;
-  };
+  client: BackendClientName;
 }
 
 export interface BackendPaginatedResponse<T> {

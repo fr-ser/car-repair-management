@@ -1,11 +1,23 @@
 import { Injectable } from '@nestjs/common';
 
-import { Car, Prisma } from '@/src/generated/prisma/client';
+import { Prisma } from '@/src/generated/prisma/client';
 
 import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { CarsQueryDto, CreateCarDto, UpdateCarDto } from './cars.dto';
+
+// The search finds cars by these fields of the owner, so the list shows them
+const carListInclude = {
+  client: {
+    select: {
+      clientNumber: true,
+      firstName: true,
+      lastName: true,
+      company: true,
+    },
+  },
+};
 
 @Injectable()
 export class CarsService {
@@ -53,10 +65,11 @@ export class CarsService {
         orderBy: { createdAt: 'desc' },
         skip: query.skip,
         take: limit,
+        include: carListInclude,
       }),
     ]);
 
-    return new PaginatedResponseDto<Car>(data, total, { page, limit });
+    return new PaginatedResponseDto(data, total, { page, limit });
   }
 
   /** Every word must be in one of the names, so first and last name together find the owner in any order */

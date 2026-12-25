@@ -61,5 +61,33 @@ describe('Cars e2e', () => {
 
       expect(plates.sort()).toEqual(expectedPlates);
     });
+
+    it('returns the owner that the list shows', async () => {
+      const body: { data: { licensePlate: string; client: unknown }[] } =
+        await app
+          .asUser()
+          .get('/api/cars')
+          .expectStatus(200)
+          .returns('res.body');
+      const owners = Object.fromEntries(
+        body.data.map((car) => [car.licensePlate, car.client]),
+      );
+
+      expect(owners).toEqual({
+        'B-AB 1': {
+          clientNumber: null,
+          firstName: 'Alexandra',
+          lastName: 'Example',
+          company: null,
+        },
+        'B-CD 2': {
+          clientNumber: null,
+          firstName: null,
+          lastName: null,
+          company: 'Sample Company',
+        },
+        'B-EF 3': null,
+      });
+    });
   });
 });

@@ -13,6 +13,8 @@ const car = {
   licensePlate: 'B-XY 123',
   manufacturer: 'Volkswagen',
   model: 'Golf',
+  clientId: client.id,
+  client,
 };
 const order = {
   id: 1,
@@ -122,6 +124,26 @@ for (const { path, api, item, rowTestId } of tables) {
       });
       expect(missing, `width ${width}`).toEqual([]);
       expect(overflow, `width ${width}`).toBe(0);
+    }
+  });
+}
+
+for (const { path, api, item, rowTestId } of tables.filter(({ path }) =>
+  ['cars', 'overview'].includes(path),
+)) {
+  test(`the ${path} table shows the name and the company it is searched by`, async ({
+    page,
+  }) => {
+    await mockList(page, api, item);
+    await page.goto(path);
+    const row = page.getByTestId(rowTestId);
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(
+        row
+          .getByText('K10001 – Alex Smith (Smith Logistics)')
+          .filter({ visible: true }),
+      ).toHaveCount(1);
     }
   });
 }
