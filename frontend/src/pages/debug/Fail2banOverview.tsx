@@ -17,10 +17,15 @@ import { localeSettings } from '@/src/i18n/locale';
 import type de from '@/src/i18n/locales/de';
 import {
   Fail2banJail,
+  Fail2banJailConfig,
   Fail2banStatus,
   fetchFail2banStatus,
 } from '@/src/services/backend-service';
-import { formatDateTime, formatRelativeTime } from '@/src/utils/dates';
+import {
+  formatDateTime,
+  formatDuration,
+  formatRelativeTime,
+} from '@/src/utils/dates';
 
 /** The translation keys of the jails of deployment-car-repair/fail2ban/jail.local; others are named by their jail name */
 type JailLabelKey =
@@ -102,6 +107,82 @@ function BannedIpList({ ips }: { ips: string[] }) {
   );
 }
 
+/** Terms and their values in two columns */
+function DescriptionList({
+  items,
+  alignValues,
+}: {
+  items: (readonly [term: string, value: string])[];
+  alignValues: 'left' | 'right';
+}) {
+  return (
+    <Box
+      component="dl"
+      sx={{
+        m: 0,
+        display: 'grid',
+        gridTemplateColumns: 'auto auto',
+        justifyContent: 'start',
+        columnGap: 2,
+        fontSize: '0.875rem',
+        '& dd': { m: 0, textAlign: alignValues },
+      }}
+    >
+      {items.map(([term, value]) => (
+        <Box key={term} sx={{ display: 'contents' }}>
+          <dt>{term}</dt>
+          <dd>{value}</dd>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+/** When the jail bans an address and for how long */
+function JailConfig({ config }: { config: Fail2banJailConfig | null }) {
+  const { t } = useTranslation();
+  if (config === null) {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        {t('debug.fail2ban.noConfiguration')}
+      </Typography>
+    );
+  }
+
+  function describeRepeatedBans({
+    banTimeIncrement,
+    maxBanTime,
+  }: Fail2banJailConfig): string {
+    if (!banTimeIncrement) return t('debug.fail2ban.repeatedBansSame');
+    if (maxBanTime === null) return t('debug.fail2ban.repeatedBansLonger');
+    return t('debug.fail2ban.repeatedBansLongerUpTo', {
+      duration: formatDuration(maxBanTime),
+    });
+  }
+
+  const items: [string, string][] = [
+    [
+      t('debug.fail2ban.maxRetry'),
+      config.maxRetry.toLocaleString(localeSettings().intl),
+    ],
+    [t('debug.fail2ban.findTime'), formatDuration(config.findTime)],
+  ];
+  if (config.banTime === null) {
+    // a permanent ban cannot be followed by another
+    items.push([t('debug.fail2ban.banTime'), t('debug.fail2ban.permanent')]);
+  } else {
+    items.push(
+      [t('debug.fail2ban.banTime'), formatDuration(config.banTime)],
+      [t('debug.fail2ban.repeatedBans'), describeRepeatedBans(config)],
+    );
+  }
+  items.push([
+    t('debug.fail2ban.ignoredAddresses'),
+    config.ignoredIps.join(', ') || t('debug.fail2ban.noIgnoredAddresses'),
+  ]);
+  return <DescriptionList items={items} alignValues="left" />;
+}
+
 function Jail({ jail, loadedAt }: { jail: Fail2banJail; loadedAt: number }) {
   const { t } = useTranslation();
   const formatTime = (timestamp: string) =>
@@ -137,25 +218,17 @@ function Jail({ jail, loadedAt }: { jail: Fail2banJail; loadedAt: number }) {
           {jail.name}
         </Box>
       </Typography>
-      <Box
-        component="dl"
-        sx={{
-          m: 0,
-          display: 'grid',
-          gridTemplateColumns: 'auto auto',
-          justifyContent: 'start',
-          columnGap: 2,
-          fontSize: '0.875rem',
-          '& dd': { m: 0, textAlign: 'right' },
-        }}
-      >
-        {counters.map(([label, value]) => (
-          <Box key={label} sx={{ display: 'contents' }}>
-            <dt>{label}</dt>
-            <dd>{value.toLocaleString(localeSettings().intl)}</dd>
-          </Box>
-        ))}
-      </Box>
+      <DescriptionList
+        items={counters.map(([label, value]) => [
+          label,
+          value.toLocaleString(localeSettings().intl),
+        ])}
+        alignValues="right"
+      />
+      <Typography variant="body2" component="h3" sx={{ fontWeight: 'bold' }}>
+        {t('debug.fail2ban.configuration')}
+      </Typography>
+      <JailConfig config={jail.config} />
       {jail.bans === null ? (
         <BannedIpList ips={jail.bannedIps} />
       ) : jail.bans.length === 0 ? (
@@ -238,7 +311,7 @@ function StatusDetails({
 
 /**
  * The status of fail2ban, which blocks IP addresses after too many failed logins or rejected requests: for each jail
- * the failed logins and the banned addresses, with when their ban started and ends (in German local time)
+ * the failed logins, the configuration and the banned addresses, with when their ban started and ends (in German local time)
  * unless there are many.
  * It loads only once `enabled`, as fail2ban-client starts slowly on the Raspberry Pi.
  */

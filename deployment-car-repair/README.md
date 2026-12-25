@@ -398,8 +398,10 @@ sudo fail2ban-client unban <ip>                   # in every jail
 sudo tail -n 50 /var/log/fail2ban.log             # bans and unbans
 ```
 
-The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the failed logins and the banned addresses, with when each ban started and ends (UTC timestamps, `null` for a permanent ban), e.g. `{ "state": "running", "jails": [{ "name": "sshd", "currentlyFailed": 2, "totalFailed": 7, "totalBanned": 1, "bannedIps": ["203.0.113.5"], "bans": [{ "ip": "203.0.113.5", "bannedSince": "2026-12-17T10:20:01.000Z", "bannedUntil": "2026-12-17T11:20:01.000Z" }] }] }`.
+The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the failed logins, its configuration and the banned addresses, with when each ban started and ends (UTC timestamps, `null` for a permanent ban), e.g. `{ "state": "running", "jails": [{ "name": "sshd", "currentlyFailed": 2, "totalFailed": 7, "totalBanned": 1, "bannedIps": ["203.0.113.5"], "bans": [{ "ip": "203.0.113.5", "bannedSince": "2026-12-17T10:20:01.000Z", "bannedUntil": "2026-12-17T11:20:01.000Z" }], "config": { "maxRetry": 5, "findTime": 3600, "banTime": 3600, "banTimeIncrement": true, "maxBanTime": 604800, "ignoredIps": ["127.0.0.1/8", "::1"] } }] }`.
 A jail with more than 5 banned addresses lists only the addresses (`bans` is `null`, `bannedIps` has them all); `sudo fail2ban-client get <jail> banip --with-time` prints their times.
+The configuration (`config`, durations in seconds) is what `fail2ban-client -d` reads from the files in `/etc/fail2ban`, including those that only exist on the production machine, so a change shows up there before `make fail2ban-reload` applies it.
+If it cannot be read, `config` is `null` and the log says why.
 `state` is `not_installed` without fail2ban, or `not_running` with a `detail` if `fail2ban-client` fails.
 Only the administration and read-only logins may use them.
 
@@ -421,6 +423,7 @@ The path of the log is set in `pm2.config.js`, `prepare-log.sh`, `fail2ban/jail.
 ### Permissions
 
 `fail2ban-client` needs root, so the app runs it with `sudo -n`, as do `make fail2ban-reload` and the deployment.
+Only `fail2ban-client -d`, which prints the configuration, runs without `sudo`, as it just reads the files.
 The default user `pi` may use `sudo` without a password; for a user that may not, allow exactly these commands with `sudo visudo -f /etc/sudoers.d/car-repair-fail2ban`:
 
 ```text
