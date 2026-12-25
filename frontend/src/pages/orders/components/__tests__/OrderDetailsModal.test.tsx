@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ConfirmationProvider } from '@/src/hooks/confirmation/ConfirmationProvider';
 import * as apiService from '@/src/services/backend-service';
 import { BackendOrderWithPositions } from '@/src/types/backend-contracts';
 
@@ -42,9 +43,16 @@ describe('OrderDetailsModal', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocalizationProvider dateAdapter={AdapterDayjs}>
-          <MemoryRouter>
-            <OrderDetailsModal selectedOrderId={4} isOpen onClose={vi.fn()} />
-          </MemoryRouter>
+          <ConfirmationProvider>
+            <MemoryRouter>
+              <OrderDetailsModal
+                selectedOrderId={4}
+                isOpen
+                onClose={vi.fn()}
+                onCreated={vi.fn()}
+              />
+            </MemoryRouter>
+          </ConfirmationProvider>
         </LocalizationProvider>
       </QueryClientProvider>,
     );

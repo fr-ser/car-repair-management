@@ -2,10 +2,11 @@ import dayjs from 'dayjs';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import useFormState from '@/src/hooks/useFormState';
 import { BackendClient } from '@/src/types/backend-contracts';
 import { ClientForm, CreateClientRequest } from '@/src/types/clients';
 
-function getFromFromClient(data?: BackendClient): ClientForm {
+function getFormFromClient(data?: BackendClient): ClientForm {
   return {
     firstName: {
       value: data?.firstName ?? '',
@@ -45,13 +46,13 @@ function getFromFromClient(data?: BackendClient): ClientForm {
 
 export function useClientForm(data?: BackendClient) {
   const { t } = useTranslation();
-  const [formData, setFormData] = React.useState<ClientForm>(() =>
-    getFromFromClient(data),
-  );
+  const { formData, setFormData, resetForm, hasChanges, markAsSaved } =
+    useFormState<ClientForm>(() => getFormFromClient(data));
 
-  const reloadForm = React.useCallback((data?: BackendClient) => {
-    setFormData(getFromFromClient(data));
-  }, []);
+  const reloadForm = React.useCallback(
+    (data?: BackendClient) => resetForm(getFormFromClient(data)),
+    [resetForm],
+  );
 
   const onFormInputChange = React.useCallback(
     (field: keyof ClientForm, value: string | Date | null) => {
@@ -67,7 +68,7 @@ export function useClientForm(data?: BackendClient) {
         [field]: { ...prev[field], value: formattedValue },
       }));
     },
-    [],
+    [setFormData],
   );
 
   const validate = React.useCallback((): boolean => {
@@ -116,6 +117,8 @@ export function useClientForm(data?: BackendClient) {
 
   return {
     formData,
+    hasChanges,
+    markAsSaved,
     reloadForm,
     setFormData,
     onFormInputChange,

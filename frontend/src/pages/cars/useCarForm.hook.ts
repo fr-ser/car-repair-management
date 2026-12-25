@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import useFormState from '@/src/hooks/useFormState';
 import { BackendCar } from '@/src/types/backend-contracts';
 import { CarForm, CreateCarRequest } from '@/src/types/cars';
 import { formatNumber, parseNumber } from '@/src/utils/numbers';
@@ -15,7 +16,7 @@ const dateFields = [
 
 const numberFields = ['timingBeltKm', 'oilChangeKm'];
 
-function getFromFromClient(data?: BackendCar): CarForm {
+function getFormFromCar(data?: BackendCar, initialClientId?: number): CarForm {
   return {
     licensePlate: {
       required: true,
@@ -75,20 +76,24 @@ function getFromFromClient(data?: BackendCar): CarForm {
       value: data?.documentField3 ?? '',
     },
     clientId: {
-      value: data?.clientId ?? null,
+      // an existing car without an owner must not get one
+      value: data ? data.clientId : (initialClientId ?? null),
     },
   };
 }
 
 export function useCarForm(data?: BackendCar) {
   const { t } = useTranslation();
-  const [formData, setFormData] = React.useState<CarForm>(() =>
-    getFromFromClient(data),
-  );
+  const { formData, setFormData, resetForm, hasChanges, markAsSaved } =
+    useFormState<CarForm>(() => getFormFromCar(data));
 
-  const reloadForm = React.useCallback((data?: BackendCar) => {
-    setFormData(getFromFromClient(data));
-  }, []);
+  /** Resets the form to the car, or to a new one with the initial owner */
+  const reloadForm = React.useCallback(
+    (data?: BackendCar, initialClientId?: number) => {
+      resetForm(getFormFromCar(data, initialClientId));
+    },
+    [resetForm],
+  );
 
   const onFormInputChange = React.useCallback(
     (field: keyof CarForm, value: string | number | Date | null) => {
@@ -104,7 +109,7 @@ export function useCarForm(data?: BackendCar) {
         [field]: { ...prev[field], value: formattedValue },
       }));
     },
-    [],
+    [setFormData],
   );
 
   const validate = React.useCallback((): boolean => {
@@ -173,6 +178,8 @@ export function useCarForm(data?: BackendCar) {
 
   return {
     formData,
+    hasChanges,
+    markAsSaved,
     reloadForm,
     setFormData,
     onFormInputChange,

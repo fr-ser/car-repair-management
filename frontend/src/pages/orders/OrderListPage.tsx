@@ -22,6 +22,9 @@ export default function OrderListPage() {
 
   const handleOpen = (orderId: number) => navigate(`/orders/${orderId}`);
   const handleCreate = () => navigate(`/orders/${NEW_ENTITY_ID}`);
+  // replaces the new order in the history, so going back does not open an empty form
+  const handleCreated = (orderId: number) =>
+    navigate(`/orders/${orderId}`, { replace: true });
   const handleClose = () => navigate('/orders', { replace: true });
 
   return (
@@ -43,6 +46,9 @@ export default function OrderListPage() {
         selectedOrderId={selectedId}
         isOpen={modalOpen}
         onClose={handleClose}
+        onCreated={handleCreated}
+        initialCarId={carId}
+        initialClientId={clientId}
       />
     </Box>
   );

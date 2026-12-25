@@ -19,13 +19,15 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DecimalInput from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
+import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
+import useSaveEntity from '@/src/hooks/useSaveEntity';
 import { useCarForm } from '@/src/pages/cars/useCarForm.hook';
 import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import * as apiService from '@/src/services/backend-service';
@@ -37,12 +39,18 @@ type CarDetailsPageProps = {
   selectedCarId?: number;
   isOpen: boolean;
   onClose: () => void;
+  /** Must select the created car */
+  onCreated: (id: number) => void;
+  /** Owner that a new car starts with */
+  initialClientId?: number;
 };
 
 export default function CarDetailsModal({
   selectedCarId,
   isOpen,
   onClose,
+  onCreated,
+  initialClientId,
 }: CarDetailsPageProps) {
   const { t } = useTranslation();
   const isSmallScreen = useIsSmallScreen();
@@ -54,42 +62,38 @@ export default function CarDetailsModal({
     enabled: !!selectedCarId && isOpen,
   });
 
-  const { formData, reloadForm, onFormInputChange, getPayload } =
-    useCarForm(selectedCar);
+  const {
+    formData,
+    hasChanges,
+    markAsSaved,
+    reloadForm,
+    onFormInputChange,
+    getPayload,
+  } = useCarForm(selectedCar);
 
   const queryClient = useQueryClient();
 
-  async function handleSubmit() {
-    if (selectedCarId != undefined) {
-      await apiService.updateCar(selectedCarId, getPayload());
-    } else {
-      await apiService.createCar(getPayload());
-    }
-  }
-
-  const mutation = useMutation({
-    mutationFn: handleSubmit,
-    onSuccess: () => {
+  const { save, isSaving } = useSaveEntity({
+    selectedId: selectedCarId,
+    isOpen,
+    create: () => apiService.createCar(getPayload()),
+    update: (id) => apiService.updateCar(id, getPayload()),
+    onSaved: (id, isNew) => {
+      markAsSaved();
       showNotification({
         level: 'success',
-        message:
-          selectedCarId != undefined ? t('cars.updated') : t('cars.created'),
+        message: isNew ? t('cars.created') : t('cars.updated'),
       });
       queryClient.invalidateQueries({ queryKey: ['cars'] });
-      queryClient.invalidateQueries({ queryKey: ['car', selectedCarId] });
+      queryClient.invalidateQueries({ queryKey: ['car', id] });
       if (formData.clientId.value != null) {
         queryClient.invalidateQueries({
           queryKey: ['client', formData.clientId.value],
         });
       }
     },
-    onError: (error: unknown) => {
-      showNotification({
-        level: 'error',
-        message:
-          error instanceof Error ? error.message : t('common.unknownError'),
-      });
-    },
+    onCreated: (car) => queryClient.setQueryData(['car', car.id], car),
+    onSelectCreated: onCreated,
   });
 
   const onCleanAndClose = () => {
@@ -97,14 +101,19 @@ export default function CarDetailsModal({
     onClose();
   };
 
+  const requestClose = useConfirmDiscard({
+    hasUnsavedChanges: isOpen && hasChanges && !isSaving,
+    onClose: onCleanAndClose,
+  });
+
   React.useEffect(() => {
-    reloadForm(selectedCar);
-  }, [selectedCar, reloadForm]);
+    reloadForm(selectedCar, initialClientId);
+  }, [selectedCar, reloadForm, initialClientId]);
 
   return (
     <Dialog
       open={isOpen}
-      onClose={onCleanAndClose}
+      onClose={requestClose}
       maxWidth="xl"
       fullWidth
       // on phones the dialog's margins and rounded corners would only take space from the form
@@ -115,7 +124,7 @@ export default function CarDetailsModal({
           <PersonIcon />
           {t('cars.dialogTitle')}
           <IconButton
-            onClick={onCleanAndClose}
+            onClick={requestClose}
             sx={{ ml: 'auto' }}
             aria-label={t('common.close')}
           >
@@ -476,21 +485,25 @@ export default function CarDetailsModal({
                   clientId={formData.clientId.value}
                   onFormInputChange={onFormInputChange}
                 />
-                {selectedCarId && <OrdersCard carId={selectedCarId} />}
+                {selectedCarId && (
+                  <OrdersCard
+                    carId={selectedCarId}
+                    ownerId={selectedCar?.clientId}
+                  />
+                )}
               </Stack>
             </Grid>
           </Grid>
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCleanAndClose}>{t('common.cancel')}</Button>
+        <Button onClick={requestClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
-          startIcon={
-            mutation.isPending ? <CircularProgress size={24} /> : <SaveIcon />
-          }
+          startIcon={isSaving ? <CircularProgress size={24} /> : <SaveIcon />}
           size="large"
-          onClick={() => mutation.mutate()}
+          onClick={save}
+          disabled={isCarLoading}
           sx={{ flex: { xs: 1, sm: 'none' } }}
           data-testid="button-car-save"
         >

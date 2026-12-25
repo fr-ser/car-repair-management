@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import useFormState from '@/src/hooks/useFormState';
 import { ArticleForm, CreateArticleRequest } from '@/src/types/articles';
 import { BackendArticle } from '@/src/types/backend-contracts';
 import { formatNumber, parseNumber } from '@/src/utils/numbers';
@@ -20,13 +21,13 @@ function getFormFromArticle(data?: BackendArticle): ArticleForm {
 
 export function useArticleForm(data?: BackendArticle) {
   const { t } = useTranslation();
-  const [formData, setFormData] = React.useState<ArticleForm>(() =>
-    getFormFromArticle(data),
-  );
+  const { formData, setFormData, resetForm, hasChanges, markAsSaved } =
+    useFormState<ArticleForm>(() => getFormFromArticle(data));
 
-  const reloadForm = React.useCallback((data?: BackendArticle) => {
-    setFormData(getFormFromArticle(data));
-  }, []);
+  const reloadForm = React.useCallback(
+    (data?: BackendArticle) => resetForm(getFormFromArticle(data)),
+    [resetForm],
+  );
 
   const onFormInputChange = React.useCallback(
     (field: keyof ArticleForm, value: string) => {
@@ -35,7 +36,7 @@ export function useArticleForm(data?: BackendArticle) {
         [field]: { ...prev[field], value, errorMessage: undefined },
       }));
     },
-    [],
+    [setFormData],
   );
 
   const validate = React.useCallback((): boolean => {
@@ -71,7 +72,7 @@ export function useArticleForm(data?: BackendArticle) {
 
     setFormData(updated);
     return isValid;
-  }, [formData, t]);
+  }, [formData, setFormData, t]);
 
   const getPayload = React.useCallback((): CreateArticleRequest => {
     const isValid = validate();
@@ -100,6 +101,8 @@ export function useArticleForm(data?: BackendArticle) {
 
   return {
     formData,
+    hasChanges,
+    markAsSaved,
     reloadForm,
     setFormData,
     onFormInputChange,

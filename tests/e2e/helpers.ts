@@ -40,7 +40,9 @@ export async function fillNewOrder(page: Page, title: string, date: string) {
 
 /** Checks that the buttons in the card headers of the open dialog stay inside their card, with an uncut label */
 export async function expectCardHeaderButtonsFit(page: Page) {
-  const buttons = page.locator('.MuiDialog-paper .MuiCardHeader-action button');
+  const buttons = page.locator(
+    '.MuiDialog-paper .MuiCardHeader-action .MuiButton-root',
+  );
   await expect(buttons.first()).toBeVisible();
   for (const button of await buttons.all()) {
     const fits = await button.evaluate((element) => {

@@ -27,6 +27,13 @@ const de = {
     invalidForm: 'Die Formulardaten sind ungültig',
     openInNewTab: 'In neuem Tab öffnen',
     irreversible: 'Diese Aktion kann nicht rückgängig gemacht werden.',
+    unsavedChanges: {
+      title: 'Ungespeicherte Änderungen',
+      message:
+        'Wenn Sie jetzt schließen, gehen Ihre nicht gespeicherten Eingaben verloren.',
+      discard: 'Ohne Speichern schließen',
+      keepEditing: 'Weiter bearbeiten',
+    },
   },
   dates: {
     justNow: 'gerade eben',
@@ -61,7 +68,7 @@ const de = {
   cars: {
     title: 'Autos',
     create: 'Auto erstellen',
-    search: 'Suche nach Autonummer oder Kennzeichen',
+    search: 'Suche nach Autonummer, Kennzeichen oder Eigentümer',
     carNumber: 'Autonummer',
     licensePlate: 'Kennzeichen',
     manufacturer: 'Hersteller',

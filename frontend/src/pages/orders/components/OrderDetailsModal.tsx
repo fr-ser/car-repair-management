@@ -30,8 +30,10 @@ import { useNavigate } from 'react-router-dom';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
+import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useDebounce from '@/src/hooks/useDebounce';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
+import useSaveEntity from '@/src/hooks/useSaveEntity';
 import { useOrderForm } from '@/src/pages/orders/useOrderForm.hook';
 import * as apiService from '@/src/services/backend-service';
 import {
@@ -56,6 +58,11 @@ type OrderDetailsModalProps = {
   selectedOrderId?: number;
   isOpen: boolean;
   onClose: () => void;
+  /** Must select the created order */
+  onCreated: (id: number) => void;
+  /** Car and client that a new order starts with */
+  initialCarId?: number;
+  initialClientId?: number;
 };
 
 function CarAutocomplete({
@@ -314,6 +321,9 @@ export default function OrderDetailsModal({
   selectedOrderId,
   isOpen,
   onClose,
+  onCreated,
+  initialCarId,
+  initialClientId,
 }: OrderDetailsModalProps) {
   const { t } = useTranslation();
   const isSmallScreen = useIsSmallScreen();
@@ -330,7 +340,10 @@ export default function OrderDetailsModal({
 
   const {
     formData,
+    hasChanges,
+    markAsSaved,
     reloadForm,
+    prefillCar,
     onFormInputChange,
     addHeading,
     addItem,
@@ -349,34 +362,22 @@ export default function OrderDetailsModal({
 
   const queryClient = useQueryClient();
 
-  async function handleSubmit() {
-    if (selectedOrderId != undefined) {
-      await apiService.updateOrder(selectedOrderId, getPayload());
-    } else {
-      await apiService.createOrder(getPayload());
-    }
-  }
-
-  const mutation = useMutation({
-    mutationFn: handleSubmit,
-    onSuccess: () => {
+  const { save, isSaving } = useSaveEntity({
+    selectedId: selectedOrderId,
+    isOpen,
+    create: () => apiService.createOrder(getPayload()),
+    update: (id) => apiService.updateOrder(id, getPayload()),
+    onSaved: (id, isNew) => {
+      markAsSaved();
       showNotification({
         level: 'success',
-        message:
-          selectedOrderId != undefined
-            ? t('orders.updated')
-            : t('orders.created'),
+        message: isNew ? t('orders.created') : t('orders.updated'),
       });
       queryClient.invalidateQueries({ queryKey: ['orders'] });
-      queryClient.invalidateQueries({ queryKey: ['order', selectedOrderId] });
+      queryClient.invalidateQueries({ queryKey: ['order', id] });
     },
-    onError: (error: unknown) => {
-      showNotification({
-        level: 'error',
-        message:
-          error instanceof Error ? error.message : t('common.unknownError'),
-      });
-    },
+    onCreated: (order) => queryClient.setQueryData(['order', order.id], order),
+    onSelectCreated: onCreated,
   });
 
   const saveAsDocumentMutation = useMutation({
@@ -413,14 +414,25 @@ export default function OrderDetailsModal({
     },
   });
 
+  const isAnySaving = isSaving || saveAsDocumentMutation.isPending;
+  const areDocumentButtonsDisabled = isOrderPending || isAnySaving;
+
   const onCleanAndClose = () => {
     reloadForm();
     onClose();
   };
 
+  const requestClose = useConfirmDiscard({
+    hasUnsavedChanges: isOpen && hasChanges && !isAnySaving,
+    onClose: onCleanAndClose,
+  });
+
   React.useEffect(() => {
-    reloadForm(selectedOrder);
-  }, [selectedOrder, reloadForm]);
+    reloadForm(selectedOrder, {
+      carId: initialCarId,
+      clientId: initialClientId,
+    });
+  }, [selectedOrder, reloadForm, initialCarId, initialClientId]);
 
   const { data: clientForAutoFill } = useQuery({
     queryKey: ['client', formData.clientId.value],
@@ -430,9 +442,9 @@ export default function OrderDetailsModal({
 
   React.useEffect(() => {
     if (clientForAutoFill?.cars.length === 1 && formData.carId.value === null) {
-      onFormInputChange('carId', clientForAutoFill.cars[0].id);
+      prefillCar(clientForAutoFill.cars[0].id);
     }
-  }, [clientForAutoFill, formData.carId.value, onFormInputChange]);
+  }, [clientForAutoFill, formData.carId.value, prefillCar]);
 
   const netTotal = formData.positions
     .filter((p) => p.type === 'item')
@@ -448,7 +460,7 @@ export default function OrderDetailsModal({
   return (
     <Dialog
       open={isOpen}
-      onClose={onCleanAndClose}
+      onClose={requestClose}
       maxWidth="xl"
       fullWidth
       // on phones the dialog's margins and rounded corners would only take space from the form
@@ -459,7 +471,7 @@ export default function OrderDetailsModal({
           <ReceiptIcon />
           {t('orders.dialogTitle')}
           <IconButton
-            onClick={onCleanAndClose}
+            onClick={requestClose}
             sx={{ ml: 'auto' }}
             aria-label={t('common.close')}
           >
@@ -809,7 +821,7 @@ export default function OrderDetailsModal({
         disableSpacing
         sx={{ flexWrap: 'wrap', gap: 1, px: 2, pb: 2 }}
       >
-        <Button onClick={onCleanAndClose} sx={{ order: { xs: 1, sm: 0 } }}>
+        <Button onClick={requestClose} sx={{ order: { xs: 1, sm: 0 } }}>
           {t('common.cancel')}
         </Button>
         {selectedOrderId != undefined && (
@@ -818,7 +830,7 @@ export default function OrderDetailsModal({
               variant="outlined"
               size="small"
               onClick={() => saveAsDocumentMutation.mutate(DOCUMENT_TYPE.OFFER)}
-              disabled={isOrderPending || saveAsDocumentMutation.isPending}
+              disabled={areDocumentButtonsDisabled}
               sx={documentButtonSx}
               data-testid="button-order-save-as-offer"
             >
@@ -830,7 +842,7 @@ export default function OrderDetailsModal({
               onClick={() =>
                 saveAsDocumentMutation.mutate(DOCUMENT_TYPE.INVOICE)
               }
-              disabled={isOrderPending || saveAsDocumentMutation.isPending}
+              disabled={areDocumentButtonsDisabled}
               sx={documentButtonSx}
               data-testid="button-order-save-as-invoice"
             >
@@ -840,11 +852,9 @@ export default function OrderDetailsModal({
         )}
         <Button
           variant="contained"
-          startIcon={
-            mutation.isPending ? <CircularProgress size={20} /> : <SaveIcon />
-          }
-          onClick={() => mutation.mutate()}
-          disabled={isOrderPending}
+          startIcon={isSaving ? <CircularProgress size={20} /> : <SaveIcon />}
+          onClick={save}
+          disabled={isOrderPending || saveAsDocumentMutation.isPending}
           sx={{ order: { xs: 2, sm: 0 }, flex: { xs: '1 1 auto', sm: 'none' } }}
           data-testid="button-order-save"
         >

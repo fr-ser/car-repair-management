@@ -69,13 +69,13 @@ export const ConfirmationProvider: React.FC<ConfirmationProviderProps> = ({
           <DialogContentText>{options.message}</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleClose}>
+          <Button onClick={handleClose} autoFocus={options.isCancelFocused}>
             {options.cancelText ?? t('common.cancel')}
           </Button>
           <Button
             onClick={handleConfirm}
             variant="contained"
-            autoFocus
+            autoFocus={!options.isCancelFocused}
             data-testid="confirm-dialog-button-confirm"
           >
             {options.confirmText ?? t('common.confirm')}

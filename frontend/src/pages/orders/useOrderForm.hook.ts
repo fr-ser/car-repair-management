@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import useFormState from '@/src/hooks/useFormState';
 import { BackendOrderWithPositions } from '@/src/types/backend-contracts';
 import {
   CreateOrderPositionRequest,
@@ -83,7 +84,12 @@ function positionFromBackend(
   return row;
 }
 
-function getFormFromOrder(data?: BackendOrderWithPositions): OrderForm {
+type InitialOrderValues = { carId?: number; clientId?: number };
+
+function getFormFromOrder(
+  data?: BackendOrderWithPositions,
+  initial: InitialOrderValues = {},
+): OrderForm {
   return {
     title: { value: data?.title ?? '' },
     description: { value: data?.description ?? '' },
@@ -100,21 +106,37 @@ function getFormFromOrder(data?: BackendOrderWithPositions): OrderForm {
     paymentDueDate: {
       value: data?.paymentDueDate ? dayjs(data.paymentDueDate) : null,
     },
-    carId: { value: data?.carId ?? null },
-    clientId: { value: data?.clientId ?? null },
+    carId: { value: data?.carId ?? initial.carId ?? null },
+    clientId: { value: data?.clientId ?? initial.clientId ?? null },
     positions: (data?.positions ?? []).map(positionFromBackend),
   };
 }
 
 export function useOrderForm(data?: BackendOrderWithPositions) {
   const { t } = useTranslation();
-  const [formData, setFormData] = React.useState<OrderForm>(() =>
-    getFormFromOrder(data),
+  const {
+    formData,
+    setFormData,
+    resetForm,
+    prefillForm,
+    hasChanges,
+    markAsSaved,
+  } = useFormState<OrderForm>(() => getFormFromOrder(data));
+
+  /** Resets the form to the order, or to the initial values of a new one */
+  const reloadForm = React.useCallback(
+    (data?: BackendOrderWithPositions, initial?: InitialOrderValues) => {
+      resetForm(getFormFromOrder(data, initial));
+    },
+    [resetForm],
   );
 
-  const reloadForm = React.useCallback((data?: BackendOrderWithPositions) => {
-    setFormData(getFormFromOrder(data));
-  }, []);
+  /** Fills in the only car of the client, which does not count as a change by the user */
+  const prefillCar = React.useCallback(
+    (carId: number) =>
+      prefillForm((prev) => ({ ...prev, carId: { value: carId } })),
+    [prefillForm],
+  );
 
   const onFormInputChange = React.useCallback(
     (
@@ -126,7 +148,7 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
         [field]: { ...prev[field], value, errorMessage: undefined },
       }));
     },
-    [],
+    [setFormData],
   );
 
   const addHeading = React.useCallback(() => {
@@ -134,14 +156,14 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
       ...prev,
       positions: [...prev.positions, makeEmptyHeading()],
     }));
-  }, []);
+  }, [setFormData]);
 
   const addItem = React.useCallback(() => {
     setFormData((prev) => ({
       ...prev,
       positions: [...prev.positions, makeEmptyItem()],
     }));
-  }, []);
+  }, [setFormData]);
 
   const updatePosition = React.useCallback(
     (index: number, field: keyof PositionFormRow, value: string) => {
@@ -166,7 +188,7 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
         return { ...prev, positions };
       });
     },
-    [],
+    [setFormData],
   );
 
   const movePosition = React.useCallback(
@@ -182,15 +204,18 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
         return { ...prev, positions };
       });
     },
-    [],
+    [setFormData],
   );
 
-  const removePosition = React.useCallback((index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      positions: prev.positions.filter((_, i) => i !== index),
-    }));
-  }, []);
+  const removePosition = React.useCallback(
+    (index: number) => {
+      setFormData((prev) => ({
+        ...prev,
+        positions: prev.positions.filter((_, i) => i !== index),
+      }));
+    },
+    [setFormData],
+  );
 
   const validate = React.useCallback((): boolean => {
     let isValid = true;
@@ -268,7 +293,7 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
 
     setFormData({ ...updated, positions: updatedPositions });
     return isValid;
-  }, [formData, t]);
+  }, [formData, setFormData, t]);
 
   const getPayload = React.useCallback((): CreateOrderRequest => {
     const isValid = validate();
@@ -336,8 +361,11 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
 
   return {
     formData,
+    hasChanges,
+    markAsSaved,
     setFormData,
     reloadForm,
+    prefillCar,
     onFormInputChange,
     addHeading,
     addItem,

@@ -2,6 +2,7 @@ import {
   Add as AddIcon,
   DirectionsCar as CarIcon,
   Delete as DeleteIcon,
+  Link as LinkIcon,
   OpenInNew as OpenInNewIcon,
 } from '@mui/icons-material';
 import Box from '@mui/material/Box';
@@ -22,7 +23,11 @@ import { useTranslation } from 'react-i18next';
 import useNotification from '@/src/hooks/notification/useNotification';
 import * as apiService from '@/src/services/backend-service';
 import { BackendCar } from '@/src/types/backend-contracts';
-import { wrappingCardHeaderStyles } from '@/src/utils/cardStyles';
+import {
+  cardHeaderButtonsStyles,
+  wrappingCardHeaderStyles,
+} from '@/src/utils/cardStyles';
+import { NEW_ENTITY_ID } from '@/src/utils/routes';
 
 type CarsCardProps = {
   cars: BackendCar[];
@@ -66,15 +71,31 @@ export default function CarsCard({
           </Box>
         }
         action={
-          <Button
-            variant="contained"
-            color="secondary"
-            startIcon={<AddIcon />}
-            size="small"
-            onClick={() => setCarModalOpen(true)}
-          >
-            {t('clients.cars.assign')}
-          </Button>
+          <Box sx={cardHeaderButtonsStyles}>
+            <Button
+              variant="contained"
+              color="secondary"
+              startIcon={<LinkIcon />}
+              size="small"
+              onClick={() => setCarModalOpen(true)}
+            >
+              {t('clients.cars.assign')}
+            </Button>
+            {/* in a new tab like the other links, so unsaved changes in this dialog are kept */}
+            <Button
+              component="a"
+              href={`/cars/${NEW_ENTITY_ID}?clientId=${clientId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="contained"
+              color="secondary"
+              startIcon={<AddIcon />}
+              size="small"
+              data-testid="button-cars-card-create"
+            >
+              {t('cars.create')}
+            </Button>
+          </Box>
         }
         sx={wrappingCardHeaderStyles}
       />

@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
+import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
 import { useArticleForm } from '@/src/pages/articles/useArticleForm.hook';
 import * as apiService from '@/src/services/backend-service';
@@ -42,8 +43,14 @@ export default function ArticleDetailsModal({
   const isSmallScreen = useIsSmallScreen();
   const { showNotification } = useNotification();
 
-  const { formData, reloadForm, onFormInputChange, getPayload } =
-    useArticleForm(selectedArticle);
+  const {
+    formData,
+    hasChanges,
+    markAsSaved,
+    reloadForm,
+    onFormInputChange,
+    getPayload,
+  } = useArticleForm(selectedArticle);
 
   const queryClient = useQueryClient();
 
@@ -61,6 +68,7 @@ export default function ArticleDetailsModal({
   const mutation = useMutation({
     mutationFn: handleSubmit,
     onSuccess: () => {
+      markAsSaved();
       showNotification({
         level: 'success',
         message:
@@ -84,6 +92,11 @@ export default function ArticleDetailsModal({
     onClose();
   };
 
+  const requestClose = useConfirmDiscard({
+    hasUnsavedChanges: isOpen && hasChanges && !mutation.isPending,
+    onClose: onCleanAndClose,
+  });
+
   React.useEffect(() => {
     reloadForm(selectedArticle);
   }, [selectedArticle, reloadForm]);
@@ -91,7 +104,7 @@ export default function ArticleDetailsModal({
   return (
     <Dialog
       open={isOpen}
-      onClose={onCleanAndClose}
+      onClose={requestClose}
       maxWidth="sm"
       fullWidth
       // on phones the dialog's margins and rounded corners would only take space from the form
@@ -102,7 +115,7 @@ export default function ArticleDetailsModal({
           <ArticleIcon />
           {t('articles.dialogTitle')}
           <IconButton
-            onClick={onCleanAndClose}
+            onClick={requestClose}
             sx={{ ml: 'auto' }}
             aria-label={t('common.close')}
           >
@@ -173,14 +186,16 @@ export default function ArticleDetailsModal({
         </Grid>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCleanAndClose}>{t('common.cancel')}</Button>
+        <Button onClick={requestClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           startIcon={
             mutation.isPending ? <CircularProgress size={24} /> : <SaveIcon />
           }
           size="large"
-          onClick={() => mutation.mutate()}
+          onClick={() => {
+            if (!mutation.isPending) mutation.mutate();
+          }}
           sx={{ flex: { xs: 1, sm: 'none' } }}
           data-testid="button-article-save"
         >
