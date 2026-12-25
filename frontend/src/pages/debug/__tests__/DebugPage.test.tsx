@@ -322,7 +322,7 @@ describe('DebugPage fail2ban', () => {
     expect(fetchFail2banStatus).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the counters and bans of each jail', async () => {
+  it('shows the counters, configuration and bans of each jail', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-17T10:30:00Z'));
     const scannerIps = [1, 2, 3, 4, 5, 6].map((host) => `198.51.100.${host}`);
@@ -336,6 +336,14 @@ describe('DebugPage fail2ban', () => {
           totalBanned: 0,
           bannedIps: [],
           bans: [],
+          config: {
+            maxRetry: 10,
+            findTime: 3600,
+            banTime: 3600,
+            banTimeIncrement: true,
+            maxBanTime: 7 * 24 * 3600,
+            ignoredIps: ['127.0.0.1/8', '192.168.0.0/16'],
+          },
         },
         {
           name: 'car-repair-scanner',
@@ -344,6 +352,14 @@ describe('DebugPage fail2ban', () => {
           totalBanned: 18,
           bannedIps: scannerIps,
           bans: null,
+          config: {
+            maxRetry: 3,
+            findTime: 3600,
+            banTime: 5400,
+            banTimeIncrement: false,
+            maxBanTime: null,
+            ignoredIps: [],
+          },
         },
         {
           name: 'sshd',
@@ -363,24 +379,33 @@ describe('DebugPage fail2ban', () => {
               bannedUntil: null,
             },
           ],
+          config: null,
         },
       ],
     });
     await openFail2banTab();
 
     const app = await screen.findByTestId('fail2ban-jail-car-repair');
-    expect(within(app).getByRole('heading')).toHaveTextContent(
+    expect(within(app).getByRole('heading', { level: 2 })).toHaveTextContent(
       'Anmeldungen in der App car-repair',
     );
     expect(app).toHaveTextContent(
       'Fehlversuche, die für eine Sperre zählen3Fehlversuche seit dem Start von fail2ban1.234Sperren seit dem Start von fail2ban0',
     );
+    expect(app).toHaveTextContent(
+      'KonfigurationFehlversuche bis zur Sperre10Zeitraum, in dem sie zählen1 StundeDauer der Sperre1 Stunde' +
+        'Weitere Sperren derselben Adressejedes Mal länger, höchstens 1 Woche' +
+        'Nie gesperrte Adressen127.0.0.1/8, 192.168.0.0/16',
+    );
     expect(app).toHaveTextContent('Keine gesperrten Adressen.');
 
     // a jail with many bans lists only the addresses
     const scanner = screen.getByTestId('fail2ban-jail-car-repair-scanner');
-    expect(within(scanner).getByRole('heading')).toHaveTextContent(
-      'Angriffsversuche auf die App car-repair-scanner',
+    expect(
+      within(scanner).getByRole('heading', { level: 2 }),
+    ).toHaveTextContent('Angriffsversuche auf die App car-repair-scanner');
+    expect(scanner).toHaveTextContent(
+      'Dauer der Sperre90 MinutenWeitere Sperren derselben Adressegleich langNie gesperrte Adressenkeine',
     );
     expect(scanner).toHaveTextContent('6 gesperrte Adressen:');
     expect(
@@ -391,8 +416,11 @@ describe('DebugPage fail2ban', () => {
     expect(within(scanner).queryByRole('table')).toBeNull();
 
     const ssh = screen.getByTestId('fail2ban-jail-sshd');
-    expect(within(ssh).getByRole('heading')).toHaveTextContent(
+    expect(within(ssh).getByRole('heading', { level: 2 })).toHaveTextContent(
       'SSH-Anmeldungen sshd',
+    );
+    expect(ssh).toHaveTextContent(
+      'Die Konfiguration konnte nicht gelesen werden.',
     );
     const rows = within(ssh).getAllByRole('row');
     expect(rows[0]).toHaveTextContent('IP-AdresseGesperrt seitGesperrt bis');
@@ -402,6 +430,46 @@ describe('DebugPage fail2ban', () => {
     );
     expect(rows[2]).toHaveTextContent(
       '2001:db8::9Gesperrt seit: 17.12.2026, 11:29 (vor 1 Minute)Gesperrt bis: dauerhaft',
+    );
+  });
+
+  it.each([
+    [
+      'permanent bans, which are not followed by others',
+      { banTime: null },
+      'Dauer der SperredauerhaftNie gesperrte Adressen',
+    ],
+    [
+      'longer bans without a limit',
+      { maxBanTime: null },
+      'Weitere Sperren derselben Adressejedes Mal längerNie gesperrte Adressen',
+    ],
+  ])('shows a configuration with %s', async (_name, config, expected) => {
+    vi.mocked(fetchFail2banStatus).mockResolvedValue({
+      state: 'running',
+      jails: [
+        {
+          name: 'sshd',
+          currentlyFailed: 0,
+          totalFailed: 0,
+          totalBanned: 0,
+          bannedIps: [],
+          bans: [],
+          config: {
+            maxRetry: 5,
+            findTime: 3600,
+            banTime: 3600,
+            banTimeIncrement: true,
+            maxBanTime: 604800,
+            ignoredIps: ['::1'],
+            ...config,
+          },
+        },
+      ],
+    });
+    await openFail2banTab();
+    expect(await screen.findByTestId('fail2ban-jail-sshd')).toHaveTextContent(
+      expected,
     );
   });
 

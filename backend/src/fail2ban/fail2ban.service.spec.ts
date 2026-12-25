@@ -1,6 +1,7 @@
+import { Logger } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   Fail2banClient,
@@ -9,6 +10,8 @@ import {
   getFail2banStatus,
   parseBannedIps,
   parseBans,
+  parseDuration,
+  parseJailConfigs,
   parseJailNames,
 } from './fail2ban.service';
 
@@ -35,6 +38,44 @@ const CAR_REPAIR_STATUS = SSHD_STATUS.replace('sshd', 'car-repair')
   .replace('Currently failed:\t2', 'Currently failed:\t0')
   .replace('Total failed:\t7', 'Total failed:\t1')
   .replace('Total banned:\t3', 'Total banned:\t0');
+
+// a part of the output of fail2ban-client -d
+const CONFIG = [
+  "['set', 'syslogsocket', 'auto']",
+  "['add', 'sshd', 'systemd']",
+  "['set', 'sshd', 'usedns', 'warn']",
+  "['set', 'sshd', 'maxretry', 5]",
+  "['set', 'sshd', 'maxmatches', 5]",
+  "['set', 'sshd', 'findtime', '1h']",
+  "['set', 'sshd', 'bantime', '1h']",
+  "['set', 'sshd', 'bantime.increment', True]",
+  "['set', 'sshd', 'bantime.maxtime', '1w']",
+  "['set', 'sshd', 'ignorecommand', '']",
+  "['set', 'sshd', 'addignoreip', '127.0.0.1/8', '::1']",
+  "['add', 'car-repair', 'polling']",
+  "['set', 'car-repair', 'maxretry', 10]",
+  "['set', 'car-repair', 'findtime', '1d 12h']",
+  "['set', 'car-repair', 'bantime', '-1']",
+  "['set', 'car-repair', 'addignoreip']",
+  "['start', 'sshd']",
+  '',
+].join('\n');
+const SSHD_CONFIG = {
+  maxRetry: 5,
+  findTime: 3600,
+  banTime: 3600,
+  banTimeIncrement: true,
+  maxBanTime: 604800,
+  ignoredIps: ['127.0.0.1/8', '::1'],
+};
+const CAR_REPAIR_CONFIG = {
+  maxRetry: 10,
+  findTime: 36 * 3600,
+  banTime: null,
+  banTimeIncrement: false,
+  maxBanTime: null,
+  ignoredIps: [],
+};
 
 /** fail2ban prints the local time of the server; the expected values follow the time zone of the test */
 function localTime(hours: number, minutes: number, seconds: number) {
@@ -133,10 +174,58 @@ describe('parseBans', () => {
   });
 });
 
+describe('parseDuration', () => {
+  it.each([
+    ['600', 600],
+    ['90m', 5400],
+    ['1h', 3600],
+    ['1d 12h', 129600],
+    ['1h30m', 5400],
+    ['2 weeks', 1209600],
+    ['1mo', 2629800],
+    ['-1', null],
+  ])('reads %s', (text, seconds) => {
+    expect(parseDuration(text)).toBe(seconds);
+  });
+
+  it.each(['', '1x', 'h', '1h * 2'])('fails on %j', (text) => {
+    expect(() => parseDuration(text)).toThrow('Unexpected duration');
+  });
+});
+
+describe('parseJailConfigs', () => {
+  it('reads the configuration of every jail', () => {
+    expect(Object.fromEntries(parseJailConfigs(CONFIG))).toEqual({
+      sshd: SSHD_CONFIG,
+      'car-repair': CAR_REPAIR_CONFIG,
+    });
+  });
+
+  it('reads an empty longest ban as no limit', () => {
+    const output = CONFIG.replace(
+      "'bantime.maxtime', '1w'",
+      "'bantime.maxtime', ''",
+    );
+    expect(parseJailConfigs(output).get('sshd')?.maxBanTime).toBeNull();
+  });
+
+  it('fails without a required option', () => {
+    const output = CONFIG.replace("['set', 'sshd', 'findtime', '1h']", '');
+    expect(() => parseJailConfigs(output)).toThrow(
+      'No "findtime" of the jail sshd',
+    );
+  });
+});
+
 describe('getFail2banStatus', () => {
-  it('returns the counters and bans of every jail', async () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns the counters, bans and configuration of every jail', async () => {
     const client = fakeClient({
       status: STATUS,
+      '-d': CONFIG,
       'status sshd': SSHD_STATUS,
       'get sshd banip --with-time': SSHD_BANS,
       // without bans there is no need to ask for their times
@@ -152,6 +241,7 @@ describe('getFail2banStatus', () => {
           totalBanned: 0,
           bannedIps: [],
           bans: [],
+          config: CAR_REPAIR_CONFIG,
         },
         {
           name: 'sshd',
@@ -166,9 +256,32 @@ describe('getFail2banStatus', () => {
               bannedUntil: localTime(12, 20, 1),
             },
           ],
+          config: SSHD_CONFIG,
         },
       ],
     });
+  });
+
+  it('returns the status without the configuration if it cannot be read', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+    const status = await getFail2banStatus(
+      // without output for -d
+      fakeClient({
+        status: STATUS,
+        'status sshd': CAR_REPAIR_STATUS,
+        'status car-repair': CAR_REPAIR_STATUS,
+      }),
+    );
+    expect(status).toMatchObject({
+      state: 'running',
+      jails: [
+        { name: 'car-repair', totalFailed: 1, config: null },
+        { name: 'sshd', totalFailed: 1, config: null },
+      ],
+    });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'The configuration of fail2ban could not be read: Unexpected fail2ban-client -d',
+    );
   });
 
   it('returns only the addresses of a jail with many bans, without asking for the times', async () => {
@@ -180,6 +293,7 @@ describe('getFail2banStatus', () => {
       getFail2banStatus(
         fakeClient({
           status: 'Status\n|- Number of jail:\t1\n`- Jail list:\tsshd\n',
+          '-d': CONFIG,
           'status sshd': SSHD_STATUS.replace(
             '203.0.113.5',
             bannedIps.join(' '),
@@ -211,6 +325,7 @@ describe('getFail2banStatus', () => {
     ];
     const outputs: Record<string, string> = {
       status: `Status\n|- Number of jail:\t5\n\`- Jail list:\t${names.join(', ')}\n`,
+      '-d': CONFIG,
     };
     for (const name of names) {
       outputs[`status ${name}`] = CAR_REPAIR_STATUS;
