@@ -53,10 +53,10 @@ const de = {
     submitting: 'Einloggen...',
     failed: 'Login fehlgeschlagen',
     forwarded:
-      'Sie wurden zur verschlüsselten Adresse {{host}} weitergeleitet. Bitte melden Sie sich hier wie gewohnt an.',
+      'Sie wurden zur sicheren Adresse {{host}} weitergeleitet. Bitte melden Sie sich hier wie gewohnt an.',
   },
   publicUrlHint: {
-    text: 'Die App ist auch verschlüsselt unter <link /> erreichbar. Dort ist eine neue Anmeldung nötig.',
+    text: 'Die App ist auch unter der sicheren Adresse <link /> erreichbar. Dort ist eine neue Anmeldung nötig.',
   },
   articles: {
     title: 'Artikel',
