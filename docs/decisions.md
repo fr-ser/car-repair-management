@@ -86,3 +86,17 @@ The log already had a folder of its own (ADR-005), whose path changes to `logs/`
 **Consequences:** `pm2.config.js` passes the paths to the app, so also versions from before the data folder run with it after a revert.
 Versions from before it can no longer be deployed with their own deployment scripts.
 The certificates and the database backups stay in their own folders: deployments never swapped them, and certbot and the `.env` refer to the certificates by path.
+
+## ADR-007: Drafts of new entries in the browser
+
+**Date:** 2026-12-26
+
+**Decision:** Unsaved entries of new orders, clients and cars are kept in the local storage of the browser, one per type and user, and are offered when the form for a new entry is opened again.
+
+**Context:** Entering an order can take more than half an hour, and an expired login, the back button or a closed browser lost everything entered before the first save.
+Drafts in the database would need their own tables or optional required fields, and would have to be cleaned up.
+
+**Consequences:** A draft cannot be continued on another device or under another address of the app.
+Only the latest draft is kept, so starting another entry overwrites an older one.
+Existing entries have no drafts: they can be saved at any time, and a draft could overwrite newer changes of someone else.
+Drafts can contain data of clients, so they expire after 3 days.

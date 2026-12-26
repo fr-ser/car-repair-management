@@ -8,6 +8,7 @@ It replaces an older application and runs on a Raspberry Pi in the shop, reachab
 - Clients and their cars, including vehicle details and service dates
 - Articles (inventory), whose stock follows the orders that use them
 - Orders with their positions
+- Unsaved entries of a new order, client or car are kept in the browser and offered when the form is opened again
 - Invoices and offers as PDF, invoices also as ZUGFeRD e-invoices
 - Daily tasks: database and document backups to Dropbox, and emails about client birthdays and the TÜV inspections due this month
 - [User roles](#user-roles) for the workshop, the administration and AI assistants

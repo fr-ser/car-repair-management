@@ -21,6 +21,7 @@ const en: typeof de = {
     confirm: 'Confirm',
     close: 'Close',
     unknownError: 'An error occurred',
+    signedOut: 'Your login has expired. Please sign in again.',
     requiredField: 'Required',
     fieldRequired: 'This field is required',
     invalidForm: 'The form data is invalid',
@@ -35,6 +36,13 @@ const en: typeof de = {
   },
   dates: {
     justNow: 'just now',
+  },
+  draft: {
+    message: 'Unsaved entries from {{date}}.',
+    messageWithLabel: 'Unsaved entries from {{date}}: “{{label}}”.',
+    overwriteHint: 'New entries overwrite them.',
+    continue: 'Continue',
+    discard: 'Discard',
   },
   login: {
     userName: 'User name',

@@ -1,11 +1,6 @@
 import React from 'react';
 
-/** The values of a form as text, without the validation messages, to compare two states of it */
-function serializeForm(form: unknown): string {
-  return JSON.stringify(form, (key, value) =>
-    key === 'errorMessage' ? undefined : value,
-  );
-}
+import { serializeForm } from '@/src/utils/forms';
 
 /** State of a form that knows whether it differs from the saved entity (or from an empty form) */
 export default function useFormState<T>(getInitialForm: () => T) {
