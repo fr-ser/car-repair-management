@@ -66,6 +66,3 @@ db-init: ## initialise a new dev database
 
 generate-pdf-snapshots: ## generate PDF snapshot files for tests
 	npx dotenv -e .env.test tsx src/documents/generate-snapshot-pdfs.ts
-
-dropbox-refresh-token: ## get a Dropbox refresh token (requires DROPBOX_CLIENT_ID and DROPBOX_CLIENT_SECRET)
-	node scripts/1970-01-01-dropbox-get-refresh-token.js
