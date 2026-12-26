@@ -120,7 +120,8 @@ class EnvironmentVariables {
   @IsString()
   declare HTTPS_CERT_PATH?: string;
 
-  // Address of the app by domain (e.g. https://example.com); users who open it by IP address see a hint to it
+  // Address of the app by domain (e.g. http://example.com, which is redirected to HTTPS if that is on);
+  // users who open it by IP address see a hint to it, and their login page forwards to it if it works over HTTPS
   @IsOptional()
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   declare PUBLIC_URL?: string;

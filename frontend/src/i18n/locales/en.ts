@@ -50,9 +50,11 @@ const en: typeof de = {
     submit: 'Sign in',
     submitting: 'Signing in...',
     failed: 'Sign-in failed',
+    forwarded:
+      'You were forwarded to the secure address {{host}}. Please sign in here as usual.',
   },
   publicUrlHint: {
-    text: 'The app is also available encrypted at <link />. You need to sign in again there.',
+    text: 'The app is also available at the secure address <link />. You need to sign in again there.',
   },
   articles: {
     title: 'Articles',

@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+import useForwardToPublicUrl from '@/src/hooks/useForwardToPublicUrl';
 import { signIn } from '@/src/services/backend-service';
-import { pageAfterLogin } from '@/src/utils/loginRedirect';
+import { isForwardedLogin, pageAfterLogin } from '@/src/utils/loginRedirect';
 
 export default function LoginPage() {
   const { t } = useTranslation();
@@ -15,6 +16,7 @@ export default function LoginPage() {
   const [loginError, setLoginError] = useState('');
   const navigate = useNavigate();
   const { search } = useLocation();
+  useForwardToPublicUrl();
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
@@ -45,6 +47,11 @@ export default function LoginPage() {
         {' '}
         <LockOutlinedIcon />{' '}
       </Avatar>
+      {isForwardedLogin(search) && (
+        <Alert severity="info" sx={{ my: 1, maxWidth: 400 }}>
+          {t('login.forwarded', { host: window.location.hostname })}
+        </Alert>
+      )}
       <Box sx={{ mt: 1 }}>
         <TextField
           fullWidth

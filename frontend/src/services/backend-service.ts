@@ -318,7 +318,7 @@ function handleErrorResponse(response: Response, responseData: unknown) {
   if (response.ok) return;
 
   if (response.status === 401) {
-    window.location.href = loginUrl(window.location);
+    window.location.href = loginUrl(window.location, document.referrer);
     return;
   }
 
