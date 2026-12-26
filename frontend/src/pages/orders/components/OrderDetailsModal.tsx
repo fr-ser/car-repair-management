@@ -29,10 +29,12 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
+import DraftBanner from '@/src/components/DraftBanner';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useDebounce from '@/src/hooks/useDebounce';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
+import useNewEntityDraft from '@/src/hooks/useNewEntityDraft';
 import useSaveEntity from '@/src/hooks/useSaveEntity';
 import { useOrderForm } from '@/src/pages/orders/useOrderForm.hook';
 import * as apiService from '@/src/services/backend-service';
@@ -42,7 +44,7 @@ import {
   BackendDocument,
 } from '@/src/types/backend-contracts';
 import { DOCUMENT_TYPE } from '@/src/types/documents';
-import { ORDER_STATUS, PAYMENT_METHOD } from '@/src/types/orders';
+import { ORDER_STATUS, OrderForm, PAYMENT_METHOD } from '@/src/types/orders';
 import { clientOptionLabel } from '@/src/utils/clients';
 import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
 import { getVatRate, invoiceTotals } from '@/src/utils/helpers';
@@ -64,6 +66,14 @@ type OrderDetailsModalProps = {
   initialCarId?: number;
   initialClientId?: number;
 };
+
+/** Whether a draft of the order is worth keeping; a selected car or client alone is entered again quickly */
+function hasOrderContent(form: OrderForm) {
+  return (
+    [form.title, form.description, form.kmStand].some((f) => f.value.trim()) ||
+    form.positions.length > 0
+  );
+}
 
 function CarAutocomplete({
   carId,
@@ -340,6 +350,7 @@ export default function OrderDetailsModal({
 
   const {
     formData,
+    setFormData,
     hasChanges,
     markAsSaved,
     reloadForm,
@@ -360,12 +371,25 @@ export default function OrderDetailsModal({
   });
   const carClientId = selectedCarData?.clientId ?? null;
 
+  const draft = useNewEntityDraft({
+    entity: 'order',
+    isNew: isOpen && selectedOrderId == undefined,
+    formData,
+    setFormData,
+    hasContent: hasChanges && hasOrderContent(formData),
+    label: formData.title.value,
+  });
+
   const queryClient = useQueryClient();
 
   const { save, isSaving, leave } = useSaveEntity({
     selectedId: selectedOrderId,
     isOpen,
-    create: () => apiService.createOrder(getPayload()),
+    create: async () => {
+      const order = await apiService.createOrder(getPayload());
+      draft.removeOwnDraft();
+      return order;
+    },
     update: (id) => apiService.updateOrder(id, getPayload()),
     onSaved: (id, isNew) => {
       markAsSaved();
@@ -419,6 +443,8 @@ export default function OrderDetailsModal({
 
   const onCleanAndClose = () => {
     leave();
+    // while saving, the draft is kept in case that fails
+    if (!isSaving) draft.removeOwnDraft();
     reloadForm();
     onClose();
   };
@@ -428,12 +454,13 @@ export default function OrderDetailsModal({
     onClose: onCleanAndClose,
   });
 
+  // also when the dialog opens and closes, as the back button closes it without a reset
   React.useEffect(() => {
     reloadForm(selectedOrder, {
       carId: initialCarId,
       clientId: initialClientId,
     });
-  }, [selectedOrder, reloadForm, initialCarId, initialClientId]);
+  }, [selectedOrder, reloadForm, initialCarId, initialClientId, isOpen]);
 
   const { data: clientForAutoFill } = useQuery({
     queryKey: ['client', formData.clientId.value],
@@ -481,6 +508,11 @@ export default function OrderDetailsModal({
         </Box>
       </DialogTitle>
       <DialogContent>
+        <DraftBanner
+          draft={draft.olderDraft}
+          onContinue={draft.continueOlderDraft}
+          onDiscard={draft.discardOlderDraft}
+        />
         {isOrderPending ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
             <CircularProgress />

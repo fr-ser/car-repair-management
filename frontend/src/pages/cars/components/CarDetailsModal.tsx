@@ -24,9 +24,11 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DecimalInput from '@/src/components/DecimalTextField';
+import DraftBanner from '@/src/components/DraftBanner';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
+import useNewEntityDraft from '@/src/hooks/useNewEntityDraft';
 import useSaveEntity from '@/src/hooks/useSaveEntity';
 import { useCarForm } from '@/src/pages/cars/useCarForm.hook';
 import OrdersCard from '@/src/pages/clients/components/OrdersCard';
@@ -64,6 +66,7 @@ export default function CarDetailsModal({
 
   const {
     formData,
+    setFormData,
     hasChanges,
     markAsSaved,
     reloadForm,
@@ -71,12 +74,25 @@ export default function CarDetailsModal({
     getPayload,
   } = useCarForm(selectedCar);
 
+  const draft = useNewEntityDraft({
+    entity: 'car',
+    isNew: isOpen && selectedCarId == undefined,
+    formData,
+    setFormData,
+    hasContent: hasChanges,
+    label: String(formData.licensePlate.value ?? ''),
+  });
+
   const queryClient = useQueryClient();
 
   const { save, isSaving, leave } = useSaveEntity({
     selectedId: selectedCarId,
     isOpen,
-    create: () => apiService.createCar(getPayload()),
+    create: async () => {
+      const car = await apiService.createCar(getPayload());
+      draft.removeOwnDraft();
+      return car;
+    },
     update: (id) => apiService.updateCar(id, getPayload()),
     onSaved: (id, isNew) => {
       markAsSaved();
@@ -98,6 +114,8 @@ export default function CarDetailsModal({
 
   const onCleanAndClose = () => {
     leave();
+    // while saving, the draft is kept in case that fails
+    if (!isSaving) draft.removeOwnDraft();
     reloadForm();
     onClose();
   };
@@ -107,9 +125,10 @@ export default function CarDetailsModal({
     onClose: onCleanAndClose,
   });
 
+  // also when the dialog opens and closes, as the back button closes it without a reset
   React.useEffect(() => {
     reloadForm(selectedCar, initialClientId);
-  }, [selectedCar, reloadForm, initialClientId]);
+  }, [selectedCar, reloadForm, initialClientId, isOpen]);
 
   return (
     <Dialog
@@ -134,6 +153,11 @@ export default function CarDetailsModal({
         </Box>
       </DialogTitle>
       <DialogContent>
+        <DraftBanner
+          draft={draft.olderDraft}
+          onContinue={draft.continueOlderDraft}
+          onDiscard={draft.discardOlderDraft}
+        />
         {isCarLoading && selectedCarId ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
             <CircularProgress />

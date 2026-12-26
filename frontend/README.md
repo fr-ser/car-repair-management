@@ -29,6 +29,19 @@ src/
 └── main.tsx          # App entry point with routes and the query client of the whole app
 ```
 
+## Drafts of new entries
+
+What the user enters for a new order, client or car is kept in the local storage of the browser until it is saved (`useNewEntityDraft`).
+When the form for a new entry is opened again, a banner (`DraftBanner`) offers to continue or discard it.
+
+- There is one draft per type and user; a newer one overwrites it, but not in the first 5 seconds after opening the form.
+- Saving the entry, or closing the form and confirming that the entries are lost, removes the draft.
+  Leaving the form in another way keeps it, e.g. with the back button, by an expired login or a crash of the browser.
+- An order with only a car or a client selected gets no draft.
+- Drafts are ignored after 3 days and removed the next time the app is loaded.
+- Existing entries have no drafts, because they can be saved at any time.
+- Drafts stay in the browser and at the address where they were entered: other devices, and the same app opened by IP address instead of its domain, do not see them.
+
 ## Translations
 
 The texts of the web interface are prepared for translation.

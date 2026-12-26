@@ -1,3 +1,4 @@
+import i18n from '@/src/i18n';
 import {
   CreateArticleRequest,
   UpdateArticleRequest,
@@ -29,6 +30,10 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   // Error responses may have no or a non-JSON body (e.g. a proxy error page)
   const data: unknown = await response.json().catch(() => undefined);
   handleErrorResponse(response, data);
+  if (response.status === 401) {
+    // without an error the caller would take the response for a success, e.g. of saving
+    throw new Errors.SignedOutError(i18n.t('common.signedOut'));
+  }
   return data as T;
 }
 

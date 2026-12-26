@@ -23,15 +23,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import DraftBanner from '@/src/components/DraftBanner';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
+import useNewEntityDraft from '@/src/hooks/useNewEntityDraft';
 import useSaveEntity from '@/src/hooks/useSaveEntity';
 import CarsCard from '@/src/pages/clients/components/CarsCard';
 import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import AddCarsModal from '@/src/pages/clients/components/modals/AddCarsModal';
 import { useClientForm } from '@/src/pages/clients/useClientForm.hook';
 import * as apiService from '@/src/services/backend-service';
+import { clientDisplayName } from '@/src/utils/clients';
 import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
 
 type ClientDetailsPageProps = {
@@ -60,6 +63,7 @@ export default function ClientDetailsModal({
 
   const {
     formData,
+    setFormData,
     hasChanges,
     markAsSaved,
     reloadForm,
@@ -69,12 +73,29 @@ export default function ClientDetailsModal({
 
   const [carDialogOpen, setCarDialogOpen] = useState(false);
 
+  const draft = useNewEntityDraft({
+    entity: 'client',
+    isNew: isOpen && selectedClientId == undefined,
+    formData,
+    setFormData,
+    hasContent: hasChanges,
+    label: clientDisplayName({
+      firstName: formData.firstName.value as string,
+      lastName: formData.lastName.value as string,
+      company: formData.company.value as string,
+    }),
+  });
+
   const queryClient = useQueryClient();
 
   const { save, isSaving, leave } = useSaveEntity({
     selectedId: selectedClientId,
     isOpen,
-    create: () => apiService.createClient(getPayload()),
+    create: async () => {
+      const client = await apiService.createClient(getPayload());
+      draft.removeOwnDraft();
+      return client;
+    },
     update: (id) => apiService.updateClient(id, getPayload()),
     onSaved: (id, isNew) => {
       markAsSaved();
@@ -92,6 +113,8 @@ export default function ClientDetailsModal({
 
   const onCleanAndClose = () => {
     leave();
+    // while saving, the draft is kept in case that fails
+    if (!isSaving) draft.removeOwnDraft();
     reloadForm();
     onClose();
   };
@@ -101,9 +124,10 @@ export default function ClientDetailsModal({
     onClose: onCleanAndClose,
   });
 
+  // also when the dialog opens and closes, as the back button closes it without a reset
   React.useEffect(() => {
     reloadForm(selectedClient);
-  }, [selectedClient, reloadForm]);
+  }, [selectedClient, reloadForm, isOpen]);
 
   return (
     <Dialog
@@ -128,6 +152,11 @@ export default function ClientDetailsModal({
         </Box>
       </DialogTitle>
       <DialogContent>
+        <DraftBanner
+          draft={draft.olderDraft}
+          onContinue={draft.continueOlderDraft}
+          onDiscard={draft.discardOlderDraft}
+        />
         {isClientLoading && selectedClientId ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
             <CircularProgress />

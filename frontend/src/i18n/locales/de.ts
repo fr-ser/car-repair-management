@@ -22,6 +22,7 @@ const de = {
     confirm: 'Bestätigen',
     close: 'Schließen',
     unknownError: 'Ein Fehler ist aufgetreten',
+    signedOut: 'Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich neu an.',
     requiredField: 'Pflichtfeld',
     fieldRequired: 'Dieses Feld ist erforderlich',
     invalidForm: 'Die Formulardaten sind ungültig',
@@ -37,6 +38,13 @@ const de = {
   },
   dates: {
     justNow: 'gerade eben',
+  },
+  draft: {
+    message: 'Nicht gespeicherte Eingaben vom {{date}}.',
+    messageWithLabel: 'Nicht gespeicherte Eingaben vom {{date}}: „{{label}}“.',
+    overwriteHint: 'Neue Eingaben überschreiben sie.',
+    continue: 'Fortsetzen',
+    discard: 'Verwerfen',
   },
   login: {
     userName: 'Benutzername',

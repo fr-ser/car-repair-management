@@ -27,6 +27,8 @@ import DocumentDetailPage from './pages/documents/DocumentDetailPage.tsx';
 import DocumentListPage from './pages/documents/DocumentListPage.tsx';
 import OrderListPage from './pages/orders/OrderListPage.tsx';
 import OverviewPage from './pages/overview/OverviewPage.tsx';
+import { SignedOutError } from './types/errors.ts';
+import { removeExpiredDrafts } from './utils/drafts.ts';
 
 const router = createBrowserRouter([
   {
@@ -58,9 +60,14 @@ const queryClient = new QueryClient({
       // data no page shows any more is dropped after 15 seconds (default: 5 minutes), so going
       // back to a page shortly after shows its data right away, while it is fetched anew
       gcTime: 15_000,
+      // three retries as by default, except without a login: each one would redirect to the login page again
+      retry: (failureCount, error) =>
+        !(error instanceof SignedOutError) && failureCount < 3,
     },
   },
 });
+
+removeExpiredDrafts();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

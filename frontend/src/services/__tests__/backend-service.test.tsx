@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { RequestError } from '@/src/types/errors';
+import { RequestError, SignedOutError } from '@/src/types/errors';
 
 import {
   deleteArticle,
@@ -166,7 +166,8 @@ describe('apiFetch', () => {
       },
     });
 
-    await fetchClients();
+    // an error, so that the caller does not take it for a success
+    await expect(fetchClients()).rejects.toThrowError(SignedOutError);
 
     expect(location.href).toBe('/login?from=%2Fcars');
   });

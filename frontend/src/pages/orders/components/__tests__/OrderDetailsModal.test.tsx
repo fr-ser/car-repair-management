@@ -15,6 +15,7 @@ vi.mock('@/src/hooks/notification/useNotification', () => ({
   default: () => ({ showNotification: vi.fn() }),
 }));
 vi.mock('@/src/services/backend-service', () => ({
+  fetchCurrentUser: vi.fn(() => new Promise(() => {})),
   fetchOrder: vi.fn(),
   fetchCar: vi.fn(() => new Promise(() => {})),
   fetchCars: vi.fn(() => new Promise(() => {})),
