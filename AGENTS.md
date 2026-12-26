@@ -224,7 +224,7 @@ If we find a case where stored data needs to be correct but the write path lacks
   These may contain secrets or configuration that must not be accessed or modified by an agent unless the user explicitly approved it.
 
 - **Treat every endpoint as exposed to the internet, over plain HTTP.**
-  The router forwards port 80 to the app, which is opened by domain name and by IP address; HTTPS is optional and requests by IP address are never redirected to it.
+  The router forwards port 80 to the app, which is opened by domain name and by IP address; HTTPS is optional and the server never redirects requests by IP address to it, only the login page forwards to the domain if that works.
   Scanners hit the app constantly (see `blockScannersMiddleware` and `BLOCK_NON_BROWSERS`).
   Do not use browser APIs that require a secure context (e.g. `crypto.randomUUID`, `navigator.clipboard`, Web Bluetooth).
   Use plain alternatives instead (e.g. a module-level counter or `Math.random()`-based ID for local keys).

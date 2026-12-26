@@ -36,7 +36,7 @@ Variables that are self-explanatory and required (e.g. `PORT`) are left out.
 | `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET`, `DROPBOX_REFRESH_TOKEN`                   | yes      |                   | Dropbox app of the backups (see "Dropbox" in `backend/README.md`)                                                                                                                                  |
 | `DROPBOX_PATH_PREFIX`                                                                   | no       | empty             | Put in front of every Dropbox path (e.g. `/test` makes the backups go to `/test/backups/...`), to keep the backups of another installation apart                                                   |
 | `USE_HTTPS`, `HTTPS_PORT`, `HTTPS_PUBLIC_PORT`, `HTTPS_KEY_PATH`, `HTTPS_CERT_PATH`     | no       | `USE_HTTPS=false` | See [HTTPS](#https)                                                                                                                                                                                |
-| `PUBLIC_URL`                                                                            | no       | none              | See [Hint to the domain](#hint-to-the-domain)                                                                                                                                                      |
+| `PUBLIC_URL`                                                                            | no       | none              | See [Forwarding to the domain](#forwarding-to-the-domain)                                                                                                                                          |
 | `DYNDNS_API_KEY`, `DYNDNS_HOST`                                                         | no       | none              | See [Dynamic DNS](#dynamic-dns); set both or neither                                                                                                                                               |
 | `DISABLE_REQUEST_LOGGING`                                                               | no       | `false`           | `true` stops logging HTTP requests                                                                                                                                                                 |
 | `LOG_ASSET_REQUESTS`                                                                    | no       | `false`           | `true` also logs the requests for the frontend's files under `/assets`                                                                                                                             |
@@ -88,7 +88,7 @@ The app can serve HTTPS with a Let's Encrypt certificate for a domain, next to p
 Plain HTTP always stays on, so the app can still be opened by IP address in the local network (e.g. `http://192.168.178.20:8080`), also when the domain or the certificate does not work.
 
 - Requests over plain HTTP for a host name (the domain) are redirected to HTTPS, so the login is never sent unencrypted over the internet.
-- Requests over plain HTTP for an IP address are not redirected, because the certificate does not cover the IP address.
+- Requests over plain HTTP for an IP address are not redirected, because the certificate does not cover the IP address; the login page can [forward to the domain](#forwarding-to-the-domain) instead.
 - Requests over plain HTTP without a `Host` header, which only scanners send, are not redirected either, as there is no host to redirect to; the browser check and the scanner check handle them like any other request.
 - The login cookie is marked `Secure` when it is set over HTTPS.
 - `/.well-known/acme-challenge/` is served from `STATIC_FILE_ROOT` over plain HTTP, without login and without the browser check, so Let's Encrypt can validate the domain.
@@ -133,12 +133,18 @@ sudo grep -i -A3 "hook" /var/log/letsencrypt/letsencrypt.log | tail -n 30
 
 To turn HTTPS off, set `USE_HTTPS=false` and restart the app; plain HTTP then works for the domain too.
 
-### Hint to the domain
+### Forwarding to the domain
 
-With `PUBLIC_URL` in the remote `.env` (e.g. `PUBLIC_URL=https://example.com`), users who open the app by IP address see a hint with a link to the same page on the domain, after they logged in.
+With `PUBLIC_URL` in the remote `.env` (e.g. `PUBLIC_URL=http://example.com`), users who open the app by IP address see a hint with a link to the same page on the domain, after they logged in.
 They can close it; it shows again after reloading the page.
 The login cookie belongs to the address it was set on, so the domain needs its own login.
-Restart the app after changing it.
+
+A plain HTTP address works with and without HTTPS, because the server redirects it to HTTPS if that is on.
+
+The browser also remembers the domain, and from then on the login page forwards from the IP address to it over HTTPS, so old bookmarks keep working.
+Before that, it loads the icon of the app from the domain over HTTPS: if that fails or takes longer than 3 seconds (e.g. because HTTPS is off, or the domain or the certificate does not work), or if the user already started to sign in, the page stays on the IP address.
+The login page never forwards in a browser that has not signed in by IP address before, because the app only tells signed-in users its domain, not scanners that open the IP address.
+Restart the app after changing `PUBLIC_URL`.
 
 ### Dynamic DNS
 

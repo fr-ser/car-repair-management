@@ -1,19 +1,41 @@
+import { isIpAddress } from '@/src/utils/hosts';
+
 const LOGIN_PATH = '/login';
 const RETURN_PARAM = 'from';
+const FORWARDED_PARAM = 'forwarded';
 
-/** The login page with the current page as parameter, so the user returns to it after the login */
-export function loginUrl({
-  pathname,
-  search,
-  hash,
-}: Pick<Location, 'pathname' | 'search' | 'hash'>): string {
+/**
+ * The login page with the current page as parameter, so the user returns to it after the login.
+ * The referrer tells whether the user came from the IP address to the encrypted domain (see useForwardToPublicUrl).
+ */
+export function loginUrl(
+  {
+    protocol,
+    hostname,
+    pathname,
+    search,
+    hash,
+  }: Pick<Location, 'protocol' | 'hostname' | 'pathname' | 'search' | 'hash'>,
+  referrer: string,
+): string {
   // already on the login page: keep the page to return to
   if (pathname === LOGIN_PATH) return `${LOGIN_PATH}${search}`;
 
   const params = new URLSearchParams({
     [RETURN_PARAM]: `${pathname}${search}${hash}`,
   });
+  const isForwarded =
+    protocol === 'https:' &&
+    referrer !== '' &&
+    isIpAddress(new URL(referrer).hostname) &&
+    !isIpAddress(hostname);
+  if (isForwarded) params.set(FORWARDED_PARAM, 'true');
   return `${LOGIN_PATH}?${params}`;
+}
+
+/** Whether the user was forwarded from the IP address, from the query string of the login page */
+export function isForwardedLogin(loginSearch: string): boolean {
+  return new URLSearchParams(loginSearch).has(FORWARDED_PARAM);
 }
 
 /**

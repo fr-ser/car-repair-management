@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fetchAppInfo } from '@/src/services/backend-service';
 import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 import { isIpAddress } from '@/src/utils/hosts';
+import { rememberedPublicUrl } from '@/src/utils/publicUrl';
 
 import { PublicUrlHint } from '../PublicUrlHint';
 
@@ -43,6 +44,21 @@ describe('PublicUrlHint on access by IP address', () => {
     const link = await screen.findByRole('link', { name: 'example.com' });
     expect(link).toHaveAttribute('href', 'https://example.com/orders?search=a');
   });
+
+  it.each([
+    ['https://example.com', 'https://example.com'],
+    ['http://example.com', 'https://example.com'],
+    [null, null],
+  ])(
+    'with the public URL %s remembers %s for the login page',
+    async (publicUrl, remembered) => {
+      localStorage.setItem('public-url', 'https://old.example.com');
+      vi.mocked(fetchAppInfo).mockResolvedValue({ publicUrl });
+      renderAt('/orders');
+
+      await vi.waitFor(() => expect(rememberedPublicUrl()).toBe(remembered));
+    },
+  );
 
   it('can be closed', async () => {
     vi.mocked(fetchAppInfo).mockResolvedValue({
