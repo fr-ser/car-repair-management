@@ -27,6 +27,7 @@ import { useArticleForm } from '@/src/pages/articles/useArticleForm.hook';
 import * as apiService from '@/src/services/backend-service';
 import { UpdateArticleRequest } from '@/src/types/articles';
 import { BackendArticle } from '@/src/types/backend-contracts';
+import { RequestError } from '@/src/types/errors';
 
 type ArticleDetailsModalProps = {
   selectedArticle?: BackendArticle;
@@ -82,11 +83,12 @@ export default function ArticleDetailsModal({
       queryClient.invalidateQueries({ queryKey: ['articles'] });
     },
     onError: (error: unknown) => {
-      showNotification({
-        level: 'error',
-        message:
-          error instanceof Error ? error.message : t('common.unknownError'),
-      });
+      let message =
+        error instanceof Error ? error.message : t('common.unknownError');
+      if (error instanceof RequestError && error.status === 409) {
+        message = t('articles.duplicateId');
+      }
+      showNotification({ level: 'error', message });
     },
     onSettled: () => setIsSaving(false),
   });

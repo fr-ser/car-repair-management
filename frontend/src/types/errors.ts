@@ -1,7 +1,11 @@
 // custom errors
 
 export class RequestError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** The HTTP status of the response */
+    readonly status: number,
+  ) {
     super(message);
     this.name = 'RequestError';
   }

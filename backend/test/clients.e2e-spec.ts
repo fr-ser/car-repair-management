@@ -99,4 +99,25 @@ describe('Clients e2e', () => {
         .expectStatus(400);
     },
   );
+
+  it('deletes a client and keeps their car without an owner', async () => {
+    const client = await app.prisma.client.create({
+      data: { firstName: 'Test' },
+    });
+    const car = await app.prisma.car.create({
+      data: {
+        licensePlate: 'AB-CD 123',
+        manufacturer: 'BMW',
+        model: 'M3',
+        clientId: client.id,
+      },
+    });
+
+    await app.asUser().delete(`/api/clients/${client.id}`).expectStatus(200);
+    await app
+      .asUser()
+      .get(`/api/cars/${car.id}`)
+      .expectStatus(200)
+      .expectJsonLike({ clientId: null });
+  });
 });

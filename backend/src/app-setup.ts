@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 
@@ -12,6 +13,7 @@ import {
   httpsRedirectMiddleware,
 } from './common/middleware/https.middleware';
 import { requestLogger } from './common/middleware/request-logger';
+import { PrismaExceptionFilter } from './common/prisma-exception.filter';
 import { GLOBAL_API_PREFIX } from './config';
 
 /**
@@ -63,6 +65,10 @@ export function configureApp(app: INestApplication) {
         enableImplicitConversion: true, // allows type coercion
       },
     }),
+  );
+
+  app.useGlobalFilters(
+    new PrismaExceptionFilter(app.get(HttpAdapterHost).httpAdapter),
   );
 
   app.setGlobalPrefix(GLOBAL_API_PREFIX);

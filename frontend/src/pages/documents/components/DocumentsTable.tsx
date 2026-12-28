@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next';
 import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useNotification from '@/src/hooks/notification/useNotification';
+import useTableAction from '@/src/hooks/useTableAction';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendDocument } from '@/src/types/backend-contracts';
@@ -59,6 +60,7 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
 
   const { confirm } = useConfirmation();
   const { showNotification } = useNotification();
+  const runTableAction = useTableAction(refetch);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -106,9 +108,9 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
     });
     if (!isConfirmed) return;
 
-    await apiClient.deleteDocument(doc.id);
-    showNotification({ message: t('documents.deleted') });
-    await refetch();
+    await runTableAction(() => apiClient.deleteDocument(doc.id), {
+      done: t('documents.deleted'),
+    });
   }
 
   async function handleDownloadSelected() {

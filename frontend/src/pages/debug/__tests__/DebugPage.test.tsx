@@ -143,7 +143,7 @@ describe('DebugPage', () => {
 
   it('shows the error of a failed search', async () => {
     vi.mocked(fetchLogs).mockRejectedValue(
-      new RequestError("Error! Invalid regular expression in 'grep'"),
+      new RequestError("Error! Invalid regular expression in 'grep'", 400),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
 
@@ -503,7 +503,7 @@ describe('DebugPage fail2ban', () => {
 
   it('shows the error of a failed request and loads again on demand', async () => {
     vi.mocked(fetchFail2banStatus).mockRejectedValue(
-      new RequestError('Error! Internal server error'),
+      new RequestError('Error! Internal server error', 500),
     );
     await openFail2banTab();
     expect(

@@ -28,7 +28,7 @@ import { useTranslation } from 'react-i18next';
 import EntityLink from '@/src/components/EntityLink';
 import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
-import useNotification from '@/src/hooks/notification/useNotification';
+import useTableAction from '@/src/hooks/useTableAction';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendCarWithOwner } from '@/src/types/backend-contracts';
@@ -60,7 +60,7 @@ export default function CarsTable({
   );
 
   const { confirm } = useConfirmation();
-  const { showNotification } = useNotification();
+  const runTableAction = useTableAction(refetch);
 
   async function handleDelete(car: BackendCarWithOwner) {
     const carText = `${car.licensePlate} ${car.manufacturer}`;
@@ -70,9 +70,10 @@ export default function CarsTable({
     });
     if (!isConfirmed) return;
 
-    await apiClient.deleteCar(car.id);
-    showNotification({ message: t('cars.deleted') });
-    await refetch();
+    await runTableAction(() => apiClient.deleteCar(car.id), {
+      done: t('cars.deleted'),
+      conflict: t('cars.deleteConflict'),
+    });
   }
 
   return (

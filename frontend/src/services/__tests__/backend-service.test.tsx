@@ -28,7 +28,7 @@ describe('PDF downloads', () => {
     });
 
     await expect(downloadDocumentPdf(invoice)).rejects.toThrowError(
-      new RequestError('Error! Position 1 is incomplete'),
+      new RequestError('Error! Position 1 is incomplete', 400),
     );
   });
 
@@ -41,7 +41,7 @@ describe('PDF downloads', () => {
     });
 
     await expect(downloadDocumentsPdf([1])).rejects.toThrowError(
-      new RequestError('Error! Invalid document ID'),
+      new RequestError('Error! Invalid document ID', 400),
     );
   });
 
@@ -70,7 +70,7 @@ describe('PDF downloads', () => {
     });
 
     await expect(downloadDocumentPdf(invoice)).rejects.toThrowError(
-      new RequestError('Error! Unknown error'),
+      new RequestError('Error! Unknown error', 502),
     );
   });
 
@@ -151,7 +151,7 @@ describe('apiFetch', () => {
     });
 
     await expect(fetchClients()).rejects.toThrowError(
-      new RequestError('Error! Unknown error'),
+      new RequestError('Error! Unknown error', 502),
     );
   });
 

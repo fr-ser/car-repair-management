@@ -28,7 +28,7 @@ import { useTranslation } from 'react-i18next';
 import EntityLink from '@/src/components/EntityLink';
 import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
-import useNotification from '@/src/hooks/notification/useNotification';
+import useTableAction from '@/src/hooks/useTableAction';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendOverviewOrder } from '@/src/types/backend-contracts';
@@ -53,22 +53,7 @@ export function NotInvoicedOrdersTable() {
     (p, l, s) => apiClient.fetchNotInvoicedOrders(p, l, s, withoutOffer),
   );
   const { confirm } = useConfirmation();
-  const { showNotification } = useNotification();
-
-  async function runOrderAction(action: () => Promise<unknown>, done: string) {
-    try {
-      await action();
-    } catch (error) {
-      showNotification({
-        level: 'error',
-        message:
-          error instanceof Error ? error.message : t('common.unknownError'),
-      });
-      return;
-    }
-    showNotification({ message: done });
-    await refetch();
-  }
+  const runTableAction = useTableAction(refetch);
 
   async function handleCancelOrder(order: BackendOverviewOrder) {
     const isConfirmed = await confirm({
@@ -77,9 +62,9 @@ export function NotInvoicedOrdersTable() {
       confirmText: t('overview.cancelOrder'),
     });
     if (!isConfirmed) return;
-    await runOrderAction(
+    await runTableAction(
       () => apiClient.updateOrder(order.id, { status: ORDER_STATUS.CANCELLED }),
-      t('overview.orderCancelled'),
+      { done: t('overview.orderCancelled') },
     );
   }
 
@@ -89,10 +74,9 @@ export function NotInvoicedOrdersTable() {
       message: `${t('orders.deleteMessage', { title: order.title })} ${t('common.irreversible')}`,
     });
     if (!isConfirmed) return;
-    await runOrderAction(
-      () => apiClient.deleteOrder(order.id),
-      t('orders.deleted'),
-    );
+    await runTableAction(() => apiClient.deleteOrder(order.id), {
+      done: t('orders.deleted'),
+    });
   }
 
   return (

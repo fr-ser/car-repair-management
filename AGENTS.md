@@ -83,6 +83,7 @@ The versions are in each `package.json`.
 - Domain modules (e.g. `cars/`, `clients/`, `articles/`, `orders/`) follow the NestJS convention: module, controller, service, DTOs.
 - `app-setup.ts` holds the setup shared by `main.ts` and the backend e2e tests (`test/helpers.ts`): `configureApp` for app-wide Nest setup and `createExpressServer` for the middleware that runs before Nest's.
   Add app-wide setup there so the tests run the same app.
+- `common/prisma-exception.filter.ts` answers unknown ids with 404 and duplicates and references with 409; do not check for them in each service.
 - Log through a Nest `Logger`, never `console`, so every line gets the level prefix of `common/app-logger.ts`; filtering the log by level relies on it.
 - fail2ban on the production machine parses the request log lines.
   A change of the request line, its tags or the logger's prefix needs a change of `deployment-car-repair/fail2ban/filter.d/car-repair.conf`; `test/fail2ban-filter.e2e-spec.ts` checks them against each other.
