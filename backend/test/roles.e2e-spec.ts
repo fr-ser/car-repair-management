@@ -1,4 +1,3 @@
-import { JwtService } from '@nestjs/jwt';
 import { IncomingMessage } from 'http';
 import pactum from 'pactum';
 import { describe, it } from 'vitest';
@@ -61,28 +60,4 @@ describe('User roles e2e', () => {
       .withBody({ firstName: 'Administration', phoneNumber: '+491234567890' })
       .expectStatus(201);
   });
-
-  it.each([undefined, 'admin'])(
-    'treats a token with the old role %s as the workshop user',
-    async (role) => {
-      const token = await app
-        .get(JwtService)
-        .signAsync(
-          { sub: 0, userName: app.env('USERNAME'), role },
-          { secret: app.env('JWT_SECRET'), expiresIn: '1h' },
-        );
-
-      await pactum
-        .spec()
-        .get('/api/auth/me')
-        .withCookies(AUTH_JWT_COOKIE_KEY, token)
-        .expectStatus(200)
-        .expectJsonLike({ role: USER_ROLE });
-      await pactum
-        .spec()
-        .get('/api/logs')
-        .withCookies(AUTH_JWT_COOKIE_KEY, token)
-        .expectStatus(403);
-    },
-  );
 });

@@ -71,6 +71,6 @@ import { SqlQueryModule } from './sql-query/sql-query.module';
     },
   ],
 })
-// Scanner and non-browser requests are blocked by Express middlewares in main.ts,
+// Scanner and non-browser requests are blocked by Express middlewares in app-setup.ts,
 // which run before Nest and also cover the static files.
 export class AppModule {}

@@ -98,3 +98,11 @@ Existing entries have no drafts.
 Existing entries can be saved at any time, and a draft of them could overwrite newer changes.
 
 **Consequences:** A draft cannot be continued on another device or under another address of the app.
+
+## ADR-008: Numbers of deleted documents are used again
+
+**Date:** 2026-12-28
+
+**Decision:** A new invoice or offer gets the first free number of its month, so the number of a deleted document is used again.
+
+**Context:** This is agreed with the shop: a deleted document leaves no gap in the numbers of the month.

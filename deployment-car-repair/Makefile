@@ -30,8 +30,7 @@ update: prepare-next
 	$(MAKE) ensure-boot-startup
 	$(MAKE) fail2ban-reload
 
-# Moves the data of versions from before the data folder there, and creates the log that pm2 writes and
-# fail2ban watches, before either of them starts with its path. The app must not write to the files meanwhile.
+# Checks that the .env and the database exist, as the app would create an empty database, and creates the log.
 prepare-data: stop-production
 	sh ./prepare-data.sh
 
