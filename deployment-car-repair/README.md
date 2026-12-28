@@ -176,20 +176,8 @@ Every upgrade backs up the database on the server first and runs pending migrati
 
 Restrict the `production` environment's deployment branches to `main`, so its secrets are only available to runs from `main`.
 
-It needs these secrets in the `production` GitHub environment:
-
-| Secret                    | Content                                                   |
-| ------------------------- | --------------------------------------------------------- |
-| `SSH_PRIVATE_KEY`         | Private key of a dedicated deploy key (see below)         |
-| `SSH_KNOWN_HOSTS`         | `known_hosts` entry of the production machine (see below) |
-| `SSH_ADDRESS`             | Address of the production machine                         |
-| `SSH_PORT`                | SSH port of the production machine                        |
-| `SSH_USER`                | SSH user on the production machine                        |
-| `FRONTEND_ENV_PRODUCTION` | Full content of `frontend/.env.production`                |
-
-Each secret is only passed to the single step that needs it, so dependency install scripts and the build never see the SSH details.
-The connection details are written to `~/.ssh/config` as the host alias `production`, and the Makefile connects via `SSH_HOST=production`, so they never appear in env vars or command logs.
-The `VITE_*` values still end up in the frontend bundle, which every browser that opens the app downloads.
+The connection details and `frontend/.env.production` are secrets of that environment.
+Each is only passed to the single step that needs it, but the `VITE_*` values end up in the frontend bundle, which every browser that opens the app downloads.
 
 To set everything up, run these commands from the repository root with `SSH_ADDRESS`, `SSH_PORT`, and `SSH_USER` set and the [GitHub CLI](https://cli.github.com/) logged in:
 
@@ -326,20 +314,17 @@ Backup and notification jobs run inside the NestJS process via `@nestjs/schedule
 
 ## Reading logs without SSH
 
-The application log can be read through `GET /api/logs`.
-It is `logs/app.log` in the [data folder](#data-folder), so deployments and reverts do not touch it.
-At 4:00 every night the app moves its content to `app.log.1` next to it, replacing the older one, if it is larger than 1 MB (see [Rules for the log file](#rules-for-the-log-file)).
-Before that, it adds the `ERROR` and `FATAL` lines of the older `app.log.1` to `app.log.errors`, which keeps the newest 1 MB of them.
-So errors stay available much longer than the other lines, but without the lines around them.
-The endpoint returns `app.log.errors`, `app.log.1` and `app.log`, in this order; no line is in two of them.
-Only the administration and read-only logins may read it (the workshop user gets `403`), so the easiest way is to open the URL in a browser that is logged in as the administration user, e.g. on a phone.
-For the administration user the navigation has a "Debug" page (`/debug`) that shows the logs filtered with the options below, or downloads them.
+The application log can be read through `GET /api/logs`, or on the "Debug" page (`/debug`) of the app, which shows and downloads it with the options below.
+Both need the administration login; the endpoint also accepts the [read-only login](#read-only-api-access-for-ai-assistants).
 
-Every line starts with its level (`LOG`, `WARN`, `ERROR` or `FATAL`), including each line of a stack trace.
-Failed requests (status 5xx) are logged as `ERROR`, rejected logins and requests from scanners and non-browsers as `WARN`.
-Request lines name the user after the host: the signed-in user name, `invalid-credentials` for a rejected username and password (a failed sign-in or wrong Basic auth, which [fail2ban](#fail2ban) counts), `invalid-token` for a rejected login cookie (e.g. an expired one), or `-` without one.
-Pages and static files are not authenticated, so their requests always show `-`.
-An error that crashes the app (an uncaught exception, an unhandled promise rejection or a failed start) is logged as `FATAL` before pm2 restarts it.
+The log is `logs/app.log` in the [data folder](#data-folder).
+At 4:00 every night the app moves its content to `app.log.1` if it is larger than 1 MB (see [Rules for the log file](#rules-for-the-log-file)).
+Before that, it adds the `ERROR` and `FATAL` lines of the older `app.log.1` to `app.log.errors`, which keeps the newest 1 MB of them, so errors stay available much longer than the other lines.
+The endpoint returns the three files, the oldest lines first.
+
+Every line has a level (`LOG`, `WARN`, `ERROR` or `FATAL`), including each line of a stack trace.
+Failed requests (status 5xx) are logged as `ERROR`, rejected logins and requests from scanners and non-browsers as `WARN`, and errors that crash the app as `FATAL`.
+Request lines name the user after the host: the signed-in user name, `invalid-credentials` for a rejected username and password, `invalid-token` for a rejected login cookie (e.g. an expired one), or `-` without a login, as for all pages and static files.
 
 The endpoint returns plain text with color codes removed, and accepts these optional query params:
 
@@ -365,17 +350,13 @@ Examples (URL-encode special characters such as `|` as `%7C`):
 ## Querying the database without SSH
 
 The "SQL" tab of the debug page runs one SQL statement against the live database through `POST /api/sql` (body `{"sql": "SELECT ..."}`).
-It opens a separate read-only SQLite connection, so anything that would change the database fails, and it only accepts statements that return rows.
+The connection is read-only, so anything that would change the database fails.
 The response holds the column names and at most 1000 rows; `truncated` is `true` if more were dropped.
-Like the logs, it is only open to the administration and read-only logins.
-The read-only login can therefore also read tables the API never exposes.
 
-The "Aktivität" tab opens first and shows two tables, with the times in German local time and how long ago they were.
-The first shows the latest page load of each user (see [Device of the user](../DEVELOPMENT.md#device-of-the-user)), the most recent first: its device, window and screen size, and the full user agent as tooltip.
-It reads `GET /api/database-overview/last-page-loads`, which returns the rows of the `LastPageLoad` table as JSON with UTC timestamps (`createdAt` is the first page load, `updatedAt` the latest).
-The second shows, for clients, cars, articles, orders and documents, their table, how many there are and when the newest one was created, the most recently created first.
-It reads `GET /api/database-overview`, which returns the same as JSON with UTC timestamps, e.g. `[{ "table": "Client", "count": 120, "lastCreatedAt": "2026-02-01T08:00:00.000Z" }, ...]`.
-Both are open to the same logins as the SQL tab.
+The "Aktivität" tab shows two tables, also available as JSON with UTC timestamps:
+
+- `GET /api/database-overview/last-page-loads`: the latest page load of each user with the device (see [Device of the user](../DEVELOPMENT.md#device-of-the-user))
+- `GET /api/database-overview`: how many clients, cars, articles, orders and documents there are and when the newest one was created
 
 ## fail2ban
 
@@ -384,8 +365,7 @@ The app itself does not limit failed logins.
 
 - `sshd` jail: 5 failed SSH logins within an hour, read from the systemd journal, block the IP address on every port.
 - `car-repair` jail: 10 failed app logins within an hour block the IP address on the ports of the app, so someone who mistyped the app password can still log in over SSH to lift the ban.
-  It reads the request lines with the user `invalid-credentials` (a failed sign-in or wrong Basic auth, see [Reading logs without SSH](#reading-logs-without-ssh)) in `logs/app.log` in the [data folder](#data-folder).
-  Expired login cookies do not count.
+  It counts the request lines with the user `invalid-credentials` (see [Reading logs without SSH](#reading-logs-without-ssh)); expired login cookies do not count.
 - `car-repair-scanner` jail: 3 requests within an hour for paths of known attacks (e.g. `/.env`, `/wp-login.php`, request lines tagged `[scanner]`) block the IP address on the ports of the app.
   No user of the app requests such paths, from a browser or not.
 - `car-repair-non-browser` jail: 30 requests within an hour without browser headers that the app rejects without credentials (request lines tagged `[non-browser]` with the user `-`, only with `BLOCK_NON_BROWSERS`) block the IP address on the ports of the app.
@@ -397,7 +377,7 @@ The app itself does not limit failed logins.
 
 The configuration is in [`fail2ban/`](./fail2ban), laid out like `/etc/fail2ban`, which links to these files.
 Every deployment copies them to `~/apps/deployment-car-repair/fail2ban/`, and `make update` (the `deploy-upgrade` step) applies them with `make fail2ban-reload`, which checks the configuration first; a revert and a failed upgrade reload it too.
-All jails of the app read this log with the same filter, `filter.d/car-repair.conf`, whose parameter `mode` selects the lines.
+All jails of the app read `app.log` with the same filter, `filter.d/car-repair.conf`, whose parameter `mode` selects the lines.
 `fail2ban.local` lowers fail2ban's own log (`/var/log/fail2ban.log`) to bans, unbans and errors, because at the default level it logs every failed attempt, thousands of lines a day on the SD card.
 The ports of the app are not in the public repository: they are set only on the production machine, in `/etc/fail2ban/jail.d/car-repair-ports.local`.
 The other jails of the app take their ports from the `car-repair` jail, so this file covers them too.
@@ -428,12 +408,9 @@ sudo fail2ban-client unban <ip>                   # in every jail
 sudo tail -n 50 /var/log/fail2ban.log             # bans and unbans
 ```
 
-The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the failed logins, its configuration and the banned addresses, with when each ban started and ends (UTC timestamps, `null` for a permanent ban), e.g. `{ "state": "running", "jails": [{ "name": "sshd", "currentlyFailed": 2, "totalFailed": 7, "totalBanned": 1, "bannedIps": ["203.0.113.5"], "bans": [{ "ip": "203.0.113.5", "bannedSince": "2026-12-17T10:20:01.000Z", "bannedUntil": "2026-12-17T11:20:01.000Z" }], "config": { "maxRetry": 5, "findTime": 3600, "banTime": 3600, "banTimeIncrement": true, "maxBanTime": 604800, "ignoredIps": ["127.0.0.1/8", "::1"] } }] }`.
-A jail with more than 5 banned addresses lists only the addresses (`bans` is `null`, `bannedIps` has them all); `sudo fail2ban-client get <jail> banip --with-time` prints their times.
-The configuration (`config`, durations in seconds) is what `fail2ban-client -d` reads from the files in `/etc/fail2ban`, including those that only exist on the production machine, so a change shows up there before `make fail2ban-reload` applies it.
-If it cannot be read, `config` is `null` and the log says why.
-`state` is `not_installed` without fail2ban, or `not_running` with a `detail` if `fail2ban-client` fails.
-Only the administration and read-only logins may use them.
+The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: the failed logins, the configuration and the banned addresses of each jail.
+A jail with more than 5 banned addresses lists only the addresses; `sudo fail2ban-client get <jail> banip --with-time` prints when their bans end.
+The configuration shown is read from the files in `/etc/fail2ban`, so a change shows up there before `make fail2ban-reload` applies it.
 
 ### Rules for the log file
 
@@ -463,14 +440,8 @@ The default user `pi` may use `sudo` without a password; for a user that may not
 
 ## Read-only API access for AI assistants
 
-Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` adds a login for AI assistants (e.g. a Claude cloud session) and other tools, which can read all data but change nothing.
-The variables keep their general names, but this is its purpose; people use the workshop or the administration login.
-It may call every `GET` endpoint (including `/api/logs`) and gets `403` for anything that creates, changes or deletes data.
-It may also run read-only SQL through `POST /api/sql` and read `GET /api/database-overview` and `GET /api/database-overview/last-page-loads`.
-It may also read the [fail2ban](#fail2ban) status through `GET /api/fail2ban/status`.
-It can sign in to the browser app too, but does not see the debug page there, which only the administration user does.
-For these debug endpoints it may also skip the sign-in and send HTTP Basic auth (`curl -u`) with every request instead (see below).
-Restart the backend after changing the `.env`.
+Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` and restarting the app adds a login for AI assistants (e.g. a Claude cloud session) and other tools.
+It may read all data and use the debug endpoints below, and gets `403` for anything that creates, changes or deletes data.
 
 The login works like the normal one: sign in once, then send the returned cookie with every request.
 Because production rejects requests that do not look like a browser, `curl` needs an `Accept-Language` header:
@@ -484,9 +455,8 @@ curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?level=error"
 ```
 
-The debug endpoints `POST /api/sql`, `GET /api/logs`, `GET /api/database-overview` (with `last-page-loads`) and `GET /api/fail2ban/status` also accept the read-only credentials as HTTP Basic auth.
-All other endpoints reject Basic auth with `401`, as do the credentials of the workshop and administration users.
-Requests with valid read-only Basic auth pass the browser check, so they need no `Accept-Language` header:
+The debug endpoints `POST /api/sql`, `GET /api/logs`, `GET /api/database-overview` (with `last-page-loads`) and `GET /api/fail2ban/status` also accept the read-only credentials as HTTP Basic auth, without a sign-in or an `Accept-Language` header.
+All other endpoints and logins reject Basic auth with `401`.
 
 ```bash
 curl -u '<READONLY_USERNAME>:<READONLY_PASSWORD>' -H 'Content-Type: application/json' \

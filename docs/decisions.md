@@ -19,31 +19,23 @@ The deployment script only runs `npm ci` when the lockfile has changed; code-onl
 **Date:** 2026-12-16
 
 **Decision:** Keep the logins in the backend's environment and give each a fixed role: `user` (the workshop), `administration` (maintaining the app, with the debug tools) and `readonly` (API access for AI assistants).
-The debug endpoints `/api/logs`, `/api/sql` and `/api/database-overview` are only open to `administration` and `readonly`, and only `administration` sees the debug page in the browser.
 
-**Context:** The debug page used to be hidden behind a double click on the title, but the workshop login could still open it and call its endpoints.
-The app has a handful of known users, so a user table with an administration UI would add more than it helps.
+**Context:** The app has a handful of known users, so a user table with an administration UI would add more than it helps.
 
 **Consequences:** A new person or tool needs a new environment variable pair and a restart, not a database change.
-Roles are checked with `@Roles(...)` and the global `RolesGuard`, next to the `ReadOnlyGuard`.
-Login tokens issued before the roles count as the workshop user.
 The `READONLY_*` variables keep their names, although the login is now meant for AI assistants.
 
 ## ADR-003: fail2ban instead of a login limit in the app
 
 **Date:** 2026-12-17
 
-**Decision:** fail2ban on the production machine blocks IP addresses in the firewall after too many failed logins, to the app and over SSH, and the app drops its own sign-in limit (`@nestjs/throttler`, `LOGIN_THROTTLE_LIMIT_PER_MINUTE`).
+**Decision:** fail2ban on the production machine blocks IP addresses in the firewall after too many failed logins, to the app and over SSH, and the app has no sign-in limit of its own.
 
 **Context:** The app and SSH are reachable from the internet.
-The throttler only limited sign-ins per minute, kept its count in memory (lost on every restart) and never blocked an address for longer, and nothing protected SSH.
-scaffolding-management already runs fail2ban with the same setup.
+The former sign-in limit of the app (`@nestjs/throttler`) kept its count in memory, never blocked an address for longer, and could not protect SSH.
 
-**Consequences:** The request log marks rejected usernames and passwords with the user `invalid-credentials`, which the fail2ban filter matches; expired login cookies are logged as `invalid-token` and do not count.
-Two more jails block scanners (`[scanner]` request lines) and, more leniently, other tools rejected for lacking browser headers (`[non-browser]`), which made up almost all rejected requests while no bot tried to log in.
-A failed sign-in now answers `401` instead of `403`.
-The configuration lives in `deployment-car-repair/fail2ban/` and every deployment applies it; the ports of the app are only set on the production machine.
-The app runs `fail2ban-client` with `sudo -n` to show the jails and bans on the debug page.
+**Consequences:** The fail2ban filter parses the request log, so a change of its format needs a change of the filter.
+Nothing may shorten or replace the log, because fail2ban would count its old failures again (see ADR-005).
 
 ## ADR-004: Translatable web interface, German documents
 
@@ -58,30 +50,26 @@ People who work with the web interface may prefer another language, but invoices
 **Consequences:** The texts of the web interface live in `frontend/src/i18n/locales/`, with German as the reference that TypeScript checks every key against.
 Numbers and prices keep the German format in every language, because the number inputs parse it and the documents share it; dates follow the language (British formats for English).
 
-## ADR-005: Production log outside the app folders, rotated by the app
+## ADR-005: Production log rotated by the app
 
 **Date:** 2026-12-23
 
-**Decision:** The production log is in `~/apps/logs/car-repair/`, which no deployment touches, and the app rotates it by copying it to `app.log.1` and emptying it.
+**Decision:** The app rotates its log itself, by copying it to `app.log.1` and emptying it, instead of leaving it to logrotate.
 
 **Context:** fail2ban reads a log again from the start, and counts its old failures as new ones, when the file is replaced or shortened to a part of its content.
-The app shortened the log every night and every deployment copied it into a new app folder, so failed logins spread over several days could ban a user.
+The app already had a nightly task for this, and logrotate would need its own setup as root on the server.
 
-**Consequences:** The log path is set in one place for PM2 and the app (`pm2.config.js`) and repeated in the fail2ban jails, which a test checks.
-The app rotates the log itself instead of leaving it to logrotate: it already had a nightly task for this, and logrotate would need its own setup as root on the server.
-Lines written during the rotation can be lost, and up to about two rotations of history are kept.
-Only the errors are kept for longer: the rotation moves them to `app.log.errors` before it replaces `app.log.1`, so each line is in one file and reading the files in order gives the whole log.
+**Consequences:** Lines written during the rotation can be lost, and up to about two rotations of history are kept, except for errors, which are kept longer.
 
 ## ADR-006: One data folder for the environment, the database and the log
 
 **Date:** 2026-12-25
 
-**Decision:** The `.env`, the database and the log of the production app are in `~/apps/data/car-repair/`, which deployments and reverts do not swap.
+**Decision:** The `.env`, the database and the log (see ADR-005) of the production app are in `~/apps/data/car-repair/`, which deployments and reverts do not swap.
 An upgrade with migrations still runs them on a copy, which only replaces the database once it is checked; a revert brings the old database back only in that case.
 
 **Context:** Every upgrade copied the `.env` and the database from the live app folder into the new one, and a revert went back to the old copies.
 So a revert lost all data entered since the upgrade, even if the upgrade did not change the database, and also undid changes of the `.env`.
-The log already had a folder of its own (ADR-005), whose path changes to `logs/` in the data folder.
 
 **Consequences:** `pm2.config.js` passes the paths to the app, so also versions from before the data folder run with it after a revert.
 Versions from before it can no longer be deployed with their own deployment scripts.

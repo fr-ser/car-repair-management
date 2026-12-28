@@ -2,24 +2,6 @@
 
 Available commands can be found with: `make help`
 
-## Folder Structure
-
-```txt
-src/
-├── main.ts                 # Entry point
-├── app.module.ts           # Root module
-├── some-module/
-│   ├── dto/                # Data Transfer Objects
-│   ├── users.controller.ts
-│   ├── users.service.ts
-│   └── users.module.ts
-├── common/                       # Shared code
-│   ├── interfaces                # TypeScript interfaces
-│   ├── any-other-common-thing
-│   └── utils/                    # Global helpers go here
-└── config.ts                     # Configuration
-```
-
 ## Database Migrations
 
 The schema lives in `prisma/schema.prisma` and every change to it ships as a Prisma migration in `prisma/migrations/`.
