@@ -5,6 +5,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { Outlet } from 'react-router-dom';
 
+import { ForwardedHint } from './components/ForwardedHint.tsx';
 import MenuBar from './components/MenuBar.tsx';
 import { PublicUrlHint } from './components/PublicUrlHint.tsx';
 import useReportDevice from './hooks/useReportDevice.ts';
@@ -25,6 +26,7 @@ export default function App() {
     >
       <MenuBar />
       <PublicUrlHint />
+      <ForwardedHint />
       <Box sx={{ overflow: 'auto' }}>
         <Container maxWidth="lg">
           <Paper sx={{ borderRadius: 0, mb: 1 }}>

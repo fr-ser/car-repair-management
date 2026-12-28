@@ -4,10 +4,20 @@ const LOGIN_PATH = '/login';
 const RETURN_PARAM = 'from';
 const FORWARDED_PARAM = 'forwarded';
 
-/**
- * The login page with the current page as parameter, so the user returns to it after the login.
- * The referrer tells whether the user came from the IP address to the encrypted domain (see useForwardToPublicUrl).
- */
+/** Whether the user came from the IP address to the encrypted domain (see useForwardToPublicUrl) */
+export function isForwardedFromIpAddress(
+  { protocol, hostname }: Pick<Location, 'protocol' | 'hostname'>,
+  referrer: string,
+): boolean {
+  return (
+    protocol === 'https:' &&
+    referrer !== '' &&
+    isIpAddress(new URL(referrer).hostname) &&
+    !isIpAddress(hostname)
+  );
+}
+
+/** The login page with the current page as parameter, so the user returns to it after the login */
 export function loginUrl(
   {
     protocol,
@@ -24,12 +34,9 @@ export function loginUrl(
   const params = new URLSearchParams({
     [RETURN_PARAM]: `${pathname}${search}${hash}`,
   });
-  const isForwarded =
-    protocol === 'https:' &&
-    referrer !== '' &&
-    isIpAddress(new URL(referrer).hostname) &&
-    !isIpAddress(hostname);
-  if (isForwarded) params.set(FORWARDED_PARAM, 'true');
+  if (isForwardedFromIpAddress({ protocol, hostname }, referrer)) {
+    params.set(FORWARDED_PARAM, 'true');
+  }
   return `${LOGIN_PATH}?${params}`;
 }
 
