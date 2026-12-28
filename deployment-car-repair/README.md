@@ -142,6 +142,7 @@ The login cookie belongs to the address it was set on, so the domain needs its o
 A plain HTTP address works with and without HTTPS, because the server redirects it to HTTPS if that is on.
 
 The browser also remembers the domain, and from then on the login page forwards from the IP address to it over HTTPS, so old bookmarks keep working.
+After the forwarding, a notice on the domain asks the user to replace the old bookmark; it is shown once the user is signed in and comes back whenever the old bookmark is used again.
 Before that, it loads the icon of the app from the domain over HTTPS: if that fails or takes longer than 3 seconds (e.g. because HTTPS is off, or the domain or the certificate does not work), or if the user already started to sign in, the page stays on the IP address.
 The login page never forwards in a browser that has not signed in by IP address before, because the app only tells signed-in users its domain, not scanners that open the IP address.
 Restart the app after changing `PUBLIC_URL`.

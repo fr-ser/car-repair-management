@@ -53,6 +53,9 @@ const en: typeof de = {
     forwarded:
       'You were forwarded to the secure address {{host}}. Please sign in here as usual.',
   },
+  forwardedHint: {
+    text: 'You were forwarded from the old address to {{host}}. Please delete your old bookmark and save this page as a new bookmark.',
+  },
   publicUrlHint: {
     text: 'The app is also available at the secure address <link />. You need to sign in again there.',
   },

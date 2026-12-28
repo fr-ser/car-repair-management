@@ -55,6 +55,9 @@ const de = {
     forwarded:
       'Sie wurden zur sicheren Adresse {{host}} weitergeleitet. Bitte melden Sie sich hier wie gewohnt an.',
   },
+  forwardedHint: {
+    text: 'Sie wurden von der alten Adresse zu {{host}} weitergeleitet. Bitte löschen Sie Ihr altes Lesezeichen und speichern Sie diese Seite als neues Lesezeichen.',
+  },
   publicUrlHint: {
     text: 'Die App ist auch unter der sicheren Adresse <link /> erreichbar. Dort ist eine neue Anmeldung nötig.',
   },
