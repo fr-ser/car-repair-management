@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import dayjs from 'dayjs';
 
+import { Client } from '@/src/generated/prisma/client';
+
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { EmailService } from './email.service';
@@ -32,28 +34,12 @@ export class NotificationsService {
       return;
     }
 
-    const lines = matches.map((c) => {
-      const name =
-        [c.firstName, c.lastName].filter(Boolean).join(' ') ||
-        c.company ||
-        `Client ${c.id}`;
-      return `- ${name} (${c.birthday})`;
-    });
+    const lines = matches.map((c) => `- ${getClientName(c)} (${c.birthday})`);
 
-    const to = this.configService.get<string>('APP_MAIL_NOTIFICATION_TO');
-    if (!to) {
-      this.logger.error(
-        'Birthday reminder not sent: APP_MAIL_NOTIFICATION_TO is not set',
-      );
-      return;
-    }
-    await this.emailService.send({
-      to,
+    await this.sendReminder('Birthday reminder', {
       subject: `Geburtstag: ${matches.length} Kunde(n) haben heute Geburtstag`,
       text: `Folgende Kunden haben heute (${today.format('DD.MM.YYYY')}) Geburtstag:\n\n${lines.join('\n')}`,
     });
-
-    this.logger.log(`Birthday reminder sent for ${matches.length} client(s)`);
   }
 
   async sendTuevReminder(today: dayjs.Dayjs = dayjs()): Promise<void> {
@@ -73,31 +59,38 @@ export class NotificationsService {
     }
 
     const lines = matches.map((car) => {
-      const owner = car.client
-        ? [car.client.firstName, car.client.lastName]
-            .filter(Boolean)
-            .join(' ') ||
-          car.client.company ||
-          `Client ${car.client.id}`
-        : 'kein Kunde';
+      const owner = car.client ? getClientName(car.client) : 'kein Kunde';
       return `- ${car.licensePlate} ${car.manufacturer} ${car.model} (${car.inspectionDate}) — ${owner}`;
     });
 
-    const to = this.configService.get<string>('APP_MAIL_NOTIFICATION_TO');
-    if (!to) {
-      this.logger.error(
-        'TÜV reminder not sent: APP_MAIL_NOTIFICATION_TO is not set',
-      );
-      return;
-    }
-    await this.emailService.send({
-      to,
+    await this.sendReminder('TÜV reminder', {
       subject: `TÜV: ${matches.length} Fahrzeug(e) zur Hauptuntersuchung fällig`,
       text: `Folgende Fahrzeuge haben diesen Monat (${today.format('MM/YYYY')}) TÜV:\n\n${lines.join('\n')}`,
     });
-
-    this.logger.log(`TÜV reminder sent for ${matches.length} car(s)`);
   }
+
+  private async sendReminder(
+    name: string,
+    email: { subject: string; text: string },
+  ): Promise<void> {
+    const to = this.configService.get<string>('APP_MAIL_NOTIFICATION_TO');
+    if (!to) {
+      this.logger.error(
+        `${name} not sent: APP_MAIL_NOTIFICATION_TO is not set`,
+      );
+      return;
+    }
+    await this.emailService.send({ to, ...email });
+    this.logger.log(`${name} sent: ${email.subject}`);
+  }
+}
+
+function getClientName(client: Client): string {
+  return (
+    [client.firstName, client.lastName].filter(Boolean).join(' ') ||
+    client.company ||
+    `Client ${client.id}`
+  );
 }
 
 /** Birthdays on 29 February are celebrated on 28 February in years without a leap day */

@@ -53,13 +53,19 @@ export interface DocumentForRender {
 
 // ── Internal types ────────────────────────────────────────────────────────────
 
-interface InvoicePosition {
-  heading?: string;
-  articleId?: string;
-  description?: string;
-  pricePerUnit?: number;
-  discount?: number;
-  amount?: number;
+interface InvoiceHeading {
+  type: 'heading';
+  text: string;
+}
+
+interface InvoiceItem {
+  type: 'item';
+  articleId: string;
+  description: string;
+  pricePerUnit: number;
+  discount: number;
+  amount: number;
+  net: number;
 }
 
 interface InvoiceData {
@@ -71,7 +77,7 @@ interface InvoiceData {
     paymentDueDate?: string;
     paymentTerms?: string;
     mileage?: string;
-    positions: InvoicePosition[];
+    positions: (InvoiceHeading | InvoiceItem)[];
   };
   vehicle: {
     manufacturer?: string;
@@ -100,7 +106,7 @@ interface PageState {
 
 function toInvoiceData(doc: DocumentForRender): InvoiceData {
   return {
-    documentNumber: doc.documentNumber ?? String(doc.documentNumber),
+    documentNumber: String(doc.documentNumber),
     documentType: doc.type === 'invoice' ? 'Rechnung' : 'Kostenvoranschlag',
     order: {
       date: doc.documentDate,
@@ -115,14 +121,20 @@ function toInvoiceData(doc: DocumentForRender): InvoiceData {
           : undefined,
       positions: doc.positions.map((p) => {
         if (p.type === 'heading') {
-          return { heading: p.text ?? '' };
+          return { type: 'heading', text: p.text ?? '' };
         }
+        // a missing number counts as 0
+        const pricePerUnit = Number(p.pricePerUnit);
+        const amount = Number(p.amount);
+        const discount = Number(p.discount);
         return {
+          type: 'item',
           articleId: p.articleId ?? '',
           description: p.description ?? '',
-          pricePerUnit: p.pricePerUnit != null ? Number(p.pricePerUnit) : 0,
-          discount: p.discount != null ? Number(p.discount) : 0,
-          amount: p.amount != null ? Number(p.amount) : 0,
+          pricePerUnit,
+          amount,
+          discount,
+          net: invoiceLineNet(pricePerUnit, amount, discount),
         };
       }),
     },
@@ -366,104 +378,50 @@ function renderPositionsTable(
   for (const position of data.order.positions) {
     doc.fontSize(10);
 
-    const heightDescription = doc.heightOfString(
-      'heading' in position
-        ? (position.heading as string)
-        : (position.description as string),
-      { width: COL_X[3] - COL_X[2] },
-    );
-    const heightArticleNumber = doc.heightOfString(
-      'articleId' in position ? (position.articleId as string) : '',
-      { width: COL_X[2] - COL_X[1] },
-    );
-    let rowHeight = Math.max(heightArticleNumber, heightDescription);
-    if (!('heading' in position)) {
-      const numericValues = [
-        formatInvoiceLineNumber(position.pricePerUnit as number),
-        `${formatInvoiceLineNumber(position.discount as number)} %`,
-        formatInvoiceLineNumber(position.amount as number),
-        formatInvoiceLineNumber(
-          invoiceLineNet(
-            position.pricePerUnit as number,
-            position.amount as number,
-            position.discount as number,
-          ),
-        ),
-      ];
-      doc.font('Invoice-Regular').fontSize(9);
-      for (let i = 0; i < numericValues.length; i++) {
-        rowHeight = Math.max(
-          rowHeight,
-          doc.heightOfString(numericValues[i], {
-            width: COL_X[i + 4] - COL_X[i + 3],
-          }),
-        );
-      }
-    }
+    const isItem = position.type === 'item';
+    const text = isItem ? position.description : position.text;
+    const articleId = isItem ? position.articleId : '';
+    const numbers = isItem
+      ? [
+          formatInvoiceLineNumber(position.pricePerUnit),
+          `${formatInvoiceLineNumber(position.discount)} %`,
+          formatInvoiceLineNumber(position.amount),
+          formatInvoiceLineNumber(position.net),
+        ]
+      : [];
+
+    const heights = [
+      doc.heightOfString(text, { width: COL_X[3] - COL_X[2] }),
+      doc.heightOfString(articleId, { width: COL_X[2] - COL_X[1] }),
+    ];
+    if (isItem) doc.font('Invoice-Regular').fontSize(9);
+    numbers.forEach((value, i) => {
+      const width = COL_X[i + 4] - COL_X[i + 3];
+      heights.push(doc.heightOfString(value, { width }));
+    });
+    const rowHeight = Math.max(...heights);
 
     if (newPageCheck(doc, pageState, rowHeight)) {
       renderTableHeader();
     }
 
-    if ('heading' in position) {
-      doc
-        .font('Invoice-Bold')
-        .fontSize(10)
-        .text((position.heading as string).trim(), COL_X[2], pageState.currY, {
-          width: COL_X[3] - COL_X[2],
-          align: 'center',
-        });
-    } else {
-      posCounter++;
+    const renderCell = (value: string, column: number) =>
+      doc.text(value, COL_X[column], pageState.currY, {
+        width: COL_X[column + 1] - COL_X[column],
+        align: 'center',
+      });
 
-      doc
-        .font('Invoice-Regular')
-        .fontSize(10)
-        .text(posCounter.toString(), COL_X[0], pageState.currY, {
-          width: COL_X[1] - COL_X[0],
-          align: 'center',
-        })
-        .text(position.articleId as string, COL_X[1], pageState.currY, {
-          width: COL_X[2] - COL_X[1],
-          align: 'center',
-        })
-        .text(
-          (position.description as string).trim(),
-          COL_X[2],
-          pageState.currY,
-          { width: COL_X[3] - COL_X[2], align: 'center' },
-        )
-        .fontSize(9)
-        .text(
-          formatInvoiceLineNumber(position.pricePerUnit as number),
-          COL_X[3],
-          pageState.currY,
-          { width: COL_X[4] - COL_X[3], align: 'center' },
-        )
-        .text(
-          formatInvoiceLineNumber(position.discount as number) + ' %',
-          COL_X[4],
-          pageState.currY,
-          { width: COL_X[5] - COL_X[4], align: 'center' },
-        )
-        .text(
-          formatInvoiceLineNumber(position.amount as number),
-          COL_X[5],
-          pageState.currY,
-          { width: COL_X[6] - COL_X[5], align: 'center' },
-        )
-        .text(
-          formatInvoiceLineNumber(
-            invoiceLineNet(
-              position.pricePerUnit as number,
-              position.amount as number,
-              position.discount as number,
-            ),
-          ),
-          COL_X[6],
-          pageState.currY,
-          { width: COL_X[7] - COL_X[6], align: 'center' },
-        );
+    if (isItem) {
+      posCounter++;
+      doc.font('Invoice-Regular').fontSize(10);
+      renderCell(posCounter.toString(), 0);
+      renderCell(articleId, 1);
+      renderCell(text.trim(), 2);
+      doc.fontSize(9);
+      numbers.forEach((value, i) => renderCell(value, i + 3));
+    } else {
+      doc.font('Invoice-Bold').fontSize(10);
+      renderCell(text.trim(), 2);
     }
 
     doc
@@ -537,17 +495,7 @@ function renderSumTable(
   pageState.currY = doc.y;
 
   const netSum = data.order.positions.reduce(
-    (acc: number, item: InvoicePosition) => {
-      if ('heading' in item) return acc;
-      return (
-        acc +
-        invoiceLineNet(
-          item.pricePerUnit as number,
-          item.amount as number,
-          item.discount as number,
-        )
-      );
-    },
+    (sum, position) => sum + (position.type === 'item' ? position.net : 0),
     0,
   );
   const totals = invoiceTotals(netSum, vatRate);

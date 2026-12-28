@@ -14,8 +14,7 @@ import {
   UpdateOrderDto,
 } from './order.dto';
 
-const orderInclude = {
-  positions: { orderBy: { sortOrder: 'asc' as const } },
+const overviewInclude = {
   car: { select: { carNumber: true, licensePlate: true } },
   client: {
     select: {
@@ -27,16 +26,9 @@ const orderInclude = {
   },
 };
 
-const overviewInclude = {
-  car: { select: { carNumber: true, licensePlate: true } },
-  client: {
-    select: {
-      clientNumber: true,
-      firstName: true,
-      lastName: true,
-      company: true,
-    },
-  },
+const orderInclude = {
+  positions: { orderBy: { sortOrder: 'asc' as const } },
+  ...overviewInclude,
 };
 
 // The columns the overview report searches in, in raw SQL

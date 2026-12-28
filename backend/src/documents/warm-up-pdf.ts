@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 
+import { createDocumentPdf } from './document-pdf';
 import { DOCUMENT_TYPE } from './document.dto';
-import { DocumentForRender, renderPDF } from './renderPDF';
-import { embedZugferd } from './zugferd';
+import { DocumentForRender } from './renderPDF';
 
 const logger = new Logger('WarmUpPdf');
 
@@ -46,7 +46,7 @@ const SAMPLE_INVOICE: DocumentForRender = {
 export async function warmUpPdf(): Promise<void> {
   const start = performance.now();
   try {
-    await embedZugferd(await renderPDF(SAMPLE_INVOICE), SAMPLE_INVOICE);
+    await createDocumentPdf(SAMPLE_INVOICE);
   } catch (error) {
     // the app works without it, only the first invoice is slower
     logger.warn(`PDF warm-up failed: ${String(error)}`);

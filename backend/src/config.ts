@@ -1,8 +1,6 @@
-import { plainToInstance } from 'class-transformer';
+import { Transform, plainToInstance } from 'class-transformer';
 import {
-  IsBoolean,
   IsFQDN,
-  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -19,6 +17,14 @@ export const GLOBAL_API_PREFIX = 'api';
 export const AUTH_JWT_COOKIE_KEY = 'car_app_jwt';
 export const JWT_LIFETIME = '12h';
 export const JWT_RENEW_THRESHOLD_S = 60 * 60 * 6; // 6 hours in seconds
+
+/** A boolean variable: the implicit conversion would turn 'false' into true. */
+function IsTrueString() {
+  return Transform(
+    ({ obj, key }: { obj: Record<string, unknown>; key: string }) =>
+      String(obj[key]) === 'true',
+  );
+}
 
 class EnvironmentVariables {
   @IsNumber()
@@ -89,36 +95,33 @@ class EnvironmentVariables {
   @IsString()
   declare READONLY_PASSWORD?: string;
 
-  @IsOptional()
-  @IsBoolean()
-  declare BLOCK_NON_BROWSERS: boolean;
+  @IsTrueString()
+  BLOCK_NON_BROWSERS = false;
 
   // HTTPS next to the plain HTTP port (see deployment-car-repair/README.md)
-  // kept as a string: the implicit conversion would turn 'false' into true
-  @IsOptional()
-  @IsIn(['true', 'false'])
-  declare USE_HTTPS?: string;
+  @IsTrueString()
+  USE_HTTPS = false;
 
-  @ValidateIf((env: EnvironmentVariables) => env.USE_HTTPS === 'true')
+  @ValidateIf((env: EnvironmentVariables) => env.USE_HTTPS)
   @IsInt()
   @Min(1000)
-  declare HTTPS_PORT?: number;
+  declare HTTPS_PORT: number;
 
   // The port browsers reach HTTPS on, which the router forwards to HTTPS_PORT (default 443)
-  @IsOptional()
   @IsInt()
   @Min(1)
-  declare HTTPS_PUBLIC_PORT?: number;
+  // the type annotation is needed to convert the string of the environment
+  HTTPS_PUBLIC_PORT: number = 443;
 
-  @ValidateIf((env: EnvironmentVariables) => env.USE_HTTPS === 'true')
+  @ValidateIf((env: EnvironmentVariables) => env.USE_HTTPS)
   @IsNotEmpty()
   @IsString()
-  declare HTTPS_KEY_PATH?: string;
+  declare HTTPS_KEY_PATH: string;
 
-  @ValidateIf((env: EnvironmentVariables) => env.USE_HTTPS === 'true')
+  @ValidateIf((env: EnvironmentVariables) => env.USE_HTTPS)
   @IsNotEmpty()
   @IsString()
-  declare HTTPS_CERT_PATH?: string;
+  declare HTTPS_CERT_PATH: string;
 
   // Address of the app by domain (e.g. http://example.com, which is redirected to HTTPS if that is on);
   // users who open it by IP address see a hint to it, and their login page forwards to it if it works over HTTPS
@@ -130,21 +133,19 @@ class EnvironmentVariables {
   @IsOptional() @IsNotEmpty() @IsString() declare DYNDNS_API_KEY?: string;
   @IsOptional() @IsFQDN() declare DYNDNS_HOST?: string;
 
-  @IsOptional()
-  @IsBoolean()
-  declare DISABLE_REQUEST_LOGGING: boolean;
+  @IsTrueString()
+  DISABLE_REQUEST_LOGGING = false;
 
-  @IsOptional()
-  @IsBoolean()
-  declare LOG_ASSET_REQUESTS: boolean;
+  @IsTrueString()
+  LOG_ASSET_REQUESTS = false;
 
   // Document company info
   @IsNotEmpty() @IsString() declare DOC_COMPANY_TITLE: string;
   @IsNotEmpty() @IsString() declare DOC_COMPANY_SUB_TITLE: string;
   @IsNotEmpty() @IsString() declare DOC_STREET_AND_NUMBER: string;
-  @IsNotEmpty() @IsString() declare DOC_POSTAL_CODE?: string;
-  @IsNotEmpty() @IsString() declare DOC_CITY?: string;
-  @IsNotEmpty() @IsString() declare DOC_ZIP_AND_CITY?: string;
+  @IsNotEmpty() @IsString() declare DOC_POSTAL_CODE: string;
+  @IsNotEmpty() @IsString() declare DOC_CITY: string;
+  @IsNotEmpty() @IsString() declare DOC_ZIP_AND_CITY: string;
   @IsNotEmpty() @IsString() declare DOC_PHONE_NUMBER: string;
   @IsNotEmpty() @IsString() declare DOC_EMAIL: string;
   @IsNotEmpty() @IsString() declare DOC_OWNER: string;
@@ -155,82 +156,10 @@ class EnvironmentVariables {
   @IsNotEmpty() @IsString() declare DOC_TAX_ID: string;
 }
 
-let _config: AppConfig | undefined;
-
-export type AppConfig = {
-  PORT: number;
-  STATIC_FILE_ROOT: string;
-  JWT_SECRET: string;
-  USERNAME: string;
-  PASSWORD: string;
-  LOG_FILE_PATH: string;
-  READONLY_USERNAME: string | undefined;
-  READONLY_PASSWORD: string | undefined;
-  BLOCK_NON_BROWSERS: boolean;
-  USE_HTTPS: boolean;
-  HTTPS_PORT: number;
-  HTTPS_PUBLIC_PORT: number;
-  HTTPS_KEY_PATH: string;
-  HTTPS_CERT_PATH: string;
-  DISABLE_REQUEST_LOGGING: boolean;
-  LOG_ASSET_REQUESTS: boolean;
-  DOC_COMPANY_TITLE: string;
-  DOC_COMPANY_SUB_TITLE: string;
-  DOC_STREET_AND_NUMBER: string;
-  DOC_POSTAL_CODE: string;
-  DOC_CITY: string;
-  DOC_ZIP_AND_CITY: string;
-  DOC_PHONE_NUMBER: string;
-  DOC_EMAIL: string;
-  DOC_OWNER: string;
-  DOC_BANK: string;
-  DOC_BIC: string;
-  DOC_IBAN: string;
-  DOC_VAT_ID: string;
-  DOC_TAX_ID: string;
-};
-
-export function getConfig(): AppConfig {
-  if (!_config) {
-    _config = {
-      PORT: Number(process.env.PORT),
-      STATIC_FILE_ROOT: process.env.STATIC_FILE_ROOT!,
-      JWT_SECRET: process.env.JWT_SECRET!,
-      USERNAME: process.env.USERNAME!,
-      PASSWORD: process.env.PASSWORD!,
-      LOG_FILE_PATH: process.env.LOG_FILE_PATH!,
-      READONLY_USERNAME: process.env.READONLY_USERNAME || undefined,
-      READONLY_PASSWORD: process.env.READONLY_PASSWORD || undefined,
-      BLOCK_NON_BROWSERS: process.env.BLOCK_NON_BROWSERS === 'true',
-      USE_HTTPS: process.env.USE_HTTPS === 'true',
-      HTTPS_PORT: Number(process.env.HTTPS_PORT),
-      HTTPS_PUBLIC_PORT: Number(process.env.HTTPS_PUBLIC_PORT || 443),
-      HTTPS_KEY_PATH: process.env.HTTPS_KEY_PATH!,
-      HTTPS_CERT_PATH: process.env.HTTPS_CERT_PATH!,
-      DISABLE_REQUEST_LOGGING: process.env.DISABLE_REQUEST_LOGGING === 'true',
-      LOG_ASSET_REQUESTS: process.env.LOG_ASSET_REQUESTS === 'true',
-      DOC_COMPANY_TITLE: process.env.DOC_COMPANY_TITLE!,
-      DOC_COMPANY_SUB_TITLE: process.env.DOC_COMPANY_SUB_TITLE!,
-      DOC_STREET_AND_NUMBER: process.env.DOC_STREET_AND_NUMBER!,
-      DOC_POSTAL_CODE: process.env.DOC_POSTAL_CODE!,
-      DOC_CITY: process.env.DOC_CITY!,
-      DOC_ZIP_AND_CITY: process.env.DOC_ZIP_AND_CITY!,
-      DOC_PHONE_NUMBER: process.env.DOC_PHONE_NUMBER!,
-      DOC_EMAIL: process.env.DOC_EMAIL!,
-      DOC_OWNER: process.env.DOC_OWNER!,
-      DOC_BANK: process.env.DOC_BANK!,
-      DOC_BIC: process.env.DOC_BIC!,
-      DOC_IBAN: process.env.DOC_IBAN!,
-      DOC_VAT_ID: process.env.DOC_VAT_ID!,
-      DOC_TAX_ID: process.env.DOC_TAX_ID!,
-    };
-  }
-  return _config;
-}
-
 export function validate(config: Record<string, unknown>) {
   const validatedConfig = plainToInstance(EnvironmentVariables, config, {
     enableImplicitConversion: true,
+    exposeDefaultValues: true,
   });
   const errors = validateSync(validatedConfig);
 
@@ -267,4 +196,14 @@ export function validate(config: Record<string, unknown>) {
     );
   }
   return validatedConfig;
+}
+
+export type AppConfig = EnvironmentVariables;
+
+let appConfig: AppConfig | undefined;
+
+/** The configuration for code without access to Nest's `ConfigService`; Nest loads the `.env` file first. */
+export function getConfig(): AppConfig {
+  appConfig ??= validate(process.env);
+  return appConfig;
 }

@@ -5,8 +5,7 @@ import dayjs from 'dayjs';
 import fs from 'fs';
 import path from 'path';
 
-import { renderPDF } from '@/src/documents/renderPDF';
-import { embedZugferd } from '@/src/documents/zugferd';
+import { createDocumentPdf } from '@/src/documents/document-pdf';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { DropboxService } from './dropbox.service';
@@ -114,27 +113,13 @@ export class BackupService {
       keep.add(`${today.subtract(i, 'day').format('YYYY-MM-DD')}.db`);
     }
 
-    // Latest per month in the current year
-    const byMonth = new Map<string, (typeof dateFiles)[0]>();
-    for (const f of dateFiles) {
-      if (f.date.year() === today.year()) {
-        const key = f.date.format('YYYY-MM');
-        const existing = byMonth.get(key);
-        if (!existing || f.date.isAfter(existing.date)) byMonth.set(key, f);
-      }
+    // Latest per month in the current year and per year before; the files are sorted by date
+    const latest = new Map<string, string>();
+    for (const { name, date } of dateFiles) {
+      const isCurrentYear = date.year() === today.year();
+      latest.set(date.format(isCurrentYear ? 'YYYY-MM' : 'YYYY'), name);
     }
-    for (const f of byMonth.values()) keep.add(f.name);
-
-    // Latest per year for past years
-    const byYear = new Map<string, (typeof dateFiles)[0]>();
-    for (const f of dateFiles) {
-      if (f.date.year() < today.year()) {
-        const key = String(f.date.year());
-        const existing = byYear.get(key);
-        if (!existing || f.date.isAfter(existing.date)) byYear.set(key, f);
-      }
-    }
-    for (const f of byYear.values()) keep.add(f.name);
+    for (const name of latest.values()) keep.add(name);
 
     for (const f of dateFiles) {
       if (!keep.has(f.name)) {
@@ -163,10 +148,7 @@ export class BackupService {
     const failures: Error[] = [];
     for (const doc of documents) {
       try {
-        let pdf = await renderPDF(doc);
-        if (doc.type === 'invoice') {
-          pdf = await embedZugferd(pdf, doc);
-        }
+        const pdf = await createDocumentPdf(doc);
         const year = doc.documentDate.slice(0, 4);
         const filename = `${doc.documentNumber ?? doc.id}.pdf`;
         await this.dropbox.uploadFile(
