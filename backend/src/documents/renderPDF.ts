@@ -751,9 +751,7 @@ export function renderPDF(
     const { pdfDoc, result } = initPdfStream(options);
     const data = toInvoiceData(document);
     createInvoice(pdfDoc, data);
-    pdfDoc.info.Title =
-      'Rechnung_' +
-      (document.documentNumber ?? String(document.documentNumber));
+    pdfDoc.info.Title = `${data.documentType}_${data.documentNumber}`;
     pdfDoc.end();
     return result;
   } catch (err) {

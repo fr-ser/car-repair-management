@@ -310,6 +310,21 @@ describe('Rendering PDFs', () => {
     expect(text.mock.calls.some((args) => args[0] === '3,14159')).toBe(true);
   });
 
+  test.each([
+    ['invoice', '17-01-002', 'Rechnung_17-01-002'],
+    ['offer', '17-01-002-K', 'Kostenvoranschlag_17-01-002-K'],
+  ])(
+    'sets the PDF title of an %s to its document type and number',
+    async (type, documentNumber, title) => {
+      const buffer = await renderPDF({
+        ...singleInvoice,
+        type,
+        documentNumber,
+      });
+      expect(buffer.includes(`(${title})`)).toBe(true);
+    },
+  );
+
   test('render single PDF that is identical to the stored snapshot', async () => {
     const buffer = await renderPDF(singleInvoice, { compress: false });
     compareToSnapshot(buffer, 'single_invoice.pdf');
