@@ -55,6 +55,14 @@ make deploy-database-to-local
 node scripts/1970-01-01-migrate.js --db ./production.db
 ```
 
+### Import of the legacy application
+
+The import of the JSON backup of the legacy application, which shows how its data corresponds to the current one, is only in the git history:
+
+```bash
+git show ba07f19:backend/scripts/2026-04-11-import-backup.ts
+```
+
 ## Dropbox Integration
 
 The app uses Dropbox for backups.
