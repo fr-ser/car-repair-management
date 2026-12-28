@@ -17,13 +17,13 @@ import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DraftBanner from '@/src/components/DraftBanner';
+import SectionTitle from '@/src/components/SectionTitle';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
@@ -176,16 +176,9 @@ export default function ClientDetailsModal({
                   <CardContent sx={{ pt: 0 }}>
                     {/* Personal Information Section */}
                     <Box>
-                      <Typography
-                        variant="overline"
-                        sx={{
-                          color: 'text.secondary',
-                          fontWeight: 600,
-                          display: 'block',
-                        }}
-                      >
+                      <SectionTitle>
                         {t('clients.sections.personal')}
-                      </Typography>
+                      </SectionTitle>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
@@ -230,16 +223,9 @@ export default function ClientDetailsModal({
 
                     {/* Address Section */}
                     <Box>
-                      <Typography
-                        variant="overline"
-                        sx={{
-                          color: 'text.secondary',
-                          fontWeight: 600,
-                          display: 'block',
-                        }}
-                      >
+                      <SectionTitle>
                         {t('clients.sections.address')}
-                      </Typography>
+                      </SectionTitle>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
@@ -284,16 +270,9 @@ export default function ClientDetailsModal({
 
                     {/* Contact Information Section */}
                     <Box>
-                      <Typography
-                        variant="overline"
-                        sx={{
-                          color: 'text.secondary',
-                          fontWeight: 600,
-                          display: 'block',
-                        }}
-                      >
+                      <SectionTitle>
                         {t('clients.sections.contact')}
-                      </Typography>
+                      </SectionTitle>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 4 }}>
                           <TextField
@@ -339,16 +318,9 @@ export default function ClientDetailsModal({
 
                     {/* Additional Information Section */}
                     <Box>
-                      <Typography
-                        variant="overline"
-                        sx={{
-                          color: 'text.secondary',
-                          fontWeight: 600,
-                          display: 'block',
-                        }}
-                      >
+                      <SectionTitle>
                         {t('clients.sections.additional')}
-                      </Typography>
+                      </SectionTitle>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 6 }}>
                           <DatePicker

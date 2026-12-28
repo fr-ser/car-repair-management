@@ -17,7 +17,6 @@ import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
@@ -25,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 
 import DecimalInput from '@/src/components/DecimalTextField';
 import DraftBanner from '@/src/components/DraftBanner';
+import SectionTitle from '@/src/components/SectionTitle';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
@@ -174,16 +174,7 @@ export default function CarDetailsModal({
               <Card elevation={2}>
                 <CardContent sx={{ pt: 0 }}>
                   <Box>
-                    <Typography
-                      variant="overline"
-                      sx={{
-                        color: 'text.secondary',
-                        fontWeight: 600,
-                        display: 'block',
-                      }}
-                    >
-                      {t('cars.sections.general')}
-                    </Typography>
+                    <SectionTitle>{t('cars.sections.general')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 3 }}>
                         <TextField
@@ -243,16 +234,7 @@ export default function CarDetailsModal({
                   </Box>
                   <Divider sx={{ mt: 2, mb: 1 }} />
                   <Box>
-                    <Typography
-                      variant="overline"
-                      sx={{
-                        color: 'text.secondary',
-                        fontWeight: 600,
-                        display: 'block',
-                      }}
-                    >
-                      {t('cars.sections.technical')}
-                    </Typography>
+                    <SectionTitle>{t('cars.sections.technical')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 4 }}>
                         <TextField
@@ -311,16 +293,7 @@ export default function CarDetailsModal({
                   </Box>
                   <Divider sx={{ mt: 2, mb: 1 }} />
                   <Box>
-                    <Typography
-                      variant="overline"
-                      sx={{
-                        color: 'text.secondary',
-                        fontWeight: 600,
-                        display: 'block',
-                      }}
-                    >
-                      {t('cars.sections.other')}
-                    </Typography>
+                    <SectionTitle>{t('cars.sections.other')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 4 }}>
                         <TextField
@@ -378,16 +351,7 @@ export default function CarDetailsModal({
                   </Box>
                   <Divider sx={{ mt: 2, mb: 1 }} />
                   <Box>
-                    <Typography
-                      variant="overline"
-                      sx={{
-                        color: 'text.secondary',
-                        fontWeight: 600,
-                        display: 'block',
-                      }}
-                    >
-                      {t('cars.sections.timingBelt')}
-                    </Typography>
+                    <SectionTitle>{t('cars.sections.timingBelt')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 6 }}>
                         <DecimalInput
@@ -418,16 +382,7 @@ export default function CarDetailsModal({
                   </Box>
                   <Divider sx={{ mt: 2, mb: 1 }} />
                   <Box>
-                    <Typography
-                      variant="overline"
-                      sx={{
-                        color: 'text.secondary',
-                        fontWeight: 600,
-                        display: 'block',
-                      }}
-                    >
-                      {t('cars.sections.oilChange')}
-                    </Typography>
+                    <SectionTitle>{t('cars.sections.oilChange')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 6 }}>
                         <DecimalInput
@@ -458,16 +413,7 @@ export default function CarDetailsModal({
                   </Box>
                   <Divider sx={{ mt: 2, mb: 1 }} />
                   <Box>
-                    <Typography
-                      variant="overline"
-                      sx={{
-                        color: 'text.secondary',
-                        fontWeight: 600,
-                        display: 'block',
-                      }}
-                    >
-                      {t('cars.sections.inspection')}
-                    </Typography>
+                    <SectionTitle>{t('cars.sections.inspection')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 6 }}>
                         <DatePicker

@@ -20,18 +20,14 @@ import DecimalTextField from '@/src/components/DecimalTextField';
 import useDebounce from '@/src/hooks/useDebounce';
 import * as apiService from '@/src/services/backend-service';
 import { BackendArticle } from '@/src/types/backend-contracts';
-import { PositionFormRow } from '@/src/types/orders';
+import { PositionField, PositionFormRow } from '@/src/types/orders';
 import { formatNumber } from '@/src/utils/numbers';
 
 type OrderPositionsEditorProps = {
   positions: PositionFormRow[];
   onAddHeading: () => void;
   onAddItem: () => void;
-  onUpdate: (
-    index: number,
-    field: keyof PositionFormRow,
-    value: string,
-  ) => void;
+  onUpdate: (index: number, field: PositionField, value: string) => void;
   onMove: (index: number, direction: 'up' | 'down') => void;
   onRemove: (index: number) => void;
 };
@@ -115,11 +111,7 @@ function isItemWithoutValue(pos: PositionFormRow): boolean {
 type ItemRowProps = {
   pos: PositionFormRow;
   index: number;
-  onUpdate: (
-    index: number,
-    field: keyof PositionFormRow,
-    value: string,
-  ) => void;
+  onUpdate: (index: number, field: PositionField, value: string) => void;
   onMove: (index: number, direction: 'up' | 'down') => void;
   onRemove: (index: number) => void;
   isFirst: boolean;
@@ -364,11 +356,7 @@ function ItemRow({
 type HeadingRowProps = {
   pos: PositionFormRow;
   index: number;
-  onUpdate: (
-    index: number,
-    field: keyof PositionFormRow,
-    value: string,
-  ) => void;
+  onUpdate: (index: number, field: PositionField, value: string) => void;
   onMove: (index: number, direction: 'up' | 'down') => void;
   onRemove: (index: number) => void;
   isFirst: boolean;
