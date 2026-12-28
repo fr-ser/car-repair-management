@@ -57,6 +57,12 @@ export type PositionFormRow = {
   netSum?: number; // computed, not sent to backend
 };
 
+/** The fields of a position that the user enters */
+export type PositionField = Exclude<
+  keyof PositionFormRow,
+  'id' | 'type' | 'netSum'
+>;
+
 export type OrderForm = {
   title: OrderFormField;
   description: OrderFormField;

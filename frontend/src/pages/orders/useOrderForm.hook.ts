@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next';
 import useFormState from '@/src/hooks/useFormState';
 import { BackendOrderWithPositions } from '@/src/types/backend-contracts';
 import {
-  CreateOrderPositionRequest,
   CreateOrderRequest,
   ORDER_STATUS,
   OrderForm,
   OrderStatus,
   PaymentMethod,
+  PositionField,
   PositionFormRow,
   PositionType,
 } from '@/src/types/orders';
@@ -33,23 +33,10 @@ function generatePositionId(): string {
   return `new-${Date.now()}-${Math.random()}`;
 }
 
-function makeEmptyHeading(): PositionFormRow {
+function makeEmptyPosition(type: PositionType): PositionFormRow {
   return {
     id: generatePositionId(),
-    type: 'heading',
-    text: { value: '' },
-    articleId: { value: '' },
-    description: { value: '' },
-    pricePerUnit: { value: '' },
-    amount: { value: '' },
-    discount: { value: '' },
-  };
-}
-
-function makeEmptyItem(): PositionFormRow {
-  return {
-    id: generatePositionId(),
-    type: 'item',
+    type,
     text: { value: '' },
     articleId: { value: '' },
     description: { value: '' },
@@ -112,6 +99,11 @@ function getFormFromOrder(
   };
 }
 
+/** Converts a number as the user enters it to the format of the API */
+function toApiNumber(value: string): string | undefined {
+  return parseNumber(value)?.toString();
+}
+
 export function useOrderForm(data?: BackendOrderWithPositions) {
   const { t } = useTranslation();
   const {
@@ -154,35 +146,22 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
   const addHeading = React.useCallback(() => {
     setFormData((prev) => ({
       ...prev,
-      positions: [...prev.positions, makeEmptyHeading()],
+      positions: [...prev.positions, makeEmptyPosition('heading')],
     }));
   }, [setFormData]);
 
   const addItem = React.useCallback(() => {
     setFormData((prev) => ({
       ...prev,
-      positions: [...prev.positions, makeEmptyItem()],
+      positions: [...prev.positions, makeEmptyPosition('item')],
     }));
   }, [setFormData]);
 
   const updatePosition = React.useCallback(
-    (index: number, field: keyof PositionFormRow, value: string) => {
+    (index: number, field: PositionField, value: string) => {
       setFormData((prev) => {
         const positions = [...prev.positions];
-        const row = { ...positions[index] };
-        if (
-          field === 'text' ||
-          field === 'articleId' ||
-          field === 'description' ||
-          field === 'pricePerUnit' ||
-          field === 'amount' ||
-          field === 'discount'
-        ) {
-          (row[field] as { value: string; errorMessage?: string }) = {
-            value,
-            errorMessage: undefined,
-          };
-        }
+        const row = { ...positions[index], [field]: { value } };
         row.netSum = computeNetSum(row);
         positions[index] = row;
         return { ...prev, positions };
@@ -217,146 +196,97 @@ export function useOrderForm(data?: BackendOrderWithPositions) {
     [setFormData],
   );
 
+  /** Shows the errors in the form and returns whether there are none */
   const validate = React.useCallback((): boolean => {
     let isValid = true;
-    const updated = { ...formData };
-
-    if (!updated.title.value) {
-      updated.title = {
-        ...updated.title,
-        errorMessage: t('common.requiredField'),
-      };
-      isValid = false;
-    } else {
-      updated.title = { ...updated.title, errorMessage: undefined };
+    function check<Field extends { errorMessage?: string }>(
+      field: Field,
+      errorMessage: string | false | undefined,
+    ): Field {
+      if (errorMessage) isValid = false;
+      return { ...field, errorMessage: errorMessage || undefined };
     }
 
-    if (!updated.orderDate.value || !updated.orderDate.value.isValid()) {
-      updated.orderDate = {
-        ...updated.orderDate,
-        errorMessage: t('common.requiredField'),
-      };
-      isValid = false;
-    } else {
-      updated.orderDate = { ...updated.orderDate, errorMessage: undefined };
-    }
+    const requiredField = t('common.requiredField');
+    const invalidNumber = t('orders.positions.invalidNumber');
+    const isInvalidNumber = (value: string) =>
+      !!value && !Number.isFinite(parseNumber(value));
 
-    if (updated.carId.value == null) {
-      updated.carId = {
-        ...updated.carId,
-        errorMessage: t('common.requiredField'),
-      };
-      isValid = false;
-    } else {
-      updated.carId = { ...updated.carId, errorMessage: undefined };
-    }
-
-    if (updated.clientId.value == null) {
-      updated.clientId = {
-        ...updated.clientId,
-        errorMessage: t('common.requiredField'),
-      };
-      isValid = false;
-    } else {
-      updated.clientId = { ...updated.clientId, errorMessage: undefined };
-    }
-
-    const updatedPositions = updated.positions.map((pos) => {
+    const positions = formData.positions.map((pos) => {
       if (pos.type !== 'item') return pos;
-      const updatedPos = { ...pos };
-      for (const field of ['pricePerUnit', 'amount', 'discount'] as const) {
-        const val = pos[field].value;
-        if (val) {
-          const parsed = parseNumber(val);
-          if (parsed == null || isNaN(parsed)) {
-            updatedPos[field] = {
-              ...updatedPos[field],
-              errorMessage: t('orders.positions.invalidNumber'),
-            };
-            isValid = false;
-          } else if (field === 'discount' && (parsed < 0 || parsed > 100)) {
-            updatedPos[field] = {
-              ...updatedPos[field],
-              errorMessage: t('orders.positions.discountRange'),
-            };
-            isValid = false;
-          } else {
-            updatedPos[field] = {
-              ...updatedPos[field],
-              errorMessage: undefined,
-            };
-          }
-        }
-      }
-      return updatedPos;
+      const discount = parseNumber(pos.discount.value) ?? 0;
+      return {
+        ...pos,
+        pricePerUnit: check(
+          pos.pricePerUnit,
+          isInvalidNumber(pos.pricePerUnit.value) && invalidNumber,
+        ),
+        amount: check(
+          pos.amount,
+          isInvalidNumber(pos.amount.value) && invalidNumber,
+        ),
+        discount: check(
+          pos.discount,
+          isInvalidNumber(pos.discount.value)
+            ? invalidNumber
+            : (discount < 0 || discount > 100) &&
+                t('orders.positions.discountRange'),
+        ),
+      };
     });
 
-    setFormData({ ...updated, positions: updatedPositions });
+    setFormData({
+      ...formData,
+      title: check(formData.title, !formData.title.value && requiredField),
+      orderDate: check(
+        formData.orderDate,
+        !formData.orderDate.value?.isValid() && requiredField,
+      ),
+      carId: check(
+        formData.carId,
+        formData.carId.value == null && requiredField,
+      ),
+      clientId: check(
+        formData.clientId,
+        formData.clientId.value == null && requiredField,
+      ),
+      positions,
+    });
     return isValid;
   }, [formData, setFormData, t]);
 
   const getPayload = React.useCallback((): CreateOrderRequest => {
-    const isValid = validate();
-    if (!isValid) {
+    if (!validate()) {
       throw new Error(t('common.invalidForm'));
     }
 
-    const positions: CreateOrderPositionRequest[] = formData.positions.map(
-      (pos, index) => {
-        if (pos.type === 'heading') {
-          return {
-            type: 'heading',
-            sortOrder: index,
-            text: pos.text.value || undefined,
-          };
-        }
-        const item: CreateOrderPositionRequest = {
-          type: 'item',
-          sortOrder: index,
-        };
-        if (pos.articleId.value) item.articleId = pos.articleId.value;
-        if (pos.description.value) item.description = pos.description.value;
-        if (pos.pricePerUnit.value) {
-          const n = parseNumber(pos.pricePerUnit.value);
-          item.pricePerUnit = n != null ? n.toString() : pos.pricePerUnit.value;
-        }
-        if (pos.amount.value) {
-          const n = parseNumber(pos.amount.value);
-          item.amount = n != null ? n.toString() : pos.amount.value;
-        }
-        if (pos.discount.value) {
-          const n = parseNumber(pos.discount.value);
-          item.discount = n != null ? n.toString() : pos.discount.value;
-        }
-        return item;
-      },
-    );
-
-    const payload: CreateOrderRequest = {
+    return {
       title: formData.title.value,
       orderDate: formData.orderDate.value!.format('YYYY-MM-DD'),
       carId: formData.carId.value!,
       clientId: formData.clientId.value!,
-      positions,
+      status: formData.status.value || undefined,
+      // Empty fields are sent as null, so clearing a field also clears it on update
+      description: formData.description.value || null,
+      kmStand: toApiNumber(formData.kmStand.value) ?? null,
+      paymentMethod: formData.paymentMethod.value || null,
+      paymentDueDate: formData.paymentDueDate.value?.isValid()
+        ? formData.paymentDueDate.value.format('YYYY-MM-DD')
+        : null,
+      positions: formData.positions.map((pos, sortOrder) =>
+        pos.type === 'heading'
+          ? { type: pos.type, sortOrder, text: pos.text.value || undefined }
+          : {
+              type: pos.type,
+              sortOrder,
+              articleId: pos.articleId.value || undefined,
+              description: pos.description.value || undefined,
+              pricePerUnit: toApiNumber(pos.pricePerUnit.value),
+              amount: toApiNumber(pos.amount.value),
+              discount: toApiNumber(pos.discount.value),
+            },
+      ),
     };
-
-    if (formData.status.value) {
-      payload.status = formData.status.value;
-    }
-    // Empty fields are sent as null, so clearing a field also clears it on update
-    payload.description = formData.description.value || null;
-    payload.kmStand = null;
-    if (formData.kmStand.value) {
-      const n = parseNumber(formData.kmStand.value);
-      payload.kmStand = n != null ? n.toString() : formData.kmStand.value;
-    }
-    payload.paymentMethod =
-      (formData.paymentMethod.value as PaymentMethod) || null;
-    payload.paymentDueDate = formData.paymentDueDate.value?.isValid()
-      ? formData.paymentDueDate.value.format('YYYY-MM-DD')
-      : null;
-
-    return payload;
   }, [formData, validate, t]);
 
   return {
