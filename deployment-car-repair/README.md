@@ -58,12 +58,6 @@ Everything that must survive a deployment is in `~/apps/data/car-repair/` on the
 `pm2.config.js` passes these paths to the app, and `backend/test/production-data.e2e-spec.ts` checks that all scripts agree on them and runs upgrades and reverts in a temporary folder.
 The certificates (`~/apps/certificates`) and the [database backups](#database-backups-on-the-server) are in folders of their own, which deployments do not swap either.
 
-Up to December 2026 the `.env` and the database were in the app folder, copied by every upgrade, and the log was in `~/apps/logs/car-repair`.
-The first upgrade or start with the data folder moves them (`prepare-data.sh`).
-It only copies the log, because fail2ban still reads the old one at that time; delete `~/apps/logs/car-repair` afterwards.
-Do not deploy a version from before the data folder with its own `deployment-car-repair` folder any more: it looks for the data in the app folder.
-A revert to such a version works, because it keeps the current `deployment-car-repair` folder.
-
 ## Node.js version
 
 The production machine is a Raspberry Pi 2 Model B Rev 1.1 (Cortex-A7, ARMv7), which can only run a 32-bit OS.
@@ -324,12 +318,6 @@ Scripts for the production machine are plain `.js` files that only use Node.js b
 ```bash
 make deploy-ssh
 cd ~/apps/car-repair && node scripts/<filename.js> <args>
-```
-
-Example:
-
-```bash
-cd ~/apps/car-repair && node scripts/2026-04-11-2-fix-all-timestamps.js --db ~/apps/data/car-repair/production.db
 ```
 
 ## Scheduled tasks

@@ -5,27 +5,12 @@
 //   node ~/apps/deployment-car-repair/database.js backup <database> <target>  write a consistent copy of the database to <target>
 //   node ~/apps/deployment-car-repair/database.js check <database>            fail if the integrity or foreign key check finds problems
 //   node ~/apps/deployment-car-repair/database.js migration-count <database>  print the number of migrations applied to the database
-//   node ~/apps/deployment-car-repair/database.js install-path                print the absolute path of the database of an install
-//                                                                             from before the data folder, from its .env
 const fs = require('node:fs');
-const path = require('node:path');
-const { parseEnv } = require('node:util');
-
-function requireFromInstall(name) {
-  return require(require.resolve(name, { paths: [process.cwd()] }));
-}
-
-function getInstallDatabasePath() {
-  // dotenv is only a transitive dependency of the backend, so Node's own .env parser is used instead.
-  const { DATABASE_URL } = parseEnv(fs.readFileSync('.env', 'utf8'));
-  if (!DATABASE_URL)
-    throw new Error(`DATABASE_URL is not set in ${path.resolve('.env')}`);
-  // Prisma's SQLite URL is "file:<path>", relative to the install the app runs in.
-  return path.resolve(DATABASE_URL.replace(/^file:/, ''));
-}
 
 function openDatabase(file) {
-  const Database = requireFromInstall('better-sqlite3');
+  const Database = require(
+    require.resolve('better-sqlite3', { paths: [process.cwd()] }),
+  );
   return new Database(file, { fileMustExist: true, readonly: true });
 }
 
@@ -98,12 +83,9 @@ async function main() {
     case 'migration-count':
       migrationCount(file);
       break;
-    case 'install-path':
-      process.stdout.write(getInstallDatabasePath());
-      break;
     default:
       throw new Error(
-        'Usage: database.js backup <database> <target> | check <database> | migration-count <database> | install-path',
+        'Usage: database.js backup <database> <target> | check <database> | migration-count <database>',
       );
   }
 }

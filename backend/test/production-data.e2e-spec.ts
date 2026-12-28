@@ -171,7 +171,6 @@ describe('production data', () => {
     const pm2Commands = () =>
       readFileSync(path.join(home, 'pm2.log'), 'utf8').trim().split('\n');
 
-    // an install from before the data folder, with its data in the app folder
     beforeEach(() => {
       home = mkdtempSync(path.join(tmpdir(), 'production-data-'));
       cpSync(
@@ -200,80 +199,28 @@ describe('production data', () => {
         path.join(REPOSITORY, 'backend/node_modules/better-sqlite3'),
         inApps('car-repair/node_modules/better-sqlite3'),
       );
-      writeFileSync(
-        inApps('car-repair/.env'),
-        'DATABASE_URL="file:./live.db"\n',
-      );
-      new Database(inApps('car-repair/live.db')).close();
+      mkdirSync(inData('logs'), { recursive: true });
+      writeFileSync(inData('.env'), '');
+      new Database(inData('production.db')).close();
       run(
         process.execPath,
-        ['scripts/1970-01-01-migrate.js', '--db', './live.db'],
+        ['scripts/1970-01-01-migrate.js', '--db', inData('production.db')],
         inApps('car-repair'),
       );
-      query(inApps('car-repair/live.db'), (database) =>
-        database.exec(`INSERT INTO "Thing" ("name") VALUES ('old')`),
-      );
+      addThing('old');
     });
 
     afterEach(() => {
       rmSync(home, { recursive: true, force: true });
     });
 
-    it('moves the data of the app folder on the first upgrade', () => {
-      writeFileSync(inApps('car-repair/production.copy.db'), 'copy');
+    it('keeps the database, its new data and the log without migrations, also on a revert', () => {
       upload('second', [INIT]);
-
       make('update');
-
-      expect(liveCommit()).toBe('commit=second');
-      expect(things()).toEqual(['old']);
-      expect(readApps('data/car-repair/.env')).toBe(
-        'DATABASE_URL="file:./live.db"\n',
-      );
-      expect(readApps('data/car-repair/production.copy.db')).toBe('copy');
-      // no second copy that someone could mistake for the live one
-      for (const folder of ['car-repair', 'backup-car-repair']) {
-        expect(
-          readdirSync(inApps(folder)).filter((file) => /\.(env|db)/.test(file)),
-        ).toEqual([]);
-      }
       expect(readdirSync(inApps('database-backups'))).toHaveLength(1);
-      expect(pm2Commands().slice(-3)).toEqual([
-        'delete car-repair',
-        'start pm2.config.js',
-        'save',
-      ]);
-    });
-
-    // fail2ban counts old failures again if it finds them in the log it watches
-    it('takes over the old logs as the rotated log only', () => {
-      mkdirSync(inApps('logs/car-repair'), { recursive: true });
-      writeFileSync(inApps('logs/car-repair/app.log.1'), 'oldest line\n');
-      writeFileSync(inApps('logs/car-repair/app.log'), 'old line\n');
-      upload('second', [INIT]);
-      const { ino } = statSync(inData('logs/app.log'));
-
-      make('update');
-
-      expect(statSync(inData('logs/app.log'))).toMatchObject({ ino, size: 0 });
-      expect(readApps('data/car-repair/logs/app.log.1')).toBe(
-        'oldest line\nold line\n',
-      );
-
-      writeFileSync(inData('logs/app.log'), 'new line\n');
-      writeFileSync(inData('logs/app.log.1'), 'rotated line\n');
-      upload('third', [INIT]);
-      make('update');
-
-      expect(statSync(inData('logs/app.log')).ino).toBe(ino);
-      expect(readApps('data/car-repair/logs/app.log')).toBe('new line\n');
-      expect(readApps('data/car-repair/logs/app.log.1')).toBe('rotated line\n');
-    });
-
-    it('keeps the database and its new data without migrations, also on a revert', () => {
-      upload('second', [INIT]);
-      make('update');
       const { ino } = statSync(inData('production.db'));
+      writeFileSync(inData('logs/app.log'), 'a line\n');
+      const log = statSync(inData('logs/app.log'));
       upload('third', [INIT]);
 
       make('update');
@@ -286,6 +233,11 @@ describe('production data', () => {
       expect(statSync(inData('production.db')).ino).toBe(ino);
       expect(things()).toEqual(['old', 'new']);
       expect(readApps('data/car-repair/.env')).toBe('CHANGED=true\n');
+      // fail2ban counts the old failures in a replaced log again
+      expect(statSync(inData('logs/app.log'))).toMatchObject({
+        ino: log.ino,
+        size: log.size,
+      });
       expect(
         readdirSync(inData()).filter((file) => file.endsWith('.db')),
       ).toEqual(['production.db']);
@@ -348,22 +300,6 @@ describe('production data', () => {
       make('update');
       expect(liveCommit()).toBe('commit=third');
       expect(columns()).toEqual(['name']);
-    });
-
-    it('can revert to a version that still has its data in the app folder', () => {
-      cpSync(inApps('car-repair'), inApps('backup-car-repair'), {
-        recursive: true,
-        verbatimSymlinks: true,
-      });
-      writeFileSync(
-        inApps('backup-car-repair/dist/build-info.txt'),
-        'commit=previous\n',
-      );
-
-      make('revert');
-
-      expect(liveCommit()).toBe('commit=previous');
-      expect(things()).toEqual(['old']);
     });
 
     it('does not touch the running app if there is nothing to revert to', () => {
