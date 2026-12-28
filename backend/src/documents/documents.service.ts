@@ -9,9 +9,10 @@ import {
 } from '@/src/common/dto/pagination.dto';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
+import { createDocumentPdf } from './document-pdf';
 import { CreateDocumentDto, DOCUMENT_TYPE } from './document.dto';
-import { renderMultiplePDF, renderPDF } from './renderPDF';
-import { buildZugferdInvoiceData, embedZugferd } from './zugferd';
+import { renderMultiplePDF } from './renderPDF';
+import { buildZugferdInvoiceData } from './zugferd';
 
 const MAX_NUMBER_ATTEMPTS = 3;
 
@@ -182,16 +183,7 @@ export class DocumentsService {
   }
 
   async getPdf(id: number): Promise<Buffer> {
-    const document = await this.prisma.document.findUniqueOrThrow({
-      where: { id },
-      include: documentInclude,
-    });
-
-    const basePdf = await renderPDF(document);
-    if (document.type === DOCUMENT_TYPE.INVOICE) {
-      return embedZugferd(basePdf, document);
-    }
-    return basePdf;
+    return createDocumentPdf(await this.findOne(id));
   }
 
   async getBulkPdf(ids: number[]): Promise<Buffer> {
