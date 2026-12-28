@@ -30,7 +30,7 @@ import { useTranslation } from 'react-i18next';
 import EntityLink from '@/src/components/EntityLink';
 import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
-import useNotification from '@/src/hooks/notification/useNotification';
+import useTableAction from '@/src/hooks/useTableAction';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendOrderWithPositions } from '@/src/types/backend-contracts';
@@ -86,7 +86,7 @@ export default function OrdersTable({
   });
 
   const { confirm } = useConfirmation();
-  const { showNotification } = useNotification();
+  const runTableAction = useTableAction(refetch);
 
   async function handleDeleteOrder(order: BackendOrderWithPositions) {
     const isConfirmed = await confirm({
@@ -95,9 +95,9 @@ export default function OrdersTable({
     });
     if (!isConfirmed) return;
 
-    await apiClient.deleteOrder(order.id);
-    showNotification({ message: t('orders.deleted') });
-    await refetch();
+    await runTableAction(() => apiClient.deleteOrder(order.id), {
+      done: t('orders.deleted'),
+    });
   }
 
   return (

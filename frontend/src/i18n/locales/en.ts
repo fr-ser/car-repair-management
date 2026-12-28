@@ -21,6 +21,7 @@ const en: typeof de = {
     confirm: 'Confirm',
     close: 'Close',
     unknownError: 'An error occurred',
+    recordNotFound: 'The entry no longer exists.',
     signedOut: 'Your login has expired. Please sign in again.',
     requiredField: 'Required',
     fieldRequired: 'This field is required',
@@ -72,6 +73,7 @@ const en: typeof de = {
     created: 'Article created',
     updated: 'Article updated',
     deleted: 'Article was deleted',
+    duplicateId: 'This article number is already in use.',
     deleteTitle: 'Confirmation - Delete article - {{description}}',
     deleteMessage:
       'Do you really want to delete the article "{{description}}"?',
@@ -113,6 +115,7 @@ const en: typeof de = {
     created: 'Car created',
     updated: 'Car updated',
     deleted: 'Car was deleted',
+    deleteConflict: 'The car cannot be deleted because it still has orders.',
     deleteTitle: 'Confirmation - Delete car - {{car}}',
     deleteMessage: 'Do you really want to delete the car "{{car}}"?',
     owner: {
@@ -153,6 +156,8 @@ const en: typeof de = {
     created: 'Client created',
     updated: 'Client updated',
     deleted: 'Client was deleted',
+    deleteConflict:
+      'The client cannot be deleted because they still have orders.',
     deleteTitle: 'Confirmation - Delete client - {{client}}',
     deleteMessage: 'Do you really want to delete the client "{{client}}"?',
     cars: {

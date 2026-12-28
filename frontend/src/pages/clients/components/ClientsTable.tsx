@@ -27,7 +27,7 @@ import { useTranslation } from 'react-i18next';
 
 import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
-import useNotification from '@/src/hooks/notification/useNotification';
+import useTableAction from '@/src/hooks/useTableAction';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendClient } from '@/src/types/backend-contracts';
@@ -58,7 +58,7 @@ export default function ClientsTable({
   );
 
   const { confirm } = useConfirmation();
-  const { showNotification } = useNotification();
+  const runTableAction = useTableAction(refetch);
 
   async function handleDeleteClient(client: BackendClient) {
     const clientText = `${client.firstName ?? ''} ${client.lastName ?? ''} ${client.company ?? ''}`;
@@ -68,9 +68,10 @@ export default function ClientsTable({
     });
     if (!isConfirmed) return;
 
-    await apiClient.deleteClient(client.id);
-    showNotification({ message: t('clients.deleted') });
-    await refetch();
+    await runTableAction(() => apiClient.deleteClient(client.id), {
+      done: t('clients.deleted'),
+      conflict: t('clients.deleteConflict'),
+    });
   }
 
   return (

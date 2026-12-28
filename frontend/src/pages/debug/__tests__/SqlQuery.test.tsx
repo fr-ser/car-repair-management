@@ -84,7 +84,7 @@ describe('SqlQuery', () => {
 
   it('shows the error of a failed query', async () => {
     vi.mocked(runSqlQuery).mockRejectedValue(
-      new RequestError('Error! near "SELEKT": syntax error'),
+      new RequestError('Error! near "SELEKT": syntax error', 400),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Ausführen' }));
 

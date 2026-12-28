@@ -335,7 +335,7 @@ function handleErrorResponse(response: Response, responseData: unknown) {
       errorMessage = message[0] || errorMessage;
     }
   }
-  throw new Errors.RequestError(`Error! ${errorMessage}`);
+  throw new Errors.RequestError(`Error! ${errorMessage}`, response.status);
 }
 
 /** Minimum level of the log lines; empty for all lines, including those without a level */

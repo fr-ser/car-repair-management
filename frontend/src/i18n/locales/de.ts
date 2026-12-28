@@ -22,6 +22,7 @@ const de = {
     confirm: 'Bestätigen',
     close: 'Schließen',
     unknownError: 'Ein Fehler ist aufgetreten',
+    recordNotFound: 'Der Eintrag existiert nicht mehr.',
     signedOut: 'Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich neu an.',
     requiredField: 'Pflichtfeld',
     fieldRequired: 'Dieses Feld ist erforderlich',
@@ -74,6 +75,7 @@ const de = {
     created: 'Artikel erstellt',
     updated: 'Artikel aktualisiert',
     deleted: 'Artikel wurde gelöscht',
+    duplicateId: 'Diese Artikel-Nr ist bereits vergeben.',
     deleteTitle: 'Bestätigung - Artikel löschen - {{description}}',
     deleteMessage:
       'Möchten Sie den Artikel "{{description}}" wirklich löschen?',
@@ -115,6 +117,8 @@ const de = {
     created: 'Auto erstellt',
     updated: 'Autodaten aktualisiert',
     deleted: 'Auto wurde gelöscht',
+    deleteConflict:
+      'Das Auto kann nicht gelöscht werden, weil es noch Aufträge dazu gibt.',
     deleteTitle: 'Bestätigung - Auto löschen - {{car}}',
     deleteMessage: 'Möchten Sie das Auto "{{car}}" wirklich löschen?',
     owner: {
@@ -155,6 +159,8 @@ const de = {
     created: 'Kunde erstellt',
     updated: 'Kundendaten aktualisiert',
     deleted: 'Kunde wurde gelöscht',
+    deleteConflict:
+      'Der Kunde kann nicht gelöscht werden, weil es noch Aufträge für ihn gibt.',
     deleteTitle: 'Bestätigung - Kunden löschen - {{client}}',
     deleteMessage: 'Möchten Sie den Kunden "{{client}}" wirklich löschen?',
     cars: {
