@@ -427,43 +427,13 @@ export function fetchLastPageLoads() {
   return apiFetch<LastPageLoad[]>('/api/database-overview/last-page-loads');
 }
 
-/** An IP address that a fail2ban jail blocks in the firewall */
-export type Fail2banBan = {
-  ip: string;
-  /** ISO timestamp */
-  bannedSince: string;
-  /** ISO timestamp, or null for a permanent ban */
-  bannedUntil: string | null;
-};
-
-/** When a fail2ban jail bans an IP address and for how long; all durations are in seconds */
-export type Fail2banJailConfig = {
-  /** Failed logins within `findTime` that lead to a ban */
-  maxRetry: number;
-  findTime: number;
-  /** How long a (first) ban lasts, or null for permanent bans */
-  banTime: number | null;
-  /** Whether further bans of the same address last longer each time */
-  banTimeIncrement: boolean;
-  /** The longest ban that `banTimeIncrement` leads to, or null without a limit */
-  maxBanTime: number | null;
-  /** The IP addresses and networks that are never banned */
-  ignoredIps: string[];
-};
-
-/** A fail2ban jail, which bans IP addresses after too many failed logins of one kind (e.g. SSH) */
+/** A fail2ban jail, which bans IP addresses after too many failed logins of one kind (e.g. SSH), in the words of fail2ban */
 export type Fail2banJail = {
   name: string;
-  /** Failed logins within the jail's time window, which count towards a ban */
-  currentlyFailed: number;
-  totalFailed: number;
-  totalBanned: number;
-  /** The addresses of all current bans */
-  bannedIps: string[];
-  /** The current bans with their times, or null if there are too many to show each in detail */
-  bans: Fail2banBan[] | null;
-  /** The configuration of the jail, or null if it could not be read */
-  config: Fail2banJailConfig | null;
+  /** What `fail2ban-client` prints about the failed logins and bans */
+  status: string;
+  /** The lines of the configuration files that apply to the jail, or null if they could not be read */
+  settings: string | null;
 };
 
 /** fail2ban on the production machine: not installed (e.g. in development), not running or not reachable, or its jails */
