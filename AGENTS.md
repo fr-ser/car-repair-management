@@ -21,7 +21,7 @@ Do not follow its technical patterns; use the conventions established in this re
 - `README.md`: short overview for people new to the repository (what the app does, quick start, user roles, links); keep it short
 - `DEVELOPMENT.md`: developer setup, operating systems, running, logging, testing and building
 - `backend/README.md`: database migrations, the Dropbox integration and authentication
-- `frontend/README.md`: frontend folder structure
+- `frontend/README.md`: drafts of new entries and translations
 - `deployment-car-repair/README.md`: production machine, deployment and operations (environment variables, HTTPS, logs, debug endpoints, fail2ban, read-only API access)
 - `docs/decisions.md`: architecture decision records; add new decisions there
 

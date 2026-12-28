@@ -56,7 +56,7 @@ When you notice a difference between the current configurations and the summary 
 - The `setup` project (`tests/e2e/auth.setup.ts`) logs in once through the login page and saves the cookie to `playwright/.auth/` (gitignored); all other tests start logged in, so do not log in again in a test
 - `tests/e2e/helpers.ts` has `selectOption` (autocomplete), `deleteRow` (delete button + confirmation) and `fillNewOrder`
 - Never wait with `page.waitForTimeout`; web-first assertions such as `toHaveText` and actions such as `click` wait by themselves
-- `reuseExistingServer: !process.env.CI` → locally the test server is expected to already be running; Playwright won't start a fresh one
+- `reuseExistingServer: !process.env.CI` → locally Playwright uses a test server that is already running and starts one otherwise; it does not build the app (see `make test-e2e`)
 - In CI: `workers: 1` (sequential), `retries: 2`
 
 ---

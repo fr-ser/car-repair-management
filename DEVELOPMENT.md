@@ -48,13 +48,7 @@ A clone made before that rule existed, with Git for Windows and its default `cor
 └── Makefile                # Top-level commands (orchestrates backend & frontend)
 ```
 
-## Makefile help
-
-You can always see available commands by running:
-
-```bash
-make help
-```
+`make help` lists the available commands, also in `backend/`.
 
 ## Installation
 
@@ -123,7 +117,3 @@ The e2e tests live in the root workspace:
 - `make test-e2e` builds the app and runs them against a clean test database
 - `make test-e2e-dev` runs them with a UI against the running development instance
   (on WSL without WSLg: `make test-e2e-dev PLAYWRIGHT_UI_ARGS=--ui-host=0.0.0.0`, then open the printed URL in a browser)
-
-## Dropbox integration
-
-See [backend/README.md](backend/README.md#dropbox-integration) for setup instructions.
