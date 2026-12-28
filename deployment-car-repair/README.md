@@ -408,9 +408,10 @@ sudo fail2ban-client unban <ip>                   # in every jail
 sudo tail -n 50 /var/log/fail2ban.log             # bans and unbans
 ```
 
-The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: the failed logins, the configuration and the banned addresses of each jail.
+The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the output of `fail2ban-client` and the settings.
 A jail with more than 5 banned addresses lists only the addresses; `sudo fail2ban-client get <jail> banip --with-time` prints when their bans end.
-The configuration shown is read from the files in `/etc/fail2ban`, so a change shows up there before `make fail2ban-reload` applies it.
+The settings are the lines of `jail.local` and `jail.d/*.local` in `/etc/fail2ban`: `[DEFAULT]` applies to all jails, the section of the jail overrides it, and the last of several lines for the same setting counts.
+A change of these files shows up there before `make fail2ban-reload` applies it.
 
 ### Rules for the log file
 
@@ -431,7 +432,7 @@ Reading the same lines from another path also counts them again: when the path c
 ### Permissions
 
 `fail2ban-client` needs root, so the app runs it with `sudo -n`, as do `make fail2ban-reload` and the deployment.
-Only `fail2ban-client -d`, which prints the configuration, runs without `sudo`, as it just reads the files.
+The app reads the settings from the files in `/etc/fail2ban` without `sudo`, so they must stay readable for every user, which is the default.
 The default user `pi` may use `sudo` without a password; for a user that may not, allow exactly these commands with `sudo visudo -f /etc/sudoers.d/car-repair-fail2ban`:
 
 ```text

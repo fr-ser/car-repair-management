@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 
 import { ADMINISTRATION_PASS_WORD, ADMINISTRATION_USER_NAME } from './config';
 
@@ -23,6 +23,16 @@ const pageLoad = {
   updatedAt: '2026-02-01T08:00:00.000Z',
 };
 
+async function openDebugPage(page: Page) {
+  await page.goto('login');
+  await page.getByLabel('Benutzername').fill(ADMINISTRATION_USER_NAME);
+  await page.getByLabel('Passwort').fill(ADMINISTRATION_PASS_WORD);
+  await page.getByTestId('login-button').click();
+  await expect(page.getByTestId('login-button')).not.toBeVisible();
+
+  await page.goto('debug');
+}
+
 test('the activity tab opens first and fits on smaller screens', async ({
   page,
 }) => {
@@ -40,13 +50,7 @@ test('the activity tab opens first and fits on smaller screens', async ({
       ],
     }),
   );
-  await page.goto('login');
-  await page.getByLabel('Benutzername').fill(ADMINISTRATION_USER_NAME);
-  await page.getByLabel('Passwort').fill(ADMINISTRATION_PASS_WORD);
-  await page.getByTestId('login-button').click();
-  await expect(page.getByTestId('login-button')).not.toBeVisible();
-
-  await page.goto('debug');
+  await openDebugPage(page);
   await expect(page.getByRole('tab', { name: 'Aktivität' })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -71,5 +75,44 @@ test('the activity tab opens first and fits on smaller screens', async ({
       'Handy, Android 10, Samsung Internet for Android 29.0',
     );
     await expect(users, `width ${width}`).toContainText('412×780');
+  }
+});
+
+test('the plain text of fail2ban wraps on smaller screens', async ({
+  page,
+}) => {
+  await page.route('**/api/fail2ban/status', (route) =>
+    route.fulfill({
+      json: {
+        state: 'running',
+        jails: [
+          {
+            name: 'sshd',
+            status:
+              '|  `- Journal matches:\t_SYSTEMD_UNIT=sshd.service + _COMM=sshd\n' +
+              '2001:db8:1111:2222:3333:4444:5555:6666 \t2026-12-17 10:20:01 + 7200 = 2026-12-17 12:20:01',
+            settings: `[sshd]\nlogpath = /${'long-folder-name/'.repeat(8)}`,
+          },
+        ],
+      },
+    }),
+  );
+  await openDebugPage(page);
+  await page.getByRole('tab', { name: 'fail2ban' }).click();
+
+  const jail = page.getByTestId('fail2ban-jail-sshd');
+  await expect(jail).toBeVisible();
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const text of await jail.locator('pre').all()) {
+      const overflow = await text.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      );
+      expect(overflow, `width ${width}`).toBeLessThanOrEqual(0);
+    }
+    const { right } = await jail.evaluate((element) =>
+      element.getBoundingClientRect().toJSON(),
+    );
+    expect(right, `width ${width}`).toBeLessThanOrEqual(width);
   }
 });

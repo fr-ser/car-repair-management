@@ -291,10 +291,6 @@ describe('DebugPage activity', () => {
 });
 
 describe('DebugPage fail2ban', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   async function openFail2banTab() {
     await renderAs(administration);
     fireEvent.click(screen.getByRole('tab', { name: 'fail2ban' }));
@@ -322,64 +318,19 @@ describe('DebugPage fail2ban', () => {
     expect(fetchFail2banStatus).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the counters, configuration and bans of each jail', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-17T10:30:00Z'));
-    const scannerIps = [1, 2, 3, 4, 5, 6].map((host) => `198.51.100.${host}`);
+  it('shows the output of fail2ban and the settings of each jail', async () => {
     vi.mocked(fetchFail2banStatus).mockResolvedValue({
       state: 'running',
       jails: [
         {
           name: 'car-repair',
-          currentlyFailed: 3,
-          totalFailed: 1234,
-          totalBanned: 0,
-          bannedIps: [],
-          bans: [],
-          config: {
-            maxRetry: 10,
-            findTime: 3600,
-            banTime: 3600,
-            banTimeIncrement: true,
-            maxBanTime: 7 * 24 * 3600,
-            ignoredIps: ['127.0.0.1/8', '192.168.0.0/16'],
-          },
-        },
-        {
-          name: 'car-repair-scanner',
-          currentlyFailed: 0,
-          totalFailed: 55,
-          totalBanned: 18,
-          bannedIps: scannerIps,
-          bans: null,
-          config: {
-            maxRetry: 3,
-            findTime: 3600,
-            banTime: 5400,
-            banTimeIncrement: false,
-            maxBanTime: null,
-            ignoredIps: [],
-          },
+          status: 'Status for the jail: car-repair\n|- Filter',
+          settings: '[DEFAULT]\nbantime = 1h\n\n[car-repair]\nmaxretry = 10',
         },
         {
           name: 'sshd',
-          currentlyFailed: 0,
-          totalFailed: 7,
-          totalBanned: 2,
-          bannedIps: ['203.0.113.5', '2001:db8::9'],
-          bans: [
-            {
-              ip: '203.0.113.5',
-              bannedSince: '2026-12-17T10:00:00Z',
-              bannedUntil: '2026-12-17T12:00:00Z',
-            },
-            {
-              ip: '2001:db8::9',
-              bannedSince: '2026-12-17T10:29:00Z',
-              bannedUntil: null,
-            },
-          ],
-          config: null,
+          status: 'Status for the jail: sshd\n|- Filter',
+          settings: null,
         },
       ],
     });
@@ -387,89 +338,13 @@ describe('DebugPage fail2ban', () => {
 
     const app = await screen.findByTestId('fail2ban-jail-car-repair');
     expect(within(app).getByRole('heading', { level: 2 })).toHaveTextContent(
-      'Anmeldungen in der App car-repair',
+      'car-repair',
     );
     expect(app).toHaveTextContent(
-      'Fehlversuche, die für eine Sperre zählen3Fehlversuche seit dem Start von fail2ban1.234Sperren seit dem Start von fail2ban0',
+      'Status for the jail: car-repair |- FilterKonfiguration[DEFAULT] bantime = 1h [car-repair] maxretry = 10',
     );
-    expect(app).toHaveTextContent(
-      'KonfigurationFehlversuche bis zur Sperre10Zeitraum, in dem sie zählen1 StundeDauer der Sperre1 Stunde' +
-        'Weitere Sperren derselben Adressejedes Mal länger, höchstens 1 Woche' +
-        'Nie gesperrte Adressen127.0.0.1/8, 192.168.0.0/16',
-    );
-    expect(app).toHaveTextContent('Keine gesperrten Adressen.');
-
-    // a jail with many bans lists only the addresses
-    const scanner = screen.getByTestId('fail2ban-jail-car-repair-scanner');
-    expect(
-      within(scanner).getByRole('heading', { level: 2 }),
-    ).toHaveTextContent('Angriffsversuche auf die App car-repair-scanner');
-    expect(scanner).toHaveTextContent(
-      'Dauer der Sperre90 MinutenWeitere Sperren derselben Adressegleich langNie gesperrte Adressenkeine',
-    );
-    expect(scanner).toHaveTextContent('6 gesperrte Adressen:');
-    expect(
-      within(scanner)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(scannerIps);
-    expect(within(scanner).queryByRole('table')).toBeNull();
-
-    const ssh = screen.getByTestId('fail2ban-jail-sshd');
-    expect(within(ssh).getByRole('heading', { level: 2 })).toHaveTextContent(
-      'SSH-Anmeldungen sshd',
-    );
-    expect(ssh).toHaveTextContent(
-      'Die Konfiguration konnte nicht gelesen werden.',
-    );
-    const rows = within(ssh).getAllByRole('row');
-    expect(rows[0]).toHaveTextContent('IP-AdresseGesperrt seitGesperrt bis');
-    // in German local time, and how long before or after loading it is
-    expect(rows[1]).toHaveTextContent(
-      '203.0.113.5Gesperrt seit: 17.12.2026, 11:00 (vor 30 Minuten)Gesperrt bis: 17.12.2026, 13:00 (in 2 Stunden)',
-    );
-    expect(rows[2]).toHaveTextContent(
-      '2001:db8::9Gesperrt seit: 17.12.2026, 11:29 (vor 1 Minute)Gesperrt bis: dauerhaft',
-    );
-  });
-
-  it.each([
-    [
-      'permanent bans, which are not followed by others',
-      { banTime: null },
-      'Dauer der SperredauerhaftNie gesperrte Adressen',
-    ],
-    [
-      'longer bans without a limit',
-      { maxBanTime: null },
-      'Weitere Sperren derselben Adressejedes Mal längerNie gesperrte Adressen',
-    ],
-  ])('shows a configuration with %s', async (_name, config, expected) => {
-    vi.mocked(fetchFail2banStatus).mockResolvedValue({
-      state: 'running',
-      jails: [
-        {
-          name: 'sshd',
-          currentlyFailed: 0,
-          totalFailed: 0,
-          totalBanned: 0,
-          bannedIps: [],
-          bans: [],
-          config: {
-            maxRetry: 5,
-            findTime: 3600,
-            banTime: 3600,
-            banTimeIncrement: true,
-            maxBanTime: 604800,
-            ignoredIps: ['::1'],
-            ...config,
-          },
-        },
-      ],
-    });
-    await openFail2banTab();
-    expect(await screen.findByTestId('fail2ban-jail-sshd')).toHaveTextContent(
-      expected,
+    expect(screen.getByTestId('fail2ban-jail-sshd')).toHaveTextContent(
+      'Status for the jail: sshd |- FilterKonfigurationDie Konfiguration konnte nicht gelesen werden.',
     );
   });
 
