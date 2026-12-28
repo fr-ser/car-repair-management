@@ -67,6 +67,34 @@ describe('validate config', () => {
     }
   });
 
+  it.each([
+    ['true', true],
+    ['false', false],
+    [undefined, false],
+  ])('reads the switch %s as %s', (value, expected) => {
+    const names = [
+      'BLOCK_NON_BROWSERS',
+      'DISABLE_REQUEST_LOGGING',
+      'LOG_ASSET_REQUESTS',
+    ] as const;
+    const config = validate({
+      ...env,
+      ...Object.fromEntries(names.map((name) => [name, value])),
+    });
+    expect(names.map((name) => config[name])).toEqual(
+      names.map(() => expected),
+    );
+  });
+
+  it('reads the public HTTPS port, by default 443', () => {
+    expect(
+      validate({ ...env, HTTPS_PUBLIC_PORT: undefined }).HTTPS_PUBLIC_PORT,
+    ).toBe(443);
+    expect(
+      validate({ ...env, HTTPS_PUBLIC_PORT: '8443' }).HTTPS_PUBLIC_PORT,
+    ).toBe(8443);
+  });
+
   it('accepts only an http(s) URL for PUBLIC_URL', () => {
     expect(() =>
       validate({ ...env, PUBLIC_URL: 'https://example.com' }),
