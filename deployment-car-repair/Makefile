@@ -29,6 +29,7 @@ update: prepare-next
 	$(MAKE) start-production
 	$(MAKE) ensure-boot-startup
 	$(MAKE) fail2ban-reload
+	$(MAKE) delete-outdated
 
 # Checks that the .env and the database exist, as the app would create an empty database, and creates the log.
 prepare-data: stop-production
@@ -73,7 +74,13 @@ restart-after-failure:
 	-$(MAKE) fail2ban-reload
 	@exit 1
 
-prepare-next:
+# Deleting an install takes the Raspberry Pi about 20 seconds because of its node_modules,
+# so activate-next only moves the outdated backup aside, and it is deleted while the app is running.
+delete-outdated:
+	rm -rf ~/apps/outdated-car-repair
+
+# An upgrade that failed after activate-next leaves the outdated backup behind, and activate-next needs its place.
+prepare-next: delete-outdated
 	@# Hardlink node_modules from the current install instead of copying — near-instant, no extra disk usage.
 	@# -P keeps symlinks (e.g. node_modules/.bin) as symlinks; plain -rl would hardlink their targets instead.
 	cp -rlP ~/apps/car-repair/node_modules ~/apps/next-car-repair
@@ -92,7 +99,7 @@ stop-production:
 	pm2 delete car-repair || true
 
 activate-next:
-	rm -rf ~/apps/backup-car-repair
+	if [ -e ~/apps/backup-car-repair ]; then mv ~/apps/backup-car-repair ~/apps/outdated-car-repair; fi
 	mv ~/apps/car-repair ~/apps/backup-car-repair
 	mv ~/apps/next-car-repair ~/apps/car-repair
 	@# Without migrations the database stays as it is, and a revert keeps it.
