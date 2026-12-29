@@ -58,12 +58,29 @@ test('an aborted order is not offered again', async ({ page }) => {
 
 test('a new order survives an expired login', async ({ page, context }) => {
   const title = `Expired login ${Date.now()}`;
+  // the form searches the cars of the picked client with a delay; without a login this search
+  // would lead to the login page before the order is saved, so it has to be done by then
+  const lastSearch = page.waitForResponse((response) => {
+    const { pathname, searchParams } = new URL(response.url());
+    return (
+      pathname === '/api/cars' &&
+      searchParams.has('search') &&
+      searchParams.has('clientId')
+    );
+  });
   await fillNewOrder(page, title, '23022026');
+  await lastSearch;
 
   // the browser asks before it leaves the form for the login page
   page.on('dialog', (dialog) => dialog.accept());
   await context.clearCookies();
+  const saveResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/orders',
+  );
   await page.getByTestId('button-order-save').click();
+  expect((await saveResponse).status()).toBe(401);
   await expect(page).toHaveURL(/\/login\?from=/);
 
   await page.getByLabel('Benutzername').fill(USER_NAME);
