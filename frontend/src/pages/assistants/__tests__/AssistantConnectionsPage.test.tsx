@@ -26,7 +26,7 @@ const connection = {
   lastUsedAt: '2026-12-02T10:00:00.000Z',
 };
 
-function renderPage(role: UserRole = 'user') {
+function renderPage(role: UserRole = 'administration') {
   vi.mocked(fetchCurrentUser).mockResolvedValue({ userName: 'someone', role });
   renderWithQueryClient(
     <MemoryRouter initialEntries={['/assistants']}>
@@ -56,13 +56,19 @@ describe('AssistantConnectionsPage', () => {
     expect(
       await screen.findByText('https://example.com/api/mcp'),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Login:/)).toBeNull();
+    expect(screen.getByText('Login: workshop')).toBeInTheDocument();
   });
 
-  it('shows the administration the login of each assistant', async () => {
-    renderPage('administration');
-    expect(await screen.findByText('Login: workshop')).toBeInTheDocument();
-  });
+  it.each(['user', 'readonly'] as const)(
+    'does not show the assistants to the role %s',
+    async (role) => {
+      renderPage(role);
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'nur für die Administration',
+      );
+      expect(fetchAssistantConnections).not.toHaveBeenCalled();
+    },
+  );
 
   it('disconnects an assistant after a confirmation', async () => {
     renderPage();

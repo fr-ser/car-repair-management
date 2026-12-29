@@ -42,7 +42,26 @@ describe('MenuBar assistants item', () => {
     );
   }
 
-  it('leads to the connected assistants when they are turned on', async () => {
+  it.each(['user', 'readonly'] as const)(
+    'is hidden from the role %s',
+    async (role) => {
+      mockRole(role);
+      vi.mocked(fetchAppInfo).mockResolvedValue({
+        publicUrl: null,
+        mcpUrl: 'https://example.com/api/mcp',
+      });
+      renderMenuBar();
+
+      await vi.waitFor(() => expect(fetchAppInfo).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(
+        screen.queryByRole('button', { name: 'KI-Assistenten' }),
+      ).toBeNull();
+    },
+  );
+
+  it('leads the administration to the connected assistants', async () => {
+    mockRole('administration');
     vi.mocked(fetchAppInfo).mockResolvedValue({
       publicUrl: null,
       mcpUrl: 'https://example.com/api/mcp',
@@ -56,10 +75,11 @@ describe('MenuBar assistants item', () => {
   });
 
   it('is hidden when assistants are turned off', async () => {
+    mockRole('administration');
     renderMenuBar();
 
+    await screen.findByRole('button', { name: 'Debug' });
     await vi.waitFor(() => expect(fetchAppInfo).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole('button', { name: 'KI-Assistenten' })).toBeNull();
   });
 });

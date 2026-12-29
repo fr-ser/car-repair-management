@@ -11,8 +11,8 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 
-import { AllowReadOnly, Public } from '@/src/auth/auth.decorator';
-import { AuthenticatedUser } from '@/src/auth/auth.dto';
+import { AllowReadOnly, Public, Roles } from '@/src/auth/auth.decorator';
+import { ADMINISTRATION_ROLE, AuthenticatedUser } from '@/src/auth/auth.dto';
 
 import { McpEnabledGuard } from './mcp-enabled.guard';
 import { OAuthParams } from './oauth-params.decorator';
@@ -53,15 +53,17 @@ export class OAuthController {
   }
 
   @Get('connections')
-  listConnections(@Req() request: Request) {
-    return this.oauthService.listConnections(request.user as AuthenticatedUser);
+  @Roles(ADMINISTRATION_ROLE)
+  listConnections() {
+    return this.oauthService.listConnections();
   }
 
   @HttpCode(204)
   @Delete('connections/:id')
-  @AllowReadOnly() // changes no data of the shop, and this user can only end their own connections
+  @Roles(ADMINISTRATION_ROLE)
   disconnect(@Param('id') id: string, @Req() request: Request) {
-    return this.oauthService.disconnect(id, request.user as AuthenticatedUser);
+    const { userName } = request.user as AuthenticatedUser;
+    return this.oauthService.disconnect(id, userName);
   }
 
   @Public()

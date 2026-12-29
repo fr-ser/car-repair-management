@@ -602,34 +602,25 @@ describe('MCP with OAuth e2e', () => {
       );
     });
 
-    it('lists the assistants of the user, and all for the administration', async () => {
+    it('lists the assistants of all users', async () => {
       await connect();
       const id = await connectionId();
-      const connection = {
-        id,
-        shortId: id.slice(0, 8),
-        clientName: 'Claude',
-        userName: app.env('USERNAME'),
-      };
 
-      const own: object[] = await app
-        .asUser()
+      const connections: object[] = await app
+        .asAdministration()
         .get('/api/oauth/connections')
         .expectStatus(200)
         .returns('res.body');
-      expect(own).toEqual([
+      expect(connections).toEqual([
         {
-          ...connection,
+          id,
+          shortId: id.slice(0, 8),
+          clientName: 'Claude',
+          userName: app.env('USERNAME'),
           createdAt: expect.any(String),
           lastUsedAt: expect.any(String),
         },
       ]);
-      await app
-        .asAdministration()
-        .get('/api/oauth/connections')
-        .expectJsonLike([connection]);
-      await app.asReadOnly().get('/api/oauth/connections').expectJson([]);
-      await pactum.spec().get('/api/oauth/connections').expectStatus(401);
     });
 
     it('does not list assistants that lost their access', async () => {
@@ -637,7 +628,7 @@ describe('MCP with OAuth e2e', () => {
       await app.prisma.oAuthGrant.updateMany({
         data: { credentialsHash: 'hash of the earlier password' },
       });
-      await app.asUser().get('/api/oauth/connections').expectJson([]);
+      await app.asAdministration().get('/api/oauth/connections').expectJson([]);
     });
 
     it('ends the access of one assistant at once and keeps the others', async () => {
@@ -646,7 +637,7 @@ describe('MCP with OAuth e2e', () => {
       const second = await connect();
 
       await app
-        .asUser()
+        .asAdministration()
         .delete(`/api/oauth/connections/${id}`)
         .expectStatus(204);
 
@@ -656,21 +647,25 @@ describe('MCP with OAuth e2e', () => {
         .expectJsonLike({ error: 'invalid_grant' });
       await listTools(second.tokens.access_token).expectStatus(200);
       await app
-        .asUser()
+        .asAdministration()
         .delete(`/api/oauth/connections/${id}`)
         .expectStatus(404);
     });
 
-    it('lets only the user and the administration disconnect an assistant', async () => {
+    it('lets only the administration list and disconnect assistants', async () => {
       const { tokens } = await connect();
-      const path = `/api/oauth/connections/${await connectionId()}`;
+      const path = '/api/oauth/connections';
+      const connectionPath = `${path}/${await connectionId()}`;
 
-      await pactum.spec().delete(path).expectStatus(401);
-      await app.asReadOnly().delete(path).expectStatus(404);
+      await pactum.spec().get(path).expectStatus(401);
+      await pactum.spec().delete(connectionPath).expectStatus(401);
+      // also not the user who connected it
+      await app.asUser().get(path).expectStatus(403);
+      await app.asUser().delete(connectionPath).expectStatus(403);
+      await app.asReadOnly().get(path).expectStatus(403);
+      await app.asReadOnly().delete(connectionPath).expectStatus(403);
+
       await listTools(tokens.access_token).expectStatus(200);
-
-      await app.asAdministration().delete(path).expectStatus(204);
-      await listTools(tokens.access_token).expectStatus(401);
     });
 
     it('stores the last use, at most once a minute', async () => {

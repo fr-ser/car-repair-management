@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -34,7 +35,11 @@ const administration: CurrentUser = {
 /** Renders the page and waits until the role of the user is known */
 async function renderAs(user: CurrentUser) {
   vi.mocked(fetchCurrentUser).mockResolvedValue(user);
-  renderWithQueryClient(<DebugPage />);
+  renderWithQueryClient(
+    <MemoryRouter>
+      <DebugPage />
+    </MemoryRouter>,
+  );
   await screen.findByText(/Debug/);
   await vi.waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
 }

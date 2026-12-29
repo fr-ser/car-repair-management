@@ -1,7 +1,12 @@
 import { type Page, expect, test } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
-import { PASS_WORD, USER_NAME } from './config';
+import {
+  ADMINISTRATION_PASS_WORD,
+  ADMINISTRATION_USER_NAME,
+  PASS_WORD,
+  USER_NAME,
+} from './config';
 
 const CALLBACK = 'http://localhost:3118/callback';
 const VERIFIER = 'a-code-verifier-of-at-least-43-characters-0123456789';
@@ -69,7 +74,7 @@ test.describe('signed out', () => {
   });
 });
 
-test('disconnects one assistant on the page of the connected ones', async ({
+test('lets the administration disconnect the assistant of a user', async ({
   page,
 }) => {
   // other tests connect assistants at the same time, so this one is found by its name
@@ -100,7 +105,19 @@ test('disconnects one assistant on the page of the connected ones', async ({
   };
   expect(await requestStatus()).toBe(200);
 
-  await page.goto('/');
+  // the user does not see the page of the assistants, only the administration
+  await page.goto('/assistants');
+  await expect(page.getByRole('alert')).toContainText(
+    'nur für die Administration',
+  );
+  await expect(
+    page.getByRole('button', { name: 'KI-Assistenten' }),
+  ).toBeHidden();
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await page.getByLabel('Benutzername').fill(ADMINISTRATION_USER_NAME);
+  await page.getByLabel('Passwort').fill(ADMINISTRATION_PASS_WORD);
+  await page.getByTestId('login-button').click();
   await page.getByRole('button', { name: 'KI-Assistenten' }).click();
   const row = page.getByRole('listitem').filter({ hasText: name });
   await expect(row).toBeVisible();

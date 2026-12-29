@@ -18,6 +18,7 @@ const en: typeof de = {
     signOut: 'Sign out',
   },
   common: {
+    administrationOnly: 'This page is only available to the administration.',
     cancel: 'Cancel',
     confirm: 'Confirm',
     close: 'Close',
@@ -322,7 +323,6 @@ const en: typeof de = {
   },
   debug: {
     title: 'Debug',
-    administrationOnly: 'This page is only available to the administration.',
     refresh: 'Refresh',
     lines_one: '{{count}} line',
     lines_other: '{{count}} lines',

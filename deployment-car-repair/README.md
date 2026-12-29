@@ -495,8 +495,8 @@ Programs on the user's own computer (`http://localhost`) are always allowed.
 
 ### Disconnecting an assistant
 
-- The page "KI-Assistenten" of the web interface (the robot icon, or the last item of the menu on a phone) lists the connected assistants of the login with their last use, and disconnects each of them at once.
-  The administration sees the assistants of all logins there.
+- The page "KI-Assistenten" of the web interface (the robot icon, or the last item of the menu on a phone) lists the connected assistants of all logins with their last use, and disconnects each of them at once.
+  Only the administration sees it.
 - An assistant that is not used for 30 days has to be connected again.
 - Changing the password of a login disconnects all assistants that were connected with it.
 - Without `MCP_PUBLIC_URL`, no assistant has access.

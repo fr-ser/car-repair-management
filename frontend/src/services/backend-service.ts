@@ -493,7 +493,7 @@ export type AssistantConnection = {
   lastUsedAt: string;
 };
 
-/** The assistants of the signed-in user, or all of them for the administration */
+/** The assistants of all users, only for the administration */
 export function fetchAssistantConnections() {
   return apiFetch<AssistantConnection[]>('/api/oauth/connections');
 }
