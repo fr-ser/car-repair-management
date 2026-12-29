@@ -13,5 +13,7 @@ export const ACCESS_TOKEN_LIFETIME_S = 60 * 60;
 /** An assistant that is not used for this long has to be connected again */
 export const GRANT_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 export const AUTHORIZATION_CODE_LIFETIME_MS = 60 * 1000;
+/** The last use is stored at most this often, to spare the SD card of the production machine */
+export const LAST_USE_INTERVAL_MS = 60 * 1000;
 /** How long a replaced refresh token still works, for an assistant that did not receive the new one */
 export const REFRESH_RETRY_MS = 2 * 60 * 1000;

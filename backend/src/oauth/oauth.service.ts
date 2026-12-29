@@ -1,11 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, createHmac, randomBytes } from 'crypto';
 
 import { OAuthGrant } from '@/src/generated/prisma/client';
 
-import { AuthenticatedUser } from '@/src/auth/auth.dto';
+import { ADMINISTRATION_ROLE, AuthenticatedUser } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { safeCompare } from '@/src/auth/basic-auth';
 import { isLoopbackUrl } from '@/src/config';
@@ -16,6 +16,7 @@ import {
   ACCESS_TOKEN_LIFETIME_S,
   AUTHORIZATION_CODE_LIFETIME_MS,
   GRANT_LIFETIME_MS,
+  LAST_USE_INTERVAL_MS,
   MCP_URL_PATH,
   READ_SCOPE,
   REFRESH_RETRY_MS,
@@ -23,6 +24,8 @@ import {
 import {
   AuthorizationRequestDto,
   AuthorizationRequestInfo,
+  Connection,
+  ConnectionInfo,
   RegisterClientDto,
   TokenRequestDto,
   TokenResponse,
@@ -39,6 +42,7 @@ type AuthorizationCode = {
 };
 
 const sha256 = (value: string) => createHash('sha256').update(value);
+const shortId = (id: string) => id.slice(0, 8);
 const randomToken = () => randomBytes(32).toString('base64url');
 
 /**
@@ -144,10 +148,10 @@ export class OAuthService {
       : this.exchangeCode(dto);
   }
 
-  /** The user who connected the assistant with this access token, or undefined if it is not valid (any more) */
+  /** The connection of this access token and its user, or undefined if it is not valid (any more) */
   async verifyAccessToken(
     token: string,
-  ): Promise<AuthenticatedUser | undefined> {
+  ): Promise<{ user: AuthenticatedUser; connection: Connection } | undefined> {
     let payload: { grantId: string; iat: number; exp: number };
     try {
       payload = await this.jwt.verifyAsync(token, {
@@ -163,12 +167,57 @@ export class OAuthService {
     const user = grant && this.activeUser(grant);
     if (!user) return undefined;
     return {
-      sub: 0,
-      userName: user.userName,
-      role: user.role,
-      iat: payload.iat,
-      exp: payload.exp,
+      user: {
+        sub: 0,
+        userName: user.userName,
+        role: user.role,
+        iat: payload.iat,
+        exp: payload.exp,
+      },
+      connection: { id: grant.id, clientName: grant.clientName },
     };
+  }
+
+  /** The assistants that still have access, the last used first: those of the user, or all for the administration */
+  async listConnections(user: AuthenticatedUser): Promise<ConnectionInfo[]> {
+    const grants = await this.prisma.oAuthGrant.findMany({
+      where: this.visibleTo(user),
+      orderBy: { lastUsedAt: 'desc' },
+    });
+    return grants
+      .filter((grant) => this.activeUser(grant))
+      .map(({ id, clientName, userName, createdAt, lastUsedAt }) => ({
+        id,
+        shortId: shortId(id),
+        clientName,
+        userName,
+        createdAt,
+        lastUsedAt,
+      }));
+  }
+
+  /** Ends the access at once, as every request looks up its connection */
+  async disconnect(id: string, user: AuthenticatedUser): Promise<void> {
+    const grant = await this.prisma.oAuthGrant.findFirst({
+      where: { ...this.visibleTo(user), id },
+    });
+    if (!grant) throw new NotFoundException('Connection not found');
+    await this.prisma.oAuthGrant.deleteMany({ where: { id } });
+    this.logger.log(
+      `${user.userName} disconnected ${describeConnection(grant)} of ${grant.userName}`,
+    );
+  }
+
+  async recordUse({ id }: Connection): Promise<void> {
+    const now = Date.now();
+    await this.prisma.oAuthGrant.updateMany({
+      where: { id, lastUsedAt: { lt: new Date(now - LAST_USE_INTERVAL_MS) } },
+      data: { lastUsedAt: new Date(now) },
+    });
+  }
+
+  private visibleTo(user: AuthenticatedUser): { userName?: string } {
+    return user.role === ADMINISTRATION_ROLE ? {} : { userName: user.userName };
   }
 
   private async exchangeCode(dto: TokenRequestDto): Promise<TokenResponse> {
@@ -209,7 +258,9 @@ export class OAuthService {
       },
     });
     const host = new URL(code.redirectUri).hostname;
-    this.logger.log(`${code.userName} connected "${clientName}" (${host})`);
+    this.logger.log(
+      `${code.userName} connected ${describeConnection(grant)}, which returned to ${host}`,
+    );
     return this.tokenResponse(grant.id, refreshToken);
   }
 
@@ -232,11 +283,12 @@ export class OAuthService {
       if (!grant) return undefined;
 
       const isReplaced = grant.refreshTokenHash !== tokenHash;
-      const isRetry = Date.now() - grant.updatedAt.getTime() < REFRESH_RETRY_MS;
+      const isRetry =
+        Date.now() - grant.refreshedAt.getTime() < REFRESH_RETRY_MS;
       if ((isReplaced && !isRetry) || !this.activeUser(grant)) {
         await tx.oAuthGrant.delete({ where: { id: grant.id } });
         this.logger.warn(
-          `Disconnected "${grant.clientName}" of ${grant.userName}: ` +
+          `Disconnected ${describeConnection(grant)} of ${grant.userName}: ` +
             (isReplaced ? 'refresh token used again' : 'no longer valid'),
         );
         return undefined;
@@ -246,9 +298,13 @@ export class OAuthService {
         data: {
           refreshTokenHash: sha256(newToken).digest('hex'),
           previousRefreshTokenHash: grant.refreshTokenHash,
+          refreshedAt: new Date(),
           expiresAt: new Date(Date.now() + GRANT_LIFETIME_MS),
         },
       });
+      this.logger.log(
+        `${describeConnection(grant)} of ${grant.userName} got new tokens`,
+      );
       return grant.id;
     });
 
@@ -354,6 +410,11 @@ export class OAuthService {
       .update(`oauth-${purpose}`)
       .digest('hex');
   }
+}
+
+/** An assistant in the log, with the start of the connection id, as one user can connect several */
+export function describeConnection({ id, clientName }: Connection): string {
+  return `"${clientName}" (${shortId(id)})`;
 }
 
 /** Programs on the user's computer listen on a different port every time (RFC 8252, section 7.3) */

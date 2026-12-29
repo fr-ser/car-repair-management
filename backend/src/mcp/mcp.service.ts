@@ -6,11 +6,14 @@ import { z } from 'zod';
 import { Prisma } from '@/src/generated/prisma/client';
 
 import { ArticlesService } from '@/src/articles/articles.service';
+import { AuthenticatedUser } from '@/src/auth/auth.dto';
 import { CarsQueryDto } from '@/src/cars/cars.dto';
 import { CarsService } from '@/src/cars/cars.service';
 import { ClientsService } from '@/src/clients/clients.service';
 import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
 import { DocumentsService } from '@/src/documents/documents.service';
+import { Connection } from '@/src/oauth/oauth.dto';
+import { OAuthService, describeConnection } from '@/src/oauth/oauth.service';
 import {
   NotInvoicedOrdersQueryDto,
   OrdersListQueryDto,
@@ -35,6 +38,9 @@ const pagination = {
 const search = (fields: string) =>
   z.string().optional().describe(`Text contained in ${fields}`);
 
+/** Set by McpAuthGuard */
+type McpAccess = { user: AuthenticatedUser; connection: Connection };
+
 type ToolConfig<Input extends z.ZodObject> = {
   /** Shown to the user, so in German */
   title: string;
@@ -47,7 +53,7 @@ export class McpService implements OnModuleDestroy {
   private readonly logger = new Logger(McpService.name);
 
   private readonly handler = createMcpHandler(
-    ({ authInfo }) => this.createServer(String(authInfo?.extra?.userName)),
+    ({ authInfo }) => this.createServer(authInfo?.extra as McpAccess),
     { onerror: (error) => this.logger.warn(`MCP: ${error.message}`) },
   );
 
@@ -55,6 +61,7 @@ export class McpService implements OnModuleDestroy {
   readonly handle = toNodeHandler(this.handler);
 
   constructor(
+    private oauthService: OAuthService,
     private articles: ArticlesService,
     private cars: CarsService,
     private clients: ClientsService,
@@ -67,7 +74,7 @@ export class McpService implements OnModuleDestroy {
   }
 
   /** The tools may only read: every MCP request is a POST, so the guards cannot tell apart what changes data */
-  private createServer(userName: string): McpServer {
+  private createServer({ user, connection }: McpAccess): McpServer {
     const server = new McpServer(
       { name: 'car-repair-management', title: 'Werkstatt', version: '1.0.0' },
       { instructions: INSTRUCTIONS },
@@ -90,8 +97,11 @@ export class McpService implements OnModuleDestroy {
           },
         },
         async (input) => {
-          this.logger.log(`Tool ${name} for ${userName}`);
+          this.logger.log(
+            `Tool ${name} for ${user.userName} via ${describeConnection(connection)}`,
+          );
           try {
+            await this.oauthService.recordUse(connection);
             const result = await read(input as z.output<Input>);
             return {
               content: [{ type: 'text', text: JSON.stringify(result) }],

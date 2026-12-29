@@ -8,6 +8,8 @@ CREATE TABLE "OAuthGrant" (
     "refreshTokenHash" TEXT NOT NULL,
     "previousRefreshTokenHash" TEXT,
     "expiresAt" DATETIME NOT NULL,
+    "refreshedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "lastUsedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL
 );

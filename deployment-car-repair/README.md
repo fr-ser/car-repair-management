@@ -495,9 +495,18 @@ Programs on the user's own computer (`http://localhost`) are always allowed.
 
 ### Disconnecting an assistant
 
+- The page "KI-Assistenten" of the web interface (the robot icon, or the last item of the menu on a phone) lists the connected assistants of the login with their last use, and disconnects each of them at once.
+  The administration sees the assistants of all logins there.
 - An assistant that is not used for 30 days has to be connected again.
 - Changing the password of a login disconnects all assistants that were connected with it.
 - Without `MCP_PUBLIC_URL`, no assistant has access.
 
-The log shows each connection (`/api/logs?grep=OAuthService`) and each use of a tool with the user (`/api/logs?grep=McpService`), but not what was searched for.
-The table `OAuthGrant` lists the connected assistants.
+### Assistants in the log
+
+One login can connect several assistants, so the log names each one with the start of its connection id, which the page "KI-Assistenten" shows too:
+
+- `/api/logs?grep=McpService` lists each use of a tool, e.g. `Tool search_clients for <login> via "Claude" (3f2a91c4)`, but not what was searched for.
+- `/api/logs?grep=OAuthService` lists when an assistant was connected, got new tokens or was disconnected.
+- `/api/logs?grep=3f2a91c4` lists everything about one assistant.
+
+The request lines of `/api/mcp` only show the login.

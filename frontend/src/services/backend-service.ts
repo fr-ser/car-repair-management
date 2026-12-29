@@ -449,6 +449,8 @@ export function fetchFail2banStatus() {
 export type AppInfo = {
   /** Address of the app by domain (PUBLIC_URL on the server), or null if not configured */
   publicUrl: string | null;
+  /** Address that AI assistants connect to, or null if that is off */
+  mcpUrl: string | null;
 };
 
 export function fetchAppInfo() {
@@ -475,4 +477,27 @@ export function allowAssistantAccess(search: string) {
     method: 'POST',
     body: JSON.stringify(Object.fromEntries(new URLSearchParams(search))),
   });
+}
+
+/** An AI assistant that has access to the data */
+export type AssistantConnection = {
+  id: string;
+  /** The start of the id, which the log of the backend shows */
+  shortId: string;
+  clientName: string;
+  /** The login it was connected with */
+  userName: string;
+  /** ISO timestamp */
+  createdAt: string;
+  /** ISO timestamp, to the minute */
+  lastUsedAt: string;
+};
+
+/** The assistants of the signed-in user, or all of them for the administration */
+export function fetchAssistantConnections() {
+  return apiFetch<AssistantConnection[]>('/api/oauth/connections');
+}
+
+export function disconnectAssistant(id: string) {
+  return apiFetch<void>(`/api/oauth/connections/${id}`, { method: 'DELETE' });
 }

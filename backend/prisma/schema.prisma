@@ -209,7 +209,9 @@ model OAuthGrant {
   refreshTokenHash         String  @unique
   previousRefreshTokenHash String? @unique // recognizes the use of a replaced token
 
-  expiresAt DateTime // moves on with every refresh
+  expiresAt   DateTime // moves on with every refresh
+  refreshedAt DateTime @default(now()) // when the refresh token was replaced
+  lastUsedAt  DateTime @default(now()) // to the minute
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

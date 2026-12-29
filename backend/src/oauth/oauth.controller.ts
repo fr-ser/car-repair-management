@@ -1,8 +1,10 @@
 import {
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
+  Param,
   Post,
   Req,
   UseGuards,
@@ -48,6 +50,18 @@ export class OAuthController {
   ) {
     const { userName } = request.user as AuthenticatedUser;
     return { redirectTo: await this.oauthService.approve(dto, userName) };
+  }
+
+  @Get('connections')
+  listConnections(@Req() request: Request) {
+    return this.oauthService.listConnections(request.user as AuthenticatedUser);
+  }
+
+  @HttpCode(204)
+  @Delete('connections/:id')
+  @AllowReadOnly() // changes no data of the shop, and this user can only end their own connections
+  disconnect(@Param('id') id: string, @Req() request: Request) {
+    return this.oauthService.disconnect(id, request.user as AuthenticatedUser);
   }
 
   @Public()

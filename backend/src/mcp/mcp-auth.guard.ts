@@ -24,8 +24,8 @@ export class McpAuthGuard implements CanActivate {
     const request = http.getRequest<Request & { auth?: AuthInfo }>();
     const token =
       request.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
-    const user = token && (await this.oauthService.verifyAccessToken(token));
-    if (!user) {
+    const access = token && (await this.oauthService.verifyAccessToken(token));
+    if (!access) {
       // tells the assistant where to log in
       const metadataUrl = `${this.oauthService.baseUrl}/${OAUTH_WELL_KNOWN_PATH}protected-resource${MCP_URL_PATH}`;
       const error = token ? ', error="invalid_token"' : '';
@@ -37,12 +37,12 @@ export class McpAuthGuard implements CanActivate {
         );
       throw new UnauthorizedException();
     }
-    request.user = user; // for the request log
+    request.user = access.user; // for the request log
     request.auth = {
       token,
-      clientId: '',
+      clientId: access.connection.id,
       scopes: [READ_SCOPE],
-      extra: { userName: user.userName },
+      extra: access,
     };
     return true;
   }

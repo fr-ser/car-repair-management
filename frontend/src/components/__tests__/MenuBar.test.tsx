@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   UserRole,
+  fetchAppInfo,
   fetchCurrentUser,
   signOut,
 } from '@/src/services/backend-service';
@@ -12,6 +13,7 @@ import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 import MenuBar from '../MenuBar';
 
 vi.mock('@/src/services/backend-service', () => ({
+  fetchAppInfo: vi.fn(),
   fetchCurrentUser: vi.fn(),
   signOut: vi.fn(),
 }));
@@ -28,6 +30,38 @@ function mockRole(role: UserRole) {
 
 beforeEach(() => {
   mockRole('user');
+  vi.mocked(fetchAppInfo).mockResolvedValue({ publicUrl: null, mcpUrl: null });
+});
+
+describe('MenuBar assistants item', () => {
+  function renderMenuBar() {
+    renderWithQueryClient(
+      <MemoryRouter>
+        <MenuBar />
+      </MemoryRouter>,
+    );
+  }
+
+  it('leads to the connected assistants when they are turned on', async () => {
+    vi.mocked(fetchAppInfo).mockResolvedValue({
+      publicUrl: null,
+      mcpUrl: 'https://example.com/api/mcp',
+    });
+    renderMenuBar();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'KI-Assistenten' }),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith('/assistants');
+  });
+
+  it('is hidden when assistants are turned off', async () => {
+    renderMenuBar();
+
+    await vi.waitFor(() => expect(fetchAppInfo).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole('button', { name: 'KI-Assistenten' })).toBeNull();
+  });
 });
 
 describe('MenuBar debug item', () => {

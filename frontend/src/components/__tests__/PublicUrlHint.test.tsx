@@ -38,6 +38,7 @@ describe('PublicUrlHint on access by IP address', () => {
   it('links to the same page on the public URL', async () => {
     vi.mocked(fetchAppInfo).mockResolvedValue({
       publicUrl: 'https://example.com',
+      mcpUrl: null,
     });
     renderAt('/orders?search=a');
 
@@ -53,7 +54,7 @@ describe('PublicUrlHint on access by IP address', () => {
     'with the public URL %s remembers %s for the login page',
     async (publicUrl, remembered) => {
       localStorage.setItem('public-url', 'https://old.example.com');
-      vi.mocked(fetchAppInfo).mockResolvedValue({ publicUrl });
+      vi.mocked(fetchAppInfo).mockResolvedValue({ publicUrl, mcpUrl: null });
       renderAt('/orders');
 
       await vi.waitFor(() => expect(rememberedPublicUrl()).toBe(remembered));
@@ -63,6 +64,7 @@ describe('PublicUrlHint on access by IP address', () => {
   it('can be closed', async () => {
     vi.mocked(fetchAppInfo).mockResolvedValue({
       publicUrl: 'https://example.com',
+      mcpUrl: null,
     });
     renderAt('/orders');
 
@@ -71,7 +73,10 @@ describe('PublicUrlHint on access by IP address', () => {
   });
 
   it('shows nothing without a public URL', async () => {
-    vi.mocked(fetchAppInfo).mockResolvedValue({ publicUrl: null });
+    vi.mocked(fetchAppInfo).mockResolvedValue({
+      publicUrl: null,
+      mcpUrl: null,
+    });
     renderAt('/orders');
 
     await vi.waitFor(() => expect(fetchAppInfo).toHaveBeenCalled());

@@ -15,6 +15,7 @@ const de = {
     documents: 'Dokumente',
     articles: 'Artikel',
     debug: 'Debug',
+    assistants: 'KI-Assistenten',
     signOut: 'Abmelden',
   },
   common: {
@@ -55,6 +56,20 @@ const de = {
     failed: 'Login fehlgeschlagen',
     forwarded:
       'Sie wurden zur sicheren Adresse {{host}} weitergeleitet. Bitte melden Sie sich hier wie gewohnt an.',
+  },
+  assistants: {
+    title: 'Verbundene KI-Assistenten',
+    hint: 'Diese Assistenten dürfen die Daten der Werkstatt lesen, aber nichts ändern.',
+    connect: 'Adresse zum Verbinden eines Assistenten:',
+    empty: 'Es ist kein Assistent verbunden.',
+    user: 'Login: {{userName}}',
+    connectedAt: 'Verbunden: {{date}}',
+    lastUsedAt: 'Zuletzt benutzt: {{date}} ({{relative}})',
+    disconnect: 'Trennen',
+    disconnected: 'Der Assistent wurde getrennt',
+    disconnectTitle: '„{{name}}“ ({{id}}) trennen',
+    disconnectMessage:
+      'Der Assistent kann danach nicht mehr auf die Daten zugreifen, bis er neu verbunden wird.',
   },
   assistantAccess: {
     title: 'KI-Assistenten verbinden',

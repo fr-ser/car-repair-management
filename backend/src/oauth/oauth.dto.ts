@@ -100,6 +100,18 @@ export type AuthorizationRequestInfo = {
   cancelUrl: string;
 };
 
+/** An assistant that a user connected; the id is that of its OAuthGrant */
+export type Connection = { id: string; clientName: string };
+
+/** A connection as the web interface shows it */
+export type ConnectionInfo = Connection & {
+  /** The start of the id, which the log shows */
+  shortId: string;
+  userName: string;
+  createdAt: Date;
+  lastUsedAt: Date;
+};
+
 export type TokenResponse = {
   access_token: string;
   token_type: 'Bearer';

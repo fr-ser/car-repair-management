@@ -6,6 +6,7 @@ import {
   StreamableHTTPClientTransport,
   UnauthorizedError,
 } from '@modelcontextprotocol/client';
+import { Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'crypto';
 import pactum from 'pactum';
@@ -560,6 +561,141 @@ describe('MCP with OAuth e2e', () => {
       await listTools(tokens.access_token)
         .expectStatus(401)
         .expectHeaderContains('www-authenticate', 'invalid_token');
+      await refresh(clientId, tokens.refresh_token).expectStatus(400);
+    });
+  });
+
+  describe('connections', () => {
+    const connectionId = async () =>
+      (await app.prisma.oAuthGrant.findFirstOrThrow()).id;
+    const callTool = (accessToken: string) =>
+      pactum
+        .spec()
+        .post('/api/mcp')
+        .withHeaders({
+          Authorization: `Bearer ${accessToken}`,
+          Accept: 'application/json, text/event-stream',
+        })
+        .withBody({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'search_clients', arguments: {} },
+        })
+        .expectStatus(200);
+
+    it('logs which assistant did what', async () => {
+      const log = vi.spyOn(Logger.prototype, 'log');
+      const { clientId, tokens } = await connect();
+      await callTool(tokens.access_token);
+      await refresh(clientId, tokens.refresh_token).expectStatus(200);
+
+      const user = app.env('USERNAME');
+      const assistant = `"Claude" (${(await connectionId()).slice(0, 8)})`;
+      const lines = log.mock.calls.map(([line]) => String(line));
+      expect(lines).toEqual(
+        expect.arrayContaining([
+          `${user} connected ${assistant}, which returned to claude.ai`,
+          `Tool search_clients for ${user} via ${assistant}`,
+          `${assistant} of ${user} got new tokens`,
+        ]),
+      );
+    });
+
+    it('lists the assistants of the user, and all for the administration', async () => {
+      await connect();
+      const id = await connectionId();
+      const connection = {
+        id,
+        shortId: id.slice(0, 8),
+        clientName: 'Claude',
+        userName: app.env('USERNAME'),
+      };
+
+      const own: object[] = await app
+        .asUser()
+        .get('/api/oauth/connections')
+        .expectStatus(200)
+        .returns('res.body');
+      expect(own).toEqual([
+        {
+          ...connection,
+          createdAt: expect.any(String),
+          lastUsedAt: expect.any(String),
+        },
+      ]);
+      await app
+        .asAdministration()
+        .get('/api/oauth/connections')
+        .expectJsonLike([connection]);
+      await app.asReadOnly().get('/api/oauth/connections').expectJson([]);
+      await pactum.spec().get('/api/oauth/connections').expectStatus(401);
+    });
+
+    it('does not list assistants that lost their access', async () => {
+      await connect();
+      await app.prisma.oAuthGrant.updateMany({
+        data: { credentialsHash: 'hash of the earlier password' },
+      });
+      await app.asUser().get('/api/oauth/connections').expectJson([]);
+    });
+
+    it('ends the access of one assistant at once and keeps the others', async () => {
+      const first = await connect();
+      const id = await connectionId();
+      const second = await connect();
+
+      await app
+        .asUser()
+        .delete(`/api/oauth/connections/${id}`)
+        .expectStatus(204);
+
+      await listTools(first.tokens.access_token).expectStatus(401);
+      await refresh(first.clientId, first.tokens.refresh_token)
+        .expectStatus(400)
+        .expectJsonLike({ error: 'invalid_grant' });
+      await listTools(second.tokens.access_token).expectStatus(200);
+      await app
+        .asUser()
+        .delete(`/api/oauth/connections/${id}`)
+        .expectStatus(404);
+    });
+
+    it('lets only the user and the administration disconnect an assistant', async () => {
+      const { tokens } = await connect();
+      const path = `/api/oauth/connections/${await connectionId()}`;
+
+      await pactum.spec().delete(path).expectStatus(401);
+      await app.asReadOnly().delete(path).expectStatus(404);
+      await listTools(tokens.access_token).expectStatus(200);
+
+      await app.asAdministration().delete(path).expectStatus(204);
+      await listTools(tokens.access_token).expectStatus(401);
+    });
+
+    it('stores the last use, at most once a minute', async () => {
+      const { tokens } = await connect();
+      const lastUse = async () =>
+        (await app.prisma.oAuthGrant.findFirstOrThrow()).lastUsedAt.getTime();
+      const connected = await lastUse();
+
+      await callTool(tokens.access_token);
+      expect(await lastUse()).toBe(connected);
+
+      vi.useFakeTimers({ toFake: ['Date'], now: connected + 61_000 });
+      await callTool(tokens.access_token);
+      expect(await lastUse()).toBeGreaterThanOrEqual(connected + 61_000);
+    });
+
+    it('still notices a replaced refresh token right after a use', async () => {
+      const { clientId, tokens } = await connect();
+      const renewed: TokenResponse = await refresh(
+        clientId,
+        tokens.refresh_token,
+      ).returns('res.body');
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 5 * 60_000 });
+      await callTool(renewed.access_token);
+
       await refresh(clientId, tokens.refresh_token).expectStatus(400);
     });
   });
