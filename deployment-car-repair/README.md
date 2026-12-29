@@ -1,5 +1,59 @@
 # Deployment
 
+## Host setup
+
+What the production machine needs to run the app, and how to set up a new one.
+The app runs as the user `pi` on a Raspberry Pi with systemd, and all files are in `/home/pi/apps`.
+
+### Required tools
+
+| Tool                                 | Needed for                                                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| SSH server                           | Deployments connect with a key (see [Release via CI](#release-via-ci))                                                          |
+| `rsync`                              | Uploads of a new version                                                                                                        |
+| `make`                               | Upgrades, reverts and the other targets of `~/apps/deployment-car-repair/Makefile`                                              |
+| `sudo` without a password            | The start after a reboot (see [Restart after a reboot](#restart-after-a-reboot)) and fail2ban (see [Permissions](#permissions)) |
+| [nvm](https://github.com/nvm-sh/nvm) | Installing Node.js where the scripts expect it                                                                                  |
+| Node.js                              | Running the app, in the version of `NODE_BIN` in [`Makefile`](./Makefile) (see [Node.js version](#nodejs-version))              |
+| PM2                                  | Keeping the app running and starting it after a reboot                                                                          |
+| certbot                              | The HTTPS certificate, optional (see [HTTPS](#https) for its setup)                                                             |
+| fail2ban                             | Blocking failed logins (see [fail2ban](#fail2ban) for its setup)                                                                |
+
+```bash
+sudo apt-get install -y rsync make
+# then install nvm as described in its README, and in a new SSH session:
+nvm install <version of NODE_BIN in the Makefile>
+nvm alias default <version of NODE_BIN in the Makefile>
+npm install -g pm2
+```
+
+The app needs no cron jobs and no `logrotate`: it runs its [scheduled tasks](#scheduled-tasks) and rotates its log itself.
+
+### First installation
+
+An upgrade reuses files of the running version, so it fails on a machine without one.
+The first version is therefore put in place by hand.
+
+1. Install the required tools above.
+   Certbot and fail2ban can wait until the app runs.
+2. Let GitHub Actions connect to the machine: set up the deploy key and the `SSH_*` secrets (see [Release via CI](#release-via-ci)).
+3. Run the `deploy` workflow with the action `upload`, or `make deploy-build` locally.
+   It creates the [data folder](#data-folder) too.
+4. Put these files on the machine:
+   - `~/apps/data/car-repair/.env` (see [Environment](#environment)), with `USE_HTTPS=false` until there is a certificate
+   - `~/apps/data/car-repair/production.db`, from a [backup on the old machine](#database-backups-on-the-server) or the folder `/backups/db` in Dropbox; without it, the next step creates an empty database
+5. Activate the uploaded version and start it:
+
+   ```bash
+   mv ~/apps/next-car-repair ~/apps/car-repair
+   cd ~/apps/car-repair && npm install --omit=dev --no-audit
+   cd ~/apps/deployment-car-repair && make migrate check-database start-production ensure-boot-startup
+   ```
+
+6. Set up [HTTPS](#https) and [fail2ban](#fail2ban).
+
+From then on, use the normal deployment.
+
 ## Environment
 
 When the environment files need to be updated it has to be done in two places:
