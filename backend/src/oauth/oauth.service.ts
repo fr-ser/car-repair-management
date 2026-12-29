@@ -5,7 +5,7 @@ import { createHash, createHmac, randomBytes } from 'crypto';
 
 import { OAuthGrant } from '@/src/generated/prisma/client';
 
-import { ADMINISTRATION_ROLE, AuthenticatedUser } from '@/src/auth/auth.dto';
+import { AuthenticatedUser } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { safeCompare } from '@/src/auth/basic-auth';
 import { isLoopbackUrl } from '@/src/config';
@@ -178,10 +178,9 @@ export class OAuthService {
     };
   }
 
-  /** The assistants that still have access, the last used first: those of the user, or all for the administration */
-  async listConnections(user: AuthenticatedUser): Promise<ConnectionInfo[]> {
+  /** The assistants that still have access, of all users, the last used first */
+  async listConnections(): Promise<ConnectionInfo[]> {
     const grants = await this.prisma.oAuthGrant.findMany({
-      where: this.visibleTo(user),
       orderBy: { lastUsedAt: 'desc' },
     });
     return grants
@@ -197,14 +196,12 @@ export class OAuthService {
   }
 
   /** Ends the access at once, as every request looks up its connection */
-  async disconnect(id: string, user: AuthenticatedUser): Promise<void> {
-    const grant = await this.prisma.oAuthGrant.findFirst({
-      where: { ...this.visibleTo(user), id },
-    });
+  async disconnect(id: string, disconnectedBy: string): Promise<void> {
+    const grant = await this.prisma.oAuthGrant.findUnique({ where: { id } });
     if (!grant) throw new NotFoundException('Connection not found');
     await this.prisma.oAuthGrant.deleteMany({ where: { id } });
     this.logger.log(
-      `${user.userName} disconnected ${describeConnection(grant)} of ${grant.userName}`,
+      `${disconnectedBy} disconnected ${describeConnection(grant)} of ${grant.userName}`,
     );
   }
 
@@ -214,10 +211,6 @@ export class OAuthService {
       where: { id, lastUsedAt: { lt: new Date(now - LAST_USE_INTERVAL_MS) } },
       data: { lastUsedAt: new Date(now) },
     });
-  }
-
-  private visibleTo(user: AuthenticatedUser): { userName?: string } {
-    return user.role === ADMINISTRATION_ROLE ? {} : { userName: user.userName };
   }
 
   private async exchangeCode(dto: TokenRequestDto): Promise<TokenResponse> {

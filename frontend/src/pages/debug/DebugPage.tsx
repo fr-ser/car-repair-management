@@ -12,13 +12,13 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
-import { FormEvent, ReactNode, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AdministrationOnly } from '@/src/components/AdministrationOnly';
 import {
   LogFilter,
   LogLevelFilter,
-  fetchCurrentUser,
   fetchLogs,
   logsUrl,
 } from '@/src/services/backend-service';
@@ -41,21 +41,6 @@ export default function DebugPage() {
       </AdministrationOnly>
     </Box>
   );
-}
-
-function AdministrationOnly({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
-  const { data: currentUser, error } = useQuery({
-    queryKey: ['current-user'],
-    queryFn: fetchCurrentUser,
-  });
-
-  if (error) return <Alert severity="error">{error.message}</Alert>;
-  if (!currentUser) return <LinearProgress />;
-  if (currentUser.role !== 'administration') {
-    return <Alert severity="info">{t('debug.administrationOnly')}</Alert>;
-  }
-  return children;
 }
 
 function DebugTabs() {

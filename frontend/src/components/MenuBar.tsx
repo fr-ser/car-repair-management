@@ -42,8 +42,9 @@ export default function MenuBar() {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const { data: currentUser } = useCurrentUser();
   const { data: appInfo } = useAppInfo();
-  // only the administration may use the debug page
-  const showDebug = currentUser?.role === 'administration';
+  // only the administration may use the debug page and the one of the AI assistants
+  const isAdministration = currentUser?.role === 'administration';
+  const showAssistants = isAdministration && !!appInfo?.mcpUrl;
 
   const navigationItems = [
     { label: t('menu.clients'), icon: <PeopleIcon />, link: '/clients' },
@@ -68,7 +69,7 @@ export default function MenuBar() {
       icon: <ArticleIcon />,
       link: '/articles',
     },
-    ...(showDebug
+    ...(isAdministration
       ? [{ label: t('menu.debug'), icon: <BugReportIcon />, link: '/debug' }]
       : []),
   ];
@@ -79,7 +80,7 @@ export default function MenuBar() {
     icon: <SmartToyIcon />,
     link: '/assistants',
   };
-  const drawerItems = appInfo?.mcpUrl
+  const drawerItems = showAssistants
     ? [...navigationItems, assistantsItem]
     : navigationItems;
 
@@ -130,7 +131,7 @@ export default function MenuBar() {
               </Button>
             ))}
           </Box>
-          {appInfo?.mcpUrl && (
+          {showAssistants && (
             <Tooltip title={assistantsItem.label}>
               <IconButton
                 aria-label={assistantsItem.label}

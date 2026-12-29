@@ -19,6 +19,7 @@ const de = {
     signOut: 'Abmelden',
   },
   common: {
+    administrationOnly: 'Diese Seite ist nur für die Administration verfügbar.',
     cancel: 'Abbrechen',
     confirm: 'Bestätigen',
     close: 'Schließen',
@@ -326,7 +327,6 @@ const de = {
   },
   debug: {
     title: 'Debug',
-    administrationOnly: 'Diese Seite ist nur für die Administration verfügbar.',
     refresh: 'Aktualisieren',
     lines_one: '{{count}} Zeile',
     lines_other: '{{count}} Zeilen',
