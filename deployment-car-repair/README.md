@@ -232,6 +232,7 @@ It then runs the pending migrations on that copy with `scripts/1970-01-01-migrat
 Without pending migrations it deletes the copy, and the live database stays as it is.
 Otherwise it checks the copy with SQLite's integrity and foreign key checks, and puts it in place of the live database, which becomes `backup-production.db`.
 Only if the migrations and checks succeed does it activate the new version and start the app again.
+The version from before the previous upgrade is moved to `~/apps/outdated-car-repair` and deleted once the app is running, because deleting it takes the Raspberry Pi about 20 seconds.
 
 If any step after stopping production fails, the new version is not activated: the previous version is started again with its untouched database, and the deployment reports the failure.
 The uploaded version stays in `~/apps/next-car-repair` for investigation.

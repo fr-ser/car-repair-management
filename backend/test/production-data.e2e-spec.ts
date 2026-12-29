@@ -185,7 +185,8 @@ describe('production data', () => {
         writeFileSync(
           stub,
           name === 'pm2'
-            ? '#!/bin/sh\necho "$*" >> "$HOME/pm2.log"\n'
+            ? '#!/bin/sh\necho "$*" >> "$HOME/pm2.log"\n' +
+                '[ "$1" != start ] || ls "$HOME/apps" > "$HOME/apps-at-start.log"\n'
             : '#!/bin/sh\n',
         );
         chmodSync(stub, 0o755);
@@ -300,6 +301,26 @@ describe('production data', () => {
       make('update');
       expect(liveCommit()).toBe('commit=third');
       expect(columns()).toEqual(['name']);
+    });
+
+    it('deletes the outdated version only after the app is started, to keep the downtime short', () => {
+      upload('second', [INIT]);
+      make('update');
+      // left behind by an upgrade that failed after it activated its version
+      mkdirSync(inApps('outdated-car-repair/dist'), { recursive: true });
+      upload('third', [INIT]);
+
+      make('update');
+
+      const atStart = readFileSync(
+        path.join(home, 'apps-at-start.log'),
+        'utf8',
+      );
+      expect(atStart.split('\n')).toContain('outdated-car-repair');
+      expect(existsSync(inApps('outdated-car-repair'))).toBe(false);
+      expect(liveCommit()).toBe('commit=third');
+      make('revert');
+      expect(liveCommit()).toBe('commit=second');
     });
 
     it('does not touch the running app if there is nothing to revert to', () => {
