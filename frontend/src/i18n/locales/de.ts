@@ -56,6 +56,19 @@ const de = {
     forwarded:
       'Sie wurden zur sicheren Adresse {{host}} weitergeleitet. Bitte melden Sie sich hier wie gewohnt an.',
   },
+  assistantAccess: {
+    title: 'KI-Assistenten verbinden',
+    request: '„{{name}}“ möchte auf die Daten der Werkstatt zugreifen.',
+    canRead: 'Darf Kunden, Autos, Aufträge, Dokumente und Artikel lesen',
+    cannotChange: 'Darf nichts ändern oder löschen',
+    recipient:
+      'Die gelesenen Daten, auch die der Kunden, gehen an {{host}}. Erlauben Sie das nur, wenn Sie den Assistenten gerade selbst verbinden.',
+    recipientLocal:
+      'Die gelesenen Daten, auch die der Kunden, gehen an ein Programm auf diesem Gerät. Erlauben Sie das nur, wenn Sie den Assistenten gerade selbst verbinden.',
+    allow: 'Erlauben',
+    invalid:
+      'Diese Anfrage ist ungültig. Bitte verbinden Sie den Assistenten noch einmal.',
+  },
   forwardedHint: {
     text: 'Sie wurden von der alten Adresse zu {{host}} weitergeleitet. Bitte löschen Sie Ihr altes Lesezeichen und speichern Sie diese Seite als neues Lesezeichen.',
   },

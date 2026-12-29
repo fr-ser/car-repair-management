@@ -1,0 +1,17 @@
+import { GLOBAL_API_PREFIX } from '@/src/config';
+
+export const MCP_PATH = 'mcp';
+export const MCP_URL_PATH = `/${GLOBAL_API_PREFIX}/${MCP_PATH}`;
+
+/** Start of the paths where OAuth clients look for the metadata (RFC 8414 and RFC 9728) */
+export const OAUTH_WELL_KNOWN_PATH = '.well-known/oauth-';
+
+/** The only scope: the MCP tools read data and change nothing */
+export const READ_SCOPE = 'read';
+
+export const ACCESS_TOKEN_LIFETIME_S = 60 * 60;
+/** An assistant that is not used for this long has to be connected again */
+export const GRANT_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+export const AUTHORIZATION_CODE_LIFETIME_MS = 60 * 1000;
+/** How long a replaced refresh token still works, for an assistant that did not receive the new one */
+export const REFRESH_RETRY_MS = 2 * 60 * 1000;

@@ -1,0 +1,371 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { createHash, createHmac, randomBytes } from 'crypto';
+
+import { OAuthGrant } from '@/src/generated/prisma/client';
+
+import { AuthenticatedUser } from '@/src/auth/auth.dto';
+import { AuthService } from '@/src/auth/auth.service';
+import { safeCompare } from '@/src/auth/basic-auth';
+import { isLoopbackUrl } from '@/src/config';
+import { PrismaService } from '@/src/prisma/prisma.service';
+
+import { OAuthError } from './oauth-error';
+import {
+  ACCESS_TOKEN_LIFETIME_S,
+  AUTHORIZATION_CODE_LIFETIME_MS,
+  GRANT_LIFETIME_MS,
+  MCP_URL_PATH,
+  READ_SCOPE,
+  REFRESH_RETRY_MS,
+} from './oauth.constants';
+import {
+  AuthorizationRequestDto,
+  AuthorizationRequestInfo,
+  RegisterClientDto,
+  TokenRequestDto,
+  TokenResponse,
+} from './oauth.dto';
+
+type Client = { client_name: string; redirect_uris: string[] };
+
+type AuthorizationCode = {
+  clientId: string;
+  redirectUri: string;
+  codeChallenge: string;
+  userName: string;
+  expiresAt: number;
+};
+
+const sha256 = (value: string) => createHash('sha256').update(value);
+const randomToken = () => randomBytes(32).toString('base64url');
+
+/**
+ * The OAuth login of AI assistants for the MCP endpoint: the user allows the access in the browser with their
+ * normal login, and the assistant gets tokens that only work for MCP and are no login for the rest of the API.
+ */
+@Injectable()
+export class OAuthService {
+  private readonly logger = new Logger(OAuthService.name);
+  // in memory: they are used within seconds, and after a restart the user connects once more
+  private readonly codes = new Map<string, AuthorizationCode>();
+
+  constructor(
+    private prisma: PrismaService,
+    private jwt: JwtService,
+    private config: ConfigService,
+    private authService: AuthService,
+  ) {}
+
+  get baseUrl(): string {
+    return new URL(this.config.getOrThrow<string>('MCP_PUBLIC_URL')).origin;
+  }
+
+  get mcpUrl(): string {
+    return `${this.baseUrl}${MCP_URL_PATH}`;
+  }
+
+  /**
+   * Anyone may register a client, so nothing is stored: the client id is the signed registration itself.
+   * A client only gets access once a user allows it.
+   */
+  async register(dto: RegisterClientDto) {
+    // some assistants also register addresses for their other programs, which are left out
+    const redirectUris = dto.redirect_uris.filter((uri) =>
+      this.isAllowedRedirect(uri),
+    );
+    if (redirectUris.length === 0) {
+      throw new OAuthError(
+        'invalid_redirect_uri',
+        'The redirect host is not allowed',
+      );
+    }
+    // the name is logged and shown to the user, so it is kept to plain characters
+    const name = dto.client_name
+      ?.replace(/[^\p{L}\p{N} ._()-]/gu, '')
+      .trim()
+      .slice(0, 50);
+    const client: Client = {
+      client_name: name || new URL(redirectUris[0]).hostname,
+      redirect_uris: redirectUris,
+    };
+    return {
+      client_id: await this.jwt.signAsync(client, {
+        secret: this.key('client'),
+        noTimestamp: true,
+      }),
+      ...client,
+      token_endpoint_auth_method: 'none',
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      scope: READ_SCOPE,
+    };
+  }
+
+  /** Checks the request that brought the user here and says what the user is asked to allow */
+  async describeRequest(
+    dto: AuthorizationRequestDto,
+  ): Promise<AuthorizationRequestInfo> {
+    const client = await this.checkRequest(dto);
+    return {
+      clientName: client.client_name,
+      redirectHost: new URL(dto.redirect_uri).hostname,
+      cancelUrl: this.redirectUrl(dto, { error: 'access_denied' }),
+    };
+  }
+
+  /** The user allowed the access: returns the address that hands the assistant its authorization code */
+  async approve(
+    dto: AuthorizationRequestDto,
+    userName: string,
+  ): Promise<string> {
+    await this.checkRequest(dto);
+
+    const now = Date.now();
+    for (const [code, { expiresAt }] of this.codes) {
+      if (expiresAt < now) this.codes.delete(code);
+    }
+    const code = randomToken();
+    this.codes.set(code, {
+      clientId: dto.client_id,
+      redirectUri: dto.redirect_uri,
+      codeChallenge: dto.code_challenge,
+      userName,
+      expiresAt: now + AUTHORIZATION_CODE_LIFETIME_MS,
+    });
+    return this.redirectUrl(dto, { code });
+  }
+
+  async issueTokens(dto: TokenRequestDto): Promise<TokenResponse> {
+    this.checkResource(dto.resource);
+    return dto.grant_type === 'refresh_token'
+      ? this.refresh(dto)
+      : this.exchangeCode(dto);
+  }
+
+  /** The user who connected the assistant with this access token, or undefined if it is not valid (any more) */
+  async verifyAccessToken(
+    token: string,
+  ): Promise<AuthenticatedUser | undefined> {
+    let payload: { grantId: string; iat: number; exp: number };
+    try {
+      payload = await this.jwt.verifyAsync(token, {
+        secret: this.key('access'),
+        audience: this.mcpUrl,
+      });
+    } catch {
+      return undefined;
+    }
+    const grant = await this.prisma.oAuthGrant.findUnique({
+      where: { id: payload.grantId },
+    });
+    const user = grant && this.activeUser(grant);
+    if (!user) return undefined;
+    return {
+      sub: 0,
+      userName: user.userName,
+      role: user.role,
+      iat: payload.iat,
+      exp: payload.exp,
+    };
+  }
+
+  private async exchangeCode(dto: TokenRequestDto): Promise<TokenResponse> {
+    const code = this.codes.get(dto.code);
+    // works only once, also if the rest of the request is wrong
+    this.codes.delete(dto.code);
+    const challenge = sha256(dto.code_verifier).digest('base64url');
+    if (
+      !code ||
+      code.expiresAt < Date.now() ||
+      code.clientId !== dto.client_id ||
+      code.redirectUri !== dto.redirect_uri ||
+      !safeCompare(challenge, code.codeChallenge)
+    ) {
+      throw new OAuthError(
+        'invalid_grant',
+        'The authorization code is not valid',
+      );
+    }
+    const { client_name: clientName } = await this.readClient(dto.client_id);
+    const credentialsHash = this.credentialsHash(code.userName);
+    if (!credentialsHash) {
+      throw new OAuthError('invalid_grant', 'The user does not exist any more');
+    }
+
+    await this.prisma.oAuthGrant.deleteMany({
+      where: { expiresAt: { lt: new Date() } },
+    });
+    const refreshToken = randomToken();
+    const grant = await this.prisma.oAuthGrant.create({
+      data: {
+        userName: code.userName,
+        clientId: dto.client_id,
+        clientName,
+        credentialsHash,
+        refreshTokenHash: sha256(refreshToken).digest('hex'),
+        expiresAt: new Date(Date.now() + GRANT_LIFETIME_MS),
+      },
+    });
+    const host = new URL(code.redirectUri).hostname;
+    this.logger.log(`${code.userName} connected "${clientName}" (${host})`);
+    return this.tokenResponse(grant.id, refreshToken);
+  }
+
+  /** Every refresh replaces the refresh token, so a stolen one is noticed when both sides use it */
+  private async refresh(dto: TokenRequestDto): Promise<TokenResponse> {
+    const tokenHash = sha256(dto.refresh_token).digest('hex');
+    const newToken = randomToken();
+
+    // returns instead of throwing, which would undo the deletion
+    const grantId = await this.prisma.$transaction(async (tx) => {
+      const grant = await tx.oAuthGrant.findFirst({
+        where: {
+          clientId: dto.client_id,
+          OR: [
+            { refreshTokenHash: tokenHash },
+            { previousRefreshTokenHash: tokenHash },
+          ],
+        },
+      });
+      if (!grant) return undefined;
+
+      const isReplaced = grant.refreshTokenHash !== tokenHash;
+      const isRetry = Date.now() - grant.updatedAt.getTime() < REFRESH_RETRY_MS;
+      if ((isReplaced && !isRetry) || !this.activeUser(grant)) {
+        await tx.oAuthGrant.delete({ where: { id: grant.id } });
+        this.logger.warn(
+          `Disconnected "${grant.clientName}" of ${grant.userName}: ` +
+            (isReplaced ? 'refresh token used again' : 'no longer valid'),
+        );
+        return undefined;
+      }
+      await tx.oAuthGrant.update({
+        where: { id: grant.id },
+        data: {
+          refreshTokenHash: sha256(newToken).digest('hex'),
+          previousRefreshTokenHash: grant.refreshTokenHash,
+          expiresAt: new Date(Date.now() + GRANT_LIFETIME_MS),
+        },
+      });
+      return grant.id;
+    });
+
+    if (!grantId) {
+      throw new OAuthError('invalid_grant', 'The refresh token is not valid');
+    }
+    return this.tokenResponse(grantId, newToken);
+  }
+
+  private async tokenResponse(
+    grantId: string,
+    refreshToken: string,
+  ): Promise<TokenResponse> {
+    return {
+      access_token: await this.jwt.signAsync(
+        { grantId },
+        {
+          secret: this.key('access'),
+          audience: this.mcpUrl,
+          expiresIn: ACCESS_TOKEN_LIFETIME_S,
+        },
+      ),
+      token_type: 'Bearer',
+      expires_in: ACCESS_TOKEN_LIFETIME_S,
+      refresh_token: refreshToken,
+      scope: READ_SCOPE,
+    };
+  }
+
+  /** The user of the grant, unless it expired or their password changed since */
+  private activeUser(grant: OAuthGrant) {
+    if (grant.expiresAt < new Date()) return undefined;
+    if (this.credentialsHash(grant.userName) !== grant.credentialsHash) {
+      return undefined;
+    }
+    return this.authService.findUser(grant.userName);
+  }
+
+  private credentialsHash(userName: string): string | undefined {
+    const user = this.authService.findUser(userName);
+    if (!user) return undefined;
+    return createHmac('sha256', this.key('credentials'))
+      .update(JSON.stringify([user.userName, user.password]))
+      .digest('hex');
+  }
+
+  private async checkRequest(dto: AuthorizationRequestDto): Promise<Client> {
+    const client = await this.readClient(dto.client_id);
+    const isRegistered = client.redirect_uris.some((uri) =>
+      isSameRedirect(uri, dto.redirect_uri),
+    );
+    // checked again, as the allowed hosts may have changed since the registration
+    if (!isRegistered || !this.isAllowedRedirect(dto.redirect_uri)) {
+      throw new OAuthError('invalid_request', 'The redirect URI is not valid');
+    }
+    this.checkResource(dto.resource);
+    return client;
+  }
+
+  private async readClient(clientId: string): Promise<Client> {
+    try {
+      return await this.jwt.verifyAsync<Client>(clientId, {
+        secret: this.key('client'),
+      });
+    } catch {
+      throw new OAuthError('invalid_client', 'The client is not registered');
+    }
+  }
+
+  private checkResource(resource: string | undefined) {
+    if (resource && resource.replace(/\/$/, '') !== this.mcpUrl) {
+      throw new OAuthError('invalid_target', `Only ${this.mcpUrl} is offered`);
+    }
+  }
+
+  private isAllowedRedirect(uri: string): boolean {
+    if (!URL.canParse(uri)) return false;
+    const url = new URL(uri);
+    if (url.username || url.password || url.hash) return false;
+    if (isLoopbackUrl(url)) return true;
+    const hosts = this.config
+      .getOrThrow<string>('MCP_REDIRECT_HOSTS')
+      .split(',')
+      .map((host) => host.trim().toLowerCase());
+    return url.protocol === 'https:' && hosts.includes(url.host);
+  }
+
+  private redirectUrl(
+    dto: AuthorizationRequestDto,
+    result: { code: string } | { error: string },
+  ): string {
+    const url = new URL(dto.redirect_uri);
+    const params = { ...result, state: dto.state, iss: this.baseUrl };
+    for (const [name, value] of Object.entries(params)) {
+      if (value !== undefined) url.searchParams.set(name, value);
+    }
+    return url.toString();
+  }
+
+  /** A key per purpose, so that no token works in place of another one, such as the login cookie */
+  private key(purpose: 'client' | 'access' | 'credentials'): string {
+    return createHmac('sha256', this.config.getOrThrow<string>('JWT_SECRET'))
+      .update(`oauth-${purpose}`)
+      .digest('hex');
+  }
+}
+
+/** Programs on the user's computer listen on a different port every time (RFC 8252, section 7.3) */
+function isSameRedirect(registered: string, requested: string): boolean {
+  if (registered === requested) return true;
+  if (!URL.canParse(requested)) return false;
+  const [registeredUrl, requestedUrl] = [registered, requested].map(
+    (uri) => new URL(uri),
+  );
+  if (!isLoopbackUrl(registeredUrl) || !isLoopbackUrl(requestedUrl)) {
+    return false;
+  }
+  registeredUrl.port = requestedUrl.port;
+  return registeredUrl.href === requestedUrl.href;
+}

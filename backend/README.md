@@ -66,3 +66,25 @@ curl -b car-repair-session.txt localhost:8080/api/articles
 The `task-*` targets in the `Makefile` work the same way and use the same cookie file, which git ignores.
 Locally, `admin` is the administration user; the workshop user is `user` (see "User roles" in the root `README.md`).
 For the read-only login and production see `deployment-car-repair/README.md`.
+
+### AI assistants
+
+AI assistants use the MCP endpoint `/api/mcp` (`src/mcp/`), which does not accept the login cookie but an access token.
+The app issues these tokens itself through OAuth 2.1 (`src/oauth/`):
+
+1. The assistant finds the login through the metadata under `/.well-known/oauth-*` and registers itself.
+   The registration is not stored: the client id contains it, signed by the app.
+2. It opens `/oauth/authorize`, a page of the web interface, where the signed-in user allows the access.
+3. It gets an access token for an hour and a refresh token, which every use replaces.
+   Only hashes of the refresh tokens are stored, in the table `OAuthGrant`.
+
+The tokens only work for `/api/mcp`, not for the rest of the API.
+
+To try it locally, start the backend and the frontend and connect an assistant on the same computer:
+
+```bash
+claude mcp add --transport http car-repair-local http://localhost:5173/api/mcp
+```
+
+A new tool is added in `src/mcp/mcp.service.ts`.
+For setting it up in production see `deployment-car-repair/README.md`.

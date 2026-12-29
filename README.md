@@ -11,6 +11,7 @@ It replaces an older application and runs on a Raspberry Pi in the shop, reachab
 - Unsaved entries of a new order, client or car are kept in the browser and offered when the form is opened again
 - Invoices and offers as PDF, invoices also as ZUGFeRD e-invoices
 - Daily tasks: database and document backups to Dropbox, and emails about client birthdays and the TÜV inspections due this month
+- AI assistants such as Claude can read the data [over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp), if a user connects them
 - [User roles](#user-roles) for the workshop, the administration and AI assistants
 
 ## Quick start

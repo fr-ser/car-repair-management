@@ -10,5 +10,6 @@ import { LastPageLoadService } from './last-page-load.service';
   imports: [JwtModule.register({})],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, LastPageLoadService],
+  exports: [AuthService],
 })
 export class AuthModule {}

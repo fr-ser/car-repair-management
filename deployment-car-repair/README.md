@@ -20,40 +20,42 @@ When the environment files need to be updated it has to be done in two places:
 The backend checks its variables at startup and does not start if a required one is missing or a value is invalid.
 Variables that are self-explanatory and required (e.g. `PORT`) are left out.
 
-| Variable                                                                                | Required | Default           | Meaning                                                                                                                                                                                            |
-| --------------------------------------------------------------------------------------- | -------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `STATIC_FILE_ROOT`                                                                      | yes      |                   | Folder of the built frontend, relative to the backend; `dist/static` in production                                                                                                                 |
-| `DATABASE_URL`                                                                          | yes      |                   | SQLite database; `pm2.config.js` sets it in production, which takes precedence over `.env`                                                                                                         |
-| `LOG_FILE_PATH`                                                                         | yes      |                   | Log that `/api/logs` and the debug page read and the app rotates; `pm2.config.js` sets it in production, which takes precedence over `.env`                                                        |
-| `JWT_SECRET`                                                                            | yes      |                   | Signs the login cookies; changing it signs everyone out                                                                                                                                            |
-| `USERNAME`, `PASSWORD`                                                                  | yes      |                   | Login of the workshop (see "User roles" in the root `README.md`)                                                                                                                                   |
-| `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD`                                    | no       | none              | Login of the administration, the only one with the debug page; set both or neither                                                                                                                 |
-| `READONLY_USERNAME`, `READONLY_PASSWORD`                                                | no       | none              | [Read-only API login for AI assistants](#read-only-api-access-for-ai-assistants); set both or neither                                                                                              |
-| `BLOCK_NON_BROWSERS`                                                                    | no       | `false`           | `true` answers `401` to requests without the headers of a browser (`Sec-Fetch-Dest` or `Accept-Language`), except those with the read-only Basic auth; they are logged as `non-browser` either way |
-| `APP_MAIL_HOST`, `APP_MAIL_PORT`, `APP_MAIL_USER`, `APP_MAIL_PASSWORD`, `APP_MAIL_FROM` | yes      |                   | SMTP server and sender address of the emails of the daily tasks                                                                                                                                    |
-| `APP_MAIL_NOTIFICATION_TO`                                                              | no       | none              | Recipient of the birthday and TÜV reminders; without it they are not sent and an `ERROR` is logged                                                                                                 |
-| `APP_MAIL_ADMIN_TO`                                                                     | no       | none              | Recipient of the email about a failed backup; without it the email is not sent and an `ERROR` is logged                                                                                            |
-| `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET`, `DROPBOX_REFRESH_TOKEN`                   | yes      |                   | Dropbox app of the backups (see "Dropbox" in `backend/README.md`)                                                                                                                                  |
-| `DROPBOX_PATH_PREFIX`                                                                   | no       | empty             | Put in front of every Dropbox path (e.g. `/test` makes the backups go to `/test/backups/...`), to keep the backups of another installation apart                                                   |
-| `USE_HTTPS`, `HTTPS_PORT`, `HTTPS_PUBLIC_PORT`, `HTTPS_KEY_PATH`, `HTTPS_CERT_PATH`     | no       | `USE_HTTPS=false` | See [HTTPS](#https)                                                                                                                                                                                |
-| `PUBLIC_URL`                                                                            | no       | none              | See [Forwarding to the domain](#forwarding-to-the-domain)                                                                                                                                          |
-| `DYNDNS_API_KEY`, `DYNDNS_HOST`                                                         | no       | none              | See [Dynamic DNS](#dynamic-dns); set both or neither                                                                                                                                               |
-| `DISABLE_REQUEST_LOGGING`                                                               | no       | `false`           | `true` stops logging HTTP requests                                                                                                                                                                 |
-| `LOG_ASSET_REQUESTS`                                                                    | no       | `false`           | `true` also logs the requests for the frontend's files under `/assets`                                                                                                                             |
-| `DOC_*`                                                                                 | yes      |                   | Company details printed on invoices and offers                                                                                                                                                     |
+| Variable                                                                                | Required | Default                            | Meaning                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------- | -------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STATIC_FILE_ROOT`                                                                      | yes      |                                    | Folder of the built frontend, relative to the backend; `dist/static` in production                                                                                                                                                                                |
+| `DATABASE_URL`                                                                          | yes      |                                    | SQLite database; `pm2.config.js` sets it in production, which takes precedence over `.env`                                                                                                                                                                        |
+| `LOG_FILE_PATH`                                                                         | yes      |                                    | Log that `/api/logs` and the debug page read and the app rotates; `pm2.config.js` sets it in production, which takes precedence over `.env`                                                                                                                       |
+| `JWT_SECRET`                                                                            | yes      |                                    | Signs the login cookies and the tokens of AI assistants; changing it signs everyone out and disconnects the assistants                                                                                                                                            |
+| `USERNAME`, `PASSWORD`                                                                  | yes      |                                    | Login of the workshop (see "User roles" in the root `README.md`)                                                                                                                                                                                                  |
+| `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD`                                    | no       | none                               | Login of the administration, the only one with the debug page; set both or neither                                                                                                                                                                                |
+| `READONLY_USERNAME`, `READONLY_PASSWORD`                                                | no       | none                               | [Read-only API login for AI assistants](#read-only-api-access-for-ai-assistants); set both or neither                                                                                                                                                             |
+| `BLOCK_NON_BROWSERS`                                                                    | no       | `false`                            | `true` answers `401` to requests without the headers of a browser (`Sec-Fetch-Dest` or `Accept-Language`), except those with the read-only Basic auth and those of [AI assistants over MCP](#ai-assistants-over-mcp); they are logged as `non-browser` either way |
+| `APP_MAIL_HOST`, `APP_MAIL_PORT`, `APP_MAIL_USER`, `APP_MAIL_PASSWORD`, `APP_MAIL_FROM` | yes      |                                    | SMTP server and sender address of the emails of the daily tasks                                                                                                                                                                                                   |
+| `APP_MAIL_NOTIFICATION_TO`                                                              | no       | none                               | Recipient of the birthday and TÜV reminders; without it they are not sent and an `ERROR` is logged                                                                                                                                                                |
+| `APP_MAIL_ADMIN_TO`                                                                     | no       | none                               | Recipient of the email about a failed backup; without it the email is not sent and an `ERROR` is logged                                                                                                                                                           |
+| `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET`, `DROPBOX_REFRESH_TOKEN`                   | yes      |                                    | Dropbox app of the backups (see "Dropbox" in `backend/README.md`)                                                                                                                                                                                                 |
+| `DROPBOX_PATH_PREFIX`                                                                   | no       | empty                              | Put in front of every Dropbox path (e.g. `/test` makes the backups go to `/test/backups/...`), to keep the backups of another installation apart                                                                                                                  |
+| `USE_HTTPS`, `HTTPS_PORT`, `HTTPS_PUBLIC_PORT`, `HTTPS_KEY_PATH`, `HTTPS_CERT_PATH`     | no       | `USE_HTTPS=false`                  | See [HTTPS](#https)                                                                                                                                                                                                                                               |
+| `PUBLIC_URL`                                                                            | no       | none                               | See [Forwarding to the domain](#forwarding-to-the-domain)                                                                                                                                                                                                         |
+| `MCP_PUBLIC_URL`                                                                        | no       | none                               | Turns on the access for [AI assistants over MCP](#ai-assistants-over-mcp); the `https` address of the app, without a path                                                                                                                                         |
+| `MCP_REDIRECT_HOSTS`                                                                    | no       | `claude.ai,claude.com,chatgpt.com` | Hosts of the assistants that users may connect, see [AI assistants over MCP](#ai-assistants-over-mcp)                                                                                                                                                             |
+| `DYNDNS_API_KEY`, `DYNDNS_HOST`                                                         | no       | none                               | See [Dynamic DNS](#dynamic-dns); set both or neither                                                                                                                                                                                                              |
+| `DISABLE_REQUEST_LOGGING`                                                               | no       | `false`                            | `true` stops logging HTTP requests                                                                                                                                                                                                                                |
+| `LOG_ASSET_REQUESTS`                                                                    | no       | `false`                            | `true` also logs the requests for the frontend's files under `/assets`                                                                                                                                                                                            |
+| `DOC_*`                                                                                 | yes      |                                    | Company details printed on invoices and offers                                                                                                                                                                                                                    |
 
 ## Data folder
 
 Everything that must survive a deployment is in `~/apps/data/car-repair/` on the production machine, outside the app folders (`car-repair`, `next-car-repair` and `backup-car-repair`), which upgrades and reverts swap:
 
-| File                     | Content                                                                                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `.env`                   | The [environment](#environment) of the backend                                                             |
-| `production.db`          | The live database                                                                                          |
-| `backup-production.db`   | The database from before the last upgrade, for a revert; only exists if that upgrade ran migrations        |
-| `next-production.db`     | The copy an upgrade runs migrations on; only stays after a failed upgrade, until the next one              |
-| `reverted-production.db` | The database that the last revert replaced, with the data entered between the upgrade and the revert       |
-| `logs/`                  | The [log](#reading-logs-without-ssh) with its older parts                                                  |
+| File                     | Content                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `.env`                   | The [environment](#environment) of the backend                                                       |
+| `production.db`          | The live database                                                                                    |
+| `backup-production.db`   | The database from before the last upgrade, for a revert; only exists if that upgrade ran migrations  |
+| `next-production.db`     | The copy an upgrade runs migrations on; only stays after a failed upgrade, until the next one        |
+| `reverted-production.db` | The database that the last revert replaced, with the data entered between the upgrade and the revert |
+| `logs/`                  | The [log](#reading-logs-without-ssh) with its older parts                                            |
 
 `pm2.config.js` passes these paths to the app, and `backend/test/production-data.e2e-spec.ts` checks that all scripts agree on them and runs upgrades and reverts in a temporary folder.
 The certificates (`~/apps/certificates`) and the [database backups](#database-backups-on-the-server) are in folders of their own, which deployments do not swap either.
@@ -466,3 +468,36 @@ curl -u '<READONLY_USERNAME>:<READONLY_PASSWORD>' -H 'Content-Type: application/
 
 This is the format of a Claude network secret of type "username and password", so a Claude cloud environment can hold the read-only credentials as a network secret for the app's host.
 The proxy only adds network secrets to HTTPS requests, so this needs the app reachable over [HTTPS](#https) by its domain; over plain HTTP, give the credentials to the session as environment variables instead.
+
+## AI assistants over MCP
+
+Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app.
+The assistant can then search and read clients, cars, orders, documents and articles, but change nothing.
+Everything it reads goes to the provider of the assistant, including the personal data of the clients.
+
+To turn it on, set `MCP_PUBLIC_URL=https://<domain>` in the remote `.env` and restart the app.
+Assistants in the cloud, such as the Claude app, connect from the servers of their provider, so the app needs [HTTPS](#https) and must be reachable from the internet; Claude only connects to port 443.
+Without the variable, all endpoints for assistants answer `404`.
+
+### Connecting an assistant
+
+- Claude app (web, desktop or phone): add a custom connector with the address `https://<domain>/api/mcp`.
+- Claude Code: `claude mcp add --transport http car-repair https://<domain>/api/mcp`, then log in with `/mcp`.
+- Other assistants: add a remote MCP server with the same address and OAuth as the login; they need to support dynamic client registration.
+
+The assistant opens the app in the browser, where the user signs in with their normal login and allows the access.
+Every login of the app can connect assistants, and all of them can read the same.
+
+Assistants in the cloud can only be connected if the host they return to after the login is in `MCP_REDIRECT_HOSTS` (comma-separated, with the port if it is not 443).
+This keeps strangers from tricking a user into connecting an assistant of theirs.
+Setting the variable replaces the default, so list Claude and ChatGPT too if they should keep working.
+Programs on the user's own computer (`http://localhost`) are always allowed.
+
+### Disconnecting an assistant
+
+- An assistant that is not used for 30 days has to be connected again.
+- Changing the password of a login disconnects all assistants that were connected with it.
+- Without `MCP_PUBLIC_URL`, no assistant has access.
+
+The log shows each connection (`/api/logs?grep=OAuthService`) and each use of a tool with the user (`/api/logs?grep=McpService`), but not what was searched for.
+The table `OAuthGrant` lists the connected assistants.

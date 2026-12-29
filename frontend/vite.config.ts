@@ -60,6 +60,11 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_API_URL,
           changeOrigin: true,
         },
+        // where AI assistants look up the OAuth login
+        '/.well-known': {
+          target: env.VITE_API_URL,
+          changeOrigin: true,
+        },
       },
     },
   };

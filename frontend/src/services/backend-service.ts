@@ -454,3 +454,25 @@ export type AppInfo = {
 export function fetchAppInfo() {
   return apiFetch<AppInfo>('/api/app-info');
 }
+
+/** What an AI assistant asks for when it is connected (see OAuthService in the backend) */
+export type AssistantAccessRequest = {
+  /** As the assistant names itself, so it proves nothing */
+  clientName: string;
+  /** Where the access goes to */
+  redirectHost: string;
+  /** Leads back to the assistant without access */
+  cancelUrl: string;
+};
+
+/** `search` is the query string that the assistant opened the consent page with */
+export function fetchAssistantAccessRequest(search: string) {
+  return apiFetch<AssistantAccessRequest>(`/api/oauth/authorization${search}`);
+}
+
+export function allowAssistantAccess(search: string) {
+  return apiFetch<{ redirectTo: string }>('/api/oauth/authorization', {
+    method: 'POST',
+    body: JSON.stringify(Object.fromEntries(new URLSearchParams(search))),
+  });
+}

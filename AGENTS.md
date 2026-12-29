@@ -77,6 +77,8 @@ The versions are in each `package.json`.
 - The login is a JWT in an `httpOnly`, `SameSite=Strict` cookie, checked by a global `JwtAuthGuard`.
 - Roles are defined in `backend/src/auth/auth.dto.ts`.
   Limit endpoints with the decorators in `backend/src/auth/auth.decorator.ts` (`@Public()`, `@Roles(...)`, `@AllowReadOnly()`, `@AllowBasicAuth()`), enforced by global guards; do not check roles inside handlers.
+- AI assistants use `/api/mcp` with OAuth tokens instead of the cookie (`backend/src/oauth/`, `backend/src/mcp/`).
+  Every MCP request is a `POST`, so the guards cannot tell reading from writing: MCP tools must only read (ADR-009).
 
 ### Backend (`backend/src/`)
 

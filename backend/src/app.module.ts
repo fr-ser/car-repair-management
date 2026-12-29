@@ -19,6 +19,8 @@ import { DailyTasksModule } from './daily-tasks/daily-tasks.module';
 import { DatabaseOverviewModule } from './database-overview/database-overview.module';
 import { DocumentsModule } from './documents/documents.module';
 import { Fail2banModule } from './fail2ban/fail2ban.module';
+import { McpModule } from './mcp/mcp.module';
+import { OAuthModule } from './oauth/oauth.module';
 import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SqlQueryModule } from './sql-query/sql-query.module';
@@ -54,6 +56,8 @@ import { SqlQueryModule } from './sql-query/sql-query.module';
     DatabaseOverviewModule,
     Fail2banModule,
     AppInfoModule,
+    OAuthModule,
+    McpModule,
   ],
   providers: [
     {

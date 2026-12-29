@@ -54,6 +54,18 @@ const en: typeof de = {
     forwarded:
       'You were forwarded to the secure address {{host}}. Please sign in here as usual.',
   },
+  assistantAccess: {
+    title: 'Connect an AI assistant',
+    request: '“{{name}}” wants to access the data of the workshop.',
+    canRead: 'May read clients, cars, orders, documents and articles',
+    cannotChange: 'May not change or delete anything',
+    recipient:
+      'The data it reads, including that of the clients, goes to {{host}}. Only allow this if you are connecting the assistant yourself right now.',
+    recipientLocal:
+      'The data it reads, including that of the clients, goes to a program on this device. Only allow this if you are connecting the assistant yourself right now.',
+    allow: 'Allow',
+    invalid: 'This request is not valid. Please connect the assistant again.',
+  },
   forwardedHint: {
     text: 'You were forwarded from the old address to {{host}}. Please delete your old bookmark and save this page as a new bookmark.',
   },
