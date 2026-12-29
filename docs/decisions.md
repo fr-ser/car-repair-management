@@ -94,3 +94,17 @@ Existing entries can be saved at any time, and a draft of them could overwrite n
 **Decision:** A new invoice or offer gets the first free number of its month, so the number of a deleted document is used again.
 
 **Context:** This is agreed with the shop: a deleted document leaves no gap in the numbers of the month.
+
+## ADR-009: Remote MCP server with its own OAuth login for AI assistants
+
+**Date:** 2026-12-29
+
+**Decision:** AI assistants read the data through an MCP endpoint in the backend, and the app is its own OAuth server.
+The tools only read.
+
+**Context:** Users without technical knowledge should be able to use an assistant, not only Claude.
+A Claude desktop extension would only work in Claude and has to be installed on every computer.
+An OpenAPI file with credentials would show the password to the assistant.
+A login service of another provider would need user accounts there, next to those in the environment (see ADR-002).
+
+**Consequences:** Tools that change data need more than new code in the endpoint: a scope of their own that the user allows separately, limits for deletions and invoices, and a log of what was changed.

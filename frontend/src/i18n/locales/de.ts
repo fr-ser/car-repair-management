@@ -15,6 +15,7 @@ const de = {
     documents: 'Dokumente',
     articles: 'Artikel',
     debug: 'Debug',
+    assistants: 'KI-Assistenten',
     signOut: 'Abmelden',
   },
   common: {
@@ -55,6 +56,33 @@ const de = {
     failed: 'Login fehlgeschlagen',
     forwarded:
       'Sie wurden zur sicheren Adresse {{host}} weitergeleitet. Bitte melden Sie sich hier wie gewohnt an.',
+  },
+  assistants: {
+    title: 'Verbundene KI-Assistenten',
+    hint: 'Diese Assistenten dürfen die Daten der Werkstatt lesen, aber nichts ändern.',
+    connect: 'Adresse zum Verbinden eines Assistenten:',
+    empty: 'Es ist kein Assistent verbunden.',
+    user: 'Login: {{userName}}',
+    connectedAt: 'Verbunden: {{date}}',
+    lastUsedAt: 'Zuletzt benutzt: {{date}} ({{relative}})',
+    disconnect: 'Trennen',
+    disconnected: 'Der Assistent wurde getrennt',
+    disconnectTitle: '„{{name}}“ ({{id}}) trennen',
+    disconnectMessage:
+      'Der Assistent kann danach nicht mehr auf die Daten zugreifen, bis er neu verbunden wird.',
+  },
+  assistantAccess: {
+    title: 'KI-Assistenten verbinden',
+    request: '„{{name}}“ möchte auf die Daten der Werkstatt zugreifen.',
+    canRead: 'Darf Kunden, Autos, Aufträge, Dokumente und Artikel lesen',
+    cannotChange: 'Darf nichts ändern oder löschen',
+    recipient:
+      'Die gelesenen Daten, auch die der Kunden, gehen an {{host}}. Erlauben Sie das nur, wenn Sie den Assistenten gerade selbst verbinden.',
+    recipientLocal:
+      'Die gelesenen Daten, auch die der Kunden, gehen an ein Programm auf diesem Gerät. Erlauben Sie das nur, wenn Sie den Assistenten gerade selbst verbinden.',
+    allow: 'Erlauben',
+    invalid:
+      'Diese Anfrage ist ungültig. Bitte verbinden Sie den Assistenten noch einmal.',
   },
   forwardedHint: {
     text: 'Sie wurden von der alten Adresse zu {{host}} weitergeleitet. Bitte löschen Sie Ihr altes Lesezeichen und speichern Sie diese Seite als neues Lesezeichen.',

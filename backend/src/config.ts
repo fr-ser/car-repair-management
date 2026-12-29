@@ -129,6 +129,14 @@ class EnvironmentVariables {
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   declare PUBLIC_URL?: string;
 
+  // Address AI assistants reach the app at (e.g. https://example.com); without it, MCP and its OAuth login are off.
+  // Checked in validate(), because it must be an origin and may only be plain HTTP on localhost
+  @IsOptional() @IsNotEmpty() @IsString() declare MCP_PUBLIC_URL?: string;
+  // Hosts of the assistants that may be connected, comma-separated; programs on the user's own computer always may
+  @IsNotEmpty()
+  @IsString()
+  MCP_REDIRECT_HOSTS = 'claude.ai,claude.com,chatgpt.com';
+
   // DNSExit dynamic DNS entry, kept pointed at the public IP address (see DynDnsService)
   @IsOptional() @IsNotEmpty() @IsString() declare DYNDNS_API_KEY?: string;
   @IsOptional() @IsFQDN() declare DYNDNS_HOST?: string;
@@ -154,6 +162,21 @@ class EnvironmentVariables {
   @IsNotEmpty() @IsString() declare DOC_IBAN: string;
   @IsNotEmpty() @IsString() declare DOC_VAT_ID: string;
   @IsNotEmpty() @IsString() declare DOC_TAX_ID: string;
+}
+
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/** Whether the URL leads to the computer it is opened on, where plain HTTP is safe */
+export function isLoopbackUrl(url: URL): boolean {
+  return url.protocol === 'http:' && LOOPBACK_HOSTS.includes(url.hostname);
+}
+
+/** An address without a path that never sends the tokens of the assistants unencrypted over the internet */
+function isSecureOrigin(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  const isOrigin = value === url.origin || value === `${url.origin}/`;
+  return isOrigin && (url.protocol === 'https:' || isLoopbackUrl(url));
 }
 
 export function validate(config: Record<string, unknown>) {
@@ -183,6 +206,14 @@ export function validate(config: Record<string, unknown>) {
   }
   if (!validatedConfig.DYNDNS_API_KEY !== !validatedConfig.DYNDNS_HOST) {
     throw new Error('DYNDNS_API_KEY and DYNDNS_HOST must be set together');
+  }
+  if (
+    validatedConfig.MCP_PUBLIC_URL !== undefined &&
+    !isSecureOrigin(validatedConfig.MCP_PUBLIC_URL)
+  ) {
+    throw new Error(
+      'MCP_PUBLIC_URL must be an https address without a path (http only for localhost)',
+    );
   }
   // the sign-in finds the role by the username
   const userNames = [

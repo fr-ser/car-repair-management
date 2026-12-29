@@ -45,6 +45,26 @@ describe('validate config', () => {
     },
   );
 
+  it.each([
+    'https://example.com',
+    'https://example.com/',
+    'https://example.com:8443',
+    'http://localhost:5173',
+  ])('accepts %s as MCP_PUBLIC_URL', (url) => {
+    expect(() => validate({ ...env, MCP_PUBLIC_URL: url })).not.toThrow();
+  });
+
+  it.each([
+    'http://example.com',
+    'http://192.168.178.20:8080',
+    'https://example.com/app',
+    'example.com',
+  ])('rejects %s as MCP_PUBLIC_URL', (url) => {
+    expect(() => validate({ ...env, MCP_PUBLIC_URL: url })).toThrow(
+      'MCP_PUBLIC_URL',
+    );
+  });
+
   it('rejects an invalid mail port', () => {
     expect(() => validate({ ...env, APP_MAIL_PORT: 'smtp' })).toThrow(
       'APP_MAIL_PORT',

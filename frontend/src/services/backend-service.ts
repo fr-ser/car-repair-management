@@ -449,8 +449,55 @@ export function fetchFail2banStatus() {
 export type AppInfo = {
   /** Address of the app by domain (PUBLIC_URL on the server), or null if not configured */
   publicUrl: string | null;
+  /** Address that AI assistants connect to, or null if that is off */
+  mcpUrl: string | null;
 };
 
 export function fetchAppInfo() {
   return apiFetch<AppInfo>('/api/app-info');
+}
+
+/** What an AI assistant asks for when it is connected (see OAuthService in the backend) */
+export type AssistantAccessRequest = {
+  /** As the assistant names itself, so it proves nothing */
+  clientName: string;
+  /** Where the access goes to */
+  redirectHost: string;
+  /** Leads back to the assistant without access */
+  cancelUrl: string;
+};
+
+/** `search` is the query string that the assistant opened the consent page with */
+export function fetchAssistantAccessRequest(search: string) {
+  return apiFetch<AssistantAccessRequest>(`/api/oauth/authorization${search}`);
+}
+
+export function allowAssistantAccess(search: string) {
+  return apiFetch<{ redirectTo: string }>('/api/oauth/authorization', {
+    method: 'POST',
+    body: JSON.stringify(Object.fromEntries(new URLSearchParams(search))),
+  });
+}
+
+/** An AI assistant that has access to the data */
+export type AssistantConnection = {
+  id: string;
+  /** The start of the id, which the log of the backend shows */
+  shortId: string;
+  clientName: string;
+  /** The login it was connected with */
+  userName: string;
+  /** ISO timestamp */
+  createdAt: string;
+  /** ISO timestamp, to the minute */
+  lastUsedAt: string;
+};
+
+/** The assistants of the signed-in user, or all of them for the administration */
+export function fetchAssistantConnections() {
+  return apiFetch<AssistantConnection[]>('/api/oauth/connections');
+}
+
+export function disconnectAssistant(id: string) {
+  return apiFetch<void>(`/api/oauth/connections/${id}`, { method: 'DELETE' });
 }

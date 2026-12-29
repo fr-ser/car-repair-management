@@ -15,6 +15,7 @@ import {
 import { requestLogger } from './common/middleware/request-logger';
 import { PrismaExceptionFilter } from './common/prisma-exception.filter';
 import { GLOBAL_API_PREFIX } from './config';
+import { OAUTH_WELL_KNOWN_PATH } from './oauth/oauth.constants';
 
 /**
  * The Express server that NestJS runs on in production (main.ts), with the middleware that runs before Nest's.
@@ -71,5 +72,8 @@ export function configureApp(app: INestApplication) {
     new PrismaExceptionFilter(app.get(HttpAdapterHost).httpAdapter),
   );
 
-  app.setGlobalPrefix(GLOBAL_API_PREFIX);
+  app.setGlobalPrefix(GLOBAL_API_PREFIX, {
+    // OAuth clients look for these at the root of the host
+    exclude: [`${OAUTH_WELL_KNOWN_PATH}{*path}`],
+  });
 }

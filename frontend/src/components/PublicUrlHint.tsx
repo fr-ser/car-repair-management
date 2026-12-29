@@ -1,11 +1,10 @@
 import Alert from '@mui/material/Alert';
 import Link from '@mui/material/Link';
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Trans } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
-import { fetchAppInfo } from '@/src/services/backend-service';
+import useAppInfo from '@/src/hooks/useAppInfo';
 import { isIpAddress } from '@/src/utils/hosts';
 import { rememberPublicUrl } from '@/src/utils/publicUrl';
 
@@ -26,11 +25,7 @@ export function PublicUrlHint() {
 function PublicUrlAlert() {
   const { pathname, search } = useLocation();
   const [dismissed, setDismissed] = useState(false);
-  const { data } = useQuery({
-    queryKey: ['app-info'],
-    queryFn: fetchAppInfo,
-    staleTime: Infinity,
-  });
+  const { data } = useAppInfo();
 
   useEffect(() => {
     if (data) rememberPublicUrl(data.publicUrl);

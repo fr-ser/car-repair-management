@@ -14,6 +14,7 @@ const en: typeof de = {
     documents: 'Documents',
     articles: 'Articles',
     debug: 'Debug',
+    assistants: 'AI assistants',
     signOut: 'Sign out',
   },
   common: {
@@ -53,6 +54,32 @@ const en: typeof de = {
     failed: 'Sign-in failed',
     forwarded:
       'You were forwarded to the secure address {{host}}. Please sign in here as usual.',
+  },
+  assistants: {
+    title: 'Connected AI assistants',
+    hint: 'These assistants may read the data of the workshop, but change nothing.',
+    connect: 'Address for connecting an assistant:',
+    empty: 'No assistant is connected.',
+    user: 'Login: {{userName}}',
+    connectedAt: 'Connected: {{date}}',
+    lastUsedAt: 'Last used: {{date}} ({{relative}})',
+    disconnect: 'Disconnect',
+    disconnected: 'The assistant was disconnected',
+    disconnectTitle: 'Disconnect “{{name}}” ({{id}})',
+    disconnectMessage:
+      'The assistant can then no longer access the data until it is connected again.',
+  },
+  assistantAccess: {
+    title: 'Connect an AI assistant',
+    request: '“{{name}}” wants to access the data of the workshop.',
+    canRead: 'May read clients, cars, orders, documents and articles',
+    cannotChange: 'May not change or delete anything',
+    recipient:
+      'The data it reads, including that of the clients, goes to {{host}}. Only allow this if you are connecting the assistant yourself right now.',
+    recipientLocal:
+      'The data it reads, including that of the clients, goes to a program on this device. Only allow this if you are connecting the assistant yourself right now.',
+    allow: 'Allow',
+    invalid: 'This request is not valid. Please connect the assistant again.',
   },
   forwardedHint: {
     text: 'You were forwarded from the old address to {{host}}. Please delete your old bookmark and save this page as a new bookmark.',

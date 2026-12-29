@@ -21,6 +21,15 @@ function hasReadOnlyBasicAuth(req: Request): boolean {
   );
 }
 
+// what the servers of AI assistants call; the OAuth login itself is a page in the user's browser
+const ASSISTANT_PATHS =
+  /^\/(\.well-known\/oauth-[a-z-]+(\/api\/mcp)?|api\/mcp|api\/oauth\/(register|token))\/?$/;
+
+/** AI assistants send no browser headers; their endpoints check the access themselves */
+function isAssistantRequest(req: Request): boolean {
+  return !!getConfig().MCP_PUBLIC_URL && ASSISTANT_PATHS.test(req.path);
+}
+
 /**
  * Tags requests without browser headers `[non-browser]` in the request log and, with `BLOCK_NON_BROWSERS`, rejects them;
  * the fail2ban jail `car-repair-non-browser` counts those rejected without credentials.
@@ -30,7 +39,11 @@ export function blockNonBrowserMiddleware(
   res: Response,
   next: NextFunction,
 ) {
-  if (!isBrowserRequest(req) && !hasReadOnlyBasicAuth(req)) {
+  if (
+    !isBrowserRequest(req) &&
+    !hasReadOnlyBasicAuth(req) &&
+    !isAssistantRequest(req)
+  ) {
     res.locals['requestType'] = 'non-browser';
     if (getConfig().BLOCK_NON_BROWSERS) {
       res.status(401).end();

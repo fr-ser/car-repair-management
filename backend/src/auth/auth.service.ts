@@ -25,6 +25,8 @@ function cookieOptions(response: Response): CookieOptions {
   return { ...AUTH_COOKIE_OPTIONS, secure: response.req.secure };
 }
 
+export type ConfiguredUser = { userName: string; password: string; role: Role };
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -32,9 +34,9 @@ export class AuthService {
     private config: ConfigService,
   ) {}
 
-  /** The token of the user with these credentials, or undefined if they match no user */
-  async signIn(dto: LoginDto): Promise<string | undefined> {
-    const users: { userName?: string; password?: string; role: Role }[] = [
+  /** The logins that are configured in the environment */
+  private users(): ConfiguredUser[] {
+    const users = [
       {
         userName: this.config.getOrThrow<string>('USERNAME'),
         password: this.config.getOrThrow<string>('PASSWORD'),
@@ -51,9 +53,18 @@ export class AuthService {
         role: READ_ONLY_ROLE,
       },
     ];
+    return users.filter((user): user is ConfiguredUser =>
+      Boolean(user.userName && user.password),
+    );
+  }
 
-    for (const user of users) {
-      if (!user.userName || !user.password) continue;
+  findUser(userName: string): ConfiguredUser | undefined {
+    return this.users().find((user) => user.userName === userName);
+  }
+
+  /** The token of the user with these credentials, or undefined if they match no user */
+  async signIn(dto: LoginDto): Promise<string | undefined> {
+    for (const user of this.users()) {
       const userNameMatches = safeCompare(dto.userName, user.userName);
       const passwordMatches = safeCompare(dto.password, user.password);
       if (userNameMatches && passwordMatches) {
