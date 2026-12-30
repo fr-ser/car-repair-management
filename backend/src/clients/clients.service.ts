@@ -6,6 +6,11 @@ import {
   PaginatedResponseDto,
   SearchPaginationQueryDto,
 } from '@/src/common/dto/pagination.dto';
+import {
+  findSimilar,
+  foldText,
+  minScoreBeside,
+} from '@/src/common/similar-text';
 import { containsText } from '@/src/common/text-search';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
@@ -60,6 +65,33 @@ export class ClientsService {
     ]);
 
     return new PaginatedResponseDto<Client>(data, total, { page, limit });
+  }
+
+  /** Clients whose name is spelled or sounds like the search text, without those that are found already */
+  async findSimilar(search: string, foundIds: number[], limit: number) {
+    const clients = await this.prisma.client.findMany({
+      where: { id: { notIn: foundIds } },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        clientNumber: true,
+        firstName: true,
+        lastName: true,
+        company: true,
+        street: true,
+        city: true,
+      },
+    });
+    return findSimilar(
+      search,
+      clients.map((client) => ({
+        item: client,
+        text: foldText(
+          [client.firstName, client.lastName, client.company].join(' '),
+        ),
+      })),
+      { limit, minScore: minScoreBeside(foundIds.length) },
+    );
   }
 
   findOne(id: number) {

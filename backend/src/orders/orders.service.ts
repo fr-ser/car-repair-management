@@ -4,6 +4,7 @@ import { Prisma } from '@/src/generated/prisma/client';
 
 import { clientNameMatches } from '@/src/clients/client-name-search';
 import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
+import { findSimilar, foldText } from '@/src/common/similar-text';
 import { caseVariants, containsText } from '@/src/common/text-search';
 import { DOCUMENT_TYPE } from '@/src/documents/document.dto';
 import { PrismaService } from '@/src/prisma/prisma.service';
@@ -13,6 +14,7 @@ import {
   NotInvoicedOrdersQueryDto,
   OrderStatus,
   OrdersListQueryDto,
+  PositionType,
   UpdateOrderDto,
 } from './order.dto';
 
@@ -44,6 +46,23 @@ const overviewSearchColumns = [
   'client."company"',
   'client."clientNumber"',
 ];
+
+type EarlierPositionRow = {
+  articleId: string | null;
+  description: string;
+  pricePerUnit: Prisma.Decimal | number | null;
+  amount: Prisma.Decimal | number | null;
+  discount: Prisma.Decimal | number | null;
+  articlePrice: Prisma.Decimal | number | null;
+  orderDate: string;
+  manufacturer: string;
+  model: string;
+  timesUsed: number | bigint;
+};
+
+// never in exponential notation
+const toDecimalString = (value: Prisma.Decimal | number | null) =>
+  value === null ? null : new Prisma.Decimal(value).toFixed();
 
 @Injectable()
 export class OrdersService {
@@ -135,6 +154,91 @@ export class OrdersService {
       page,
       limit,
     });
+  }
+
+  /**
+   * What the shop charged for before, for each search text: most parts are bought for one order and are no articles, so
+   * their descriptions, part numbers and prices are only in the orders.
+   * Positions with the same description and part number are one result with the values of the latest order.
+   */
+  async findEarlierPositions(
+    searches: string[],
+    {
+      limit,
+      clientId,
+      carId,
+    }: { limit: number; clientId?: number; carId?: number },
+  ) {
+    const conditions = [
+      Prisma.sql`p."type" = ${PositionType.ITEM}`,
+      Prisma.sql`TRIM(COALESCE(p."description", '')) <> ''`,
+      Prisma.sql`o."status" <> ${OrderStatus.CANCELLED}`,
+    ];
+    if (clientId) conditions.push(Prisma.sql`o."clientId" = ${clientId}`);
+    if (carId) conditions.push(Prisma.sql`o."carId" = ${carId}`);
+
+    const rows = await this.prisma.$queryRaw<EarlierPositionRow[]>`
+      WITH used AS (
+        SELECT
+          NULLIF(TRIM(p."articleId"), '') AS "articleId",
+          TRIM(p."description") AS "description",
+          p."pricePerUnit", p."amount", p."discount", p."id",
+          o."orderDate", o."carId"
+        FROM "OrderPosition" p
+        JOIN "Order" o ON o."id" = p."orderId"
+        WHERE ${Prisma.join(conditions, ' AND ')}
+      ), ranked AS (
+        SELECT *,
+          COUNT(*) OVER (PARTITION BY "articleId", "description") AS "timesUsed",
+          ROW_NUMBER() OVER (
+            PARTITION BY "articleId", "description"
+            ORDER BY "orderDate" DESC, "id" DESC
+          ) AS "position"
+        FROM used
+      )
+      SELECT r."articleId", r."description", r."pricePerUnit", r."amount",
+        r."discount", r."orderDate", r."timesUsed",
+        a."price" AS "articlePrice", car."manufacturer", car."model"
+      FROM ranked r
+      JOIN "Car" car ON car."id" = r."carId"
+      LEFT JOIN "Article" a ON a."id" = r."articleId"
+      WHERE r."position" = 1
+      ORDER BY r."orderDate" DESC, r."id" DESC`;
+
+    const positions = rows.map((row) => ({
+      item: {
+        articleId: row.articleId,
+        description: row.description,
+        pricePerUnit: toDecimalString(row.pricePerUnit),
+        amount: toDecimalString(row.amount),
+        discount: toDecimalString(row.discount),
+        orderDate: row.orderDate,
+        car: `${row.manufacturer} ${row.model}`,
+        timesUsed: Number(row.timesUsed),
+        /** null if it is no article */
+        articlePrice: toDecimalString(row.articlePrice),
+      },
+      text: foldText(
+        [row.description, row.articleId, row.manufacturer, row.model].join(' '),
+      ),
+    }));
+    return searches.map((search) => ({
+      search,
+      positions: findSimilar(search, positions, { limit }),
+    }));
+  }
+
+  /** Those of the ids that positions of other orders have */
+  async findUsedArticleIds(
+    ids: string[],
+    exceptOrderId: number,
+  ): Promise<string[]> {
+    const positions = await this.prisma.orderPosition.findMany({
+      where: { articleId: { in: ids }, orderId: { not: exceptOrderId } },
+      select: { articleId: true },
+      distinct: ['articleId'],
+    });
+    return positions.flatMap(({ articleId }) => articleId ?? []);
   }
 
   async findAll(query: OrdersListQueryDto) {

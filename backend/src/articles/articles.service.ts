@@ -6,6 +6,11 @@ import {
   PaginatedResponseDto,
   SearchPaginationQueryDto,
 } from '@/src/common/dto/pagination.dto';
+import {
+  findSimilar,
+  foldText,
+  minScoreBeside,
+} from '@/src/common/similar-text';
 import { containsText } from '@/src/common/text-search';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
@@ -41,6 +46,22 @@ export class ArticlesService {
     ]);
 
     return new PaginatedResponseDto<Article>(data, total, { page, limit });
+  }
+
+  /** Articles whose description is like the search text, without those that are found already */
+  async findSimilar(search: string, foundIds: string[], limit: number) {
+    const articles = await this.prisma.article.findMany({
+      where: { id: { notIn: foundIds } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return findSimilar(
+      search,
+      articles.map((article) => ({
+        item: article,
+        text: foldText(`${article.id} ${article.description}`),
+      })),
+      { limit, minScore: minScoreBeside(foundIds.length) },
+    );
   }
 
   /** Those of the ids that no article has */

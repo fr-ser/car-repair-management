@@ -4,6 +4,12 @@ import { Prisma } from '@/src/generated/prisma/client';
 
 import { clientNameMatches } from '@/src/clients/client-name-search';
 import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
+import {
+  findSimilar,
+  foldText,
+  licensePlateSimilarity,
+  minScoreBeside,
+} from '@/src/common/similar-text';
 import { containsText } from '@/src/common/text-search';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
@@ -71,6 +77,53 @@ export class CarsService {
     ]);
 
     return new PaginatedResponseDto(data, total, { page, limit });
+  }
+
+  /**
+   * Cars whose license plate, make, model or owner is spelled or sounds like the search text, without those that are
+   * found already
+   */
+  async findSimilar(
+    search: string,
+    foundIds: number[],
+    limit: number,
+    clientId?: number,
+  ) {
+    const cars = await this.prisma.car.findMany({
+      where: { id: { notIn: foundIds }, clientId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        carNumber: true,
+        licensePlate: true,
+        manufacturer: true,
+        model: true,
+        clientId: true,
+        ...carListInclude,
+      },
+    });
+    return findSimilar(
+      search,
+      cars.map((car) => ({
+        item: car,
+        text: foldText(
+          [
+            car.licensePlate,
+            car.manufacturer,
+            car.model,
+            car.client?.firstName,
+            car.client?.lastName,
+            car.client?.company,
+          ].join(' '),
+        ),
+      })),
+      {
+        limit,
+        minScore: minScoreBeside(foundIds.length),
+        scoreMore: ({ licensePlate }) =>
+          licensePlateSimilarity(search, licensePlate),
+      },
+    );
   }
 
   findOne(id: number) {

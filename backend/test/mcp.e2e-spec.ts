@@ -194,6 +194,7 @@ describe('MCP with OAuth e2e', () => {
         'search_cars',
         'search_clients',
         'search_documents',
+        'search_earlier_positions',
         'search_orders',
       ]);
       for (const tool of tools) {
@@ -289,6 +290,7 @@ describe('MCP with OAuth e2e', () => {
       expect(await call('get_order', { id: order.id })).toMatchObject({
         orderNumber: 'Auf1',
         documents: [{ id: document.id }],
+        url: `${BASE_URL}/orders/${order.id}`,
         totals: { net: 33.75, vat: 6.41, gross: 40.16 },
       });
       expect(await call('report_orders_without_invoice', {})).toMatchObject(
@@ -304,6 +306,7 @@ describe('MCP with OAuth e2e', () => {
         type: 'offer',
         positions: [{ text: 'Tires' }, { amount: '4' }],
         totals: { net: 320, vat: 60.8, gross: 380.8 },
+        url: `${BASE_URL}/documents/${document.id}`,
       });
       for (const filter of [
         { type: 'invoice' },
@@ -324,6 +327,163 @@ describe('MCP with OAuth e2e', () => {
         data: [],
         meta: { totalItems: 1, page: 2 },
       });
+      await client.close();
+    });
+
+    it('finds clients, cars and articles in spite of misheard names', async () => {
+      const [schmidt, schmitt, kruschinski] = await Promise.all(
+        [
+          { firstName: 'Anna', lastName: 'Schmidt' },
+          { firstName: 'Karl', lastName: 'Schmitt' },
+          { firstName: 'Eugen', lastName: 'Kruschinski' },
+        ].map((data) => app.prisma.client.create({ data })),
+      );
+      const car = await app.prisma.car.create({
+        data: {
+          licensePlate: 'B AM10',
+          manufacturer: 'VW',
+          model: 'Golf',
+          clientId: kruschinski.id,
+        },
+      });
+      await app.prisma.article.create({
+        data: { id: 'W1', description: 'Oelablassschraube', price: 3 },
+      });
+      const client = await connectClient();
+      const search = async (name: string, args: Record<string, unknown>) => {
+        const { data, similar } = parse(
+          await client.callTool({ name, arguments: args }),
+        ) as { data: { id: unknown }[]; similar?: { id: unknown }[] };
+        return [data.map(({ id }) => id), similar?.map(({ id }) => id)];
+      };
+
+      const cases: [string, Record<string, unknown>, unknown[]][] = [
+        // also beside those that are found
+        ['search_clients', { search: 'Schmidt' }, [[schmidt.id], [schmitt.id]]],
+        ['search_clients', { search: 'Крушинский' }, [[], [kruschinski.id]]],
+        ['search_clients', { search: 'Fischer' }, [[], undefined]],
+        ['search_cars', { search: 'B-AM 10' }, [[], [car.id]]],
+        ['search_cars', { search: 'BAM 18' }, [[], [car.id]]],
+        ['search_cars', { search: 'Golf Krushinski' }, [[], [car.id]]],
+        [
+          'search_cars',
+          { search: 'B-AM 10', clientId: schmidt.id },
+          [[], undefined],
+        ],
+        ['search_articles', { search: 'Ölablassschraube' }, [[], ['W1']]],
+      ];
+      for (const [name, args, expected] of cases) {
+        expect(await search(name, args), JSON.stringify(args)).toEqual(
+          expected,
+        );
+      }
+      await client.close();
+    });
+
+    it('finds what the shop charged for before', async () => {
+      const owner = await app.prisma.client.create({ data: {} });
+      const [bmw, golf] = await Promise.all(
+        [
+          { licensePlate: 'B 1', manufacturer: 'BMW', model: '320d' },
+          { licensePlate: 'B 2', manufacturer: 'VW', model: 'Golf' },
+        ].map((data) => app.prisma.car.create({ data })),
+      );
+      await app.prisma.article.create({
+        data: { id: 'OIL', description: 'Motoröl 5W30', price: '15.85' },
+      });
+      const addOrder = (
+        orderDate: string,
+        carId: number,
+        positions: {
+          articleId?: string;
+          description: string;
+          pricePerUnit: string;
+        }[],
+        status = 'in_progress',
+      ) =>
+        app.prisma.order.create({
+          data: {
+            title: 'Service',
+            orderDate,
+            status,
+            carId,
+            clientId: owner.id,
+            positions: {
+              create: positions.map((position, sortOrder) => ({
+                type: 'item',
+                sortOrder,
+                amount: '4.5',
+                discount: 20,
+                ...position,
+              })),
+            },
+          },
+        });
+      const filter = { articleId: '355', description: 'Ölfilter für BMW' };
+      const oil = { articleId: 'OIL', description: 'Motoröl 5W30' };
+      await addOrder('2026-12-01', bmw.id, [{ ...filter, pricePerUnit: '22' }]);
+      await addOrder('2026-06-01', bmw.id, [
+        { ...filter, description: 'Ölfilter für BMW ', pricePerUnit: '19' },
+        { ...oil, pricePerUnit: '12.90' },
+      ]);
+      await addOrder('2026-07-01', golf.id, [
+        { description: 'Ölfilter', pricePerUnit: '9' },
+      ]);
+      await addOrder(
+        '2026-12-02',
+        bmw.id,
+        [{ ...filter, pricePerUnit: '99' }],
+        'cancelled',
+      );
+      const client = await connectClient();
+      const call = async (args: Record<string, unknown>) =>
+        parse(
+          await client.callTool({
+            name: 'search_earlier_positions',
+            arguments: args,
+          }),
+        );
+
+      expect(
+        await call({ searches: ['Oelfilter BMW', '5W-30', 'Auspuff'] }),
+      ).toEqual([
+        {
+          search: 'Oelfilter BMW',
+          positions: [
+            {
+              articleId: '355',
+              description: 'Ölfilter für BMW',
+              pricePerUnit: '22', // of the latest order that is not cancelled
+              amount: '4.5',
+              discount: '20',
+              orderDate: '2026-12-01',
+              car: 'BMW 320d',
+              timesUsed: 2,
+              articlePrice: null,
+            },
+            expect.objectContaining({ articleId: null, car: 'VW Golf' }),
+          ],
+        },
+        {
+          search: '5W-30',
+          positions: [
+            expect.objectContaining({
+              pricePerUnit: '12.9',
+              articlePrice: '15.85',
+            }),
+          ],
+        },
+        { search: 'Auspuff', positions: [] },
+      ]);
+      expect(
+        await call({ searches: ['Ölfilter'], carId: golf.id }),
+      ).toMatchObject([{ positions: [{ car: 'VW Golf' }] }]);
+      expect(
+        await call({ searches: ['Ölfilter'], clientId: owner.id + 1 }),
+      ).toEqual([{ search: 'Ölfilter', positions: [] }]);
+      expect(await call({ searches: ['Ölfilter'], limit: 1 })).toMatchObject([
+        { positions: [{ articleId: '355' }] },
+      ]);
       await client.close();
     });
 
@@ -403,7 +563,7 @@ describe('MCP with OAuth e2e', () => {
           // no change of stored data, but a legal document
           ['create_invoice', true, false],
         ]);
-        expect(tools).toHaveLength(10 + writeTools.length);
+        expect(tools).toHaveLength(11 + writeTools.length);
         await client.close();
       });
 
@@ -651,11 +811,55 @@ describe('MCP with OAuth e2e', () => {
         await client.close();
       });
 
-      it('warn about articles that do not exist', async () => {
+      it('date a new order today and return its totals and address', async () => {
+        const { carId, clientId } = await createOrder();
+        const client = await connectWriter();
+        vi.useFakeTimers({
+          now: new Date(2026, 11, 30, 0, 30),
+          toFake: ['Date'],
+        });
+
+        const order = parse(
+          await client.callTool({
+            name: 'create_order',
+            arguments: {
+              title: 'Repair / Miller',
+              carId,
+              clientId,
+              positions: [
+                {
+                  type: 'item',
+                  description: 'Work',
+                  pricePerUnit: '8.40',
+                  amount: '6',
+                },
+              ],
+            },
+          }),
+        ) as { id: number };
+
+        expect(order).toMatchObject({
+          orderDate: '2026-12-30',
+          totals: { net: 50.4, vat: 9.58, gross: 59.98 },
+          url: `${BASE_URL}/orders/${order.id}`,
+        });
+        vi.useRealTimers();
+        await client.close();
+      });
+
+      it('warn about part numbers that were never used', async () => {
         await app.prisma.article.create({
           data: { id: 'T/1', description: 'Winter tire', price: 80, amount: 9 },
         });
-        const { carId, clientId } = await createOrder();
+        const { id: earlierId, carId, clientId } = await createOrder();
+        await app.prisma.orderPosition.create({
+          data: {
+            orderId: earlierId,
+            type: 'item',
+            sortOrder: 1,
+            articleId: 'USED',
+          },
+        });
         const client = await connectWriter();
         const call = async (name: string, args: Record<string, unknown>) =>
           parse(await client.callTool({ name, arguments: args })) as {
@@ -672,6 +876,7 @@ describe('MCP with OAuth e2e', () => {
           positions: [
             { ...tire, articleId: 'T/1' },
             { ...tire, articleId: 'T-1' },
+            { ...tire, articleId: 'USED' },
           ],
         });
         expect(order.id).toBeGreaterThan(0);
