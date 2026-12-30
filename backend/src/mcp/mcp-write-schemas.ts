@@ -85,7 +85,7 @@ const position = z.strictObject({
     ),
   text: text().describe('The text of a heading'),
   articleId: text().describe(
-    'The "id" of an article, whose stock then follows the order, or the part number of a part that is no article. Leave it out if it is unknown, never make one up.',
+    'The "id" of the article, whose stock then follows the order: always use it if an article fits. Else the part number of a part that is no article. Leave it out if it is unknown, never make one up.',
   ),
   description: text().describe(
     'Printed on the invoice, so in correct German; also needed with an articleId, usually the description of the article. Details of the work can follow it.',

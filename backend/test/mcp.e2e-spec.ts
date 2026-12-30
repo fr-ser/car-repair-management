@@ -887,6 +887,47 @@ describe('MCP with OAuth e2e', () => {
         await client.close();
       });
 
+      it('replace a wrong invoice after the user deleted it', async () => {
+        const { id: orderId, positionId } = await createOrder();
+        const tires = {
+          type: 'item',
+          description: 'Tires',
+          pricePerUnit: 80,
+          amount: 4,
+        };
+        const { id: tiresId } = await app.prisma.orderPosition.create({
+          data: { ...tires, orderId, sortOrder: 1 },
+        });
+        const client = await connectWriter();
+        const createInvoice = async () =>
+          parse(
+            await client.callTool({
+              name: 'create_invoice',
+              arguments: { orderId },
+            }),
+          ) as { id: number; documentNumber: string };
+        const wrong = await createInvoice();
+
+        const corrected = await client.callTool({
+          name: 'update_order',
+          arguments: {
+            id: orderId,
+            positions: [{ id: positionId }, { id: tiresId, amount: '2' }],
+          },
+        });
+        expect(corrected.isError).toBeFalsy();
+        await app
+          .asUser()
+          .delete(`/api/documents/${wrong.id}`)
+          .expectStatus(200);
+
+        expect(await createInvoice()).toMatchObject({
+          documentNumber: wrong.documentNumber,
+          totals: { net: 160 },
+        });
+        await client.close();
+      });
+
       it('create only one invoice when the calls come at the same time', async () => {
         const { id: orderId } = await createOrder();
         await app.prisma.orderPosition.create({
