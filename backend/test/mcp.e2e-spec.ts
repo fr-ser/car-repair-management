@@ -12,6 +12,8 @@ import { createHash, randomBytes } from 'crypto';
 import pactum from 'pactum';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { READ_ONLY_ROLE } from '@/src/auth/auth.dto';
+import { AuthService } from '@/src/auth/auth.service';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import { TokenResponse } from '@/src/oauth/oauth.dto';
 
@@ -57,10 +59,14 @@ describe('MCP with OAuth e2e', () => {
   });
 
   /** The user allows the access; returns the address that leads back to the assistant */
-  async function approve(clientId: string, request = app.asUser()) {
+  async function approve(
+    clientId: string,
+    request = app.asUser(),
+    decision: { allowWrite?: boolean } = {},
+  ) {
     const redirectTo: string = await request
       .post('/api/oauth/authorization')
-      .withBody(authorizationRequest(clientId))
+      .withBody({ ...authorizationRequest(clientId), ...decision })
       .expectStatus(201)
       .returns('redirectTo');
     return new URL(redirectTo);
@@ -91,9 +97,10 @@ describe('MCP with OAuth e2e', () => {
       refresh_token: refreshToken,
     });
 
-  async function connect() {
+  async function connect(decision: { allowWrite?: boolean } = {}) {
     const clientId = await register();
-    const code = (await approve(clientId)).searchParams.get('code')!;
+    const url = await approve(clientId, app.asUser(), decision);
+    const code = url.searchParams.get('code')!;
     const tokens: TokenResponse = await exchange(clientId, code)
       .expectStatus(200)
       .returns('res.body');
@@ -112,7 +119,7 @@ describe('MCP with OAuth e2e', () => {
 
   describe('with the official MCP client', () => {
     /** Goes through the whole login the way an assistant does: discovery, registration, consent and tokens */
-    async function connectClient() {
+    async function connectClient({ allowWrite = false } = {}) {
       let clientInformation: StoredOAuthClientInformation | undefined;
       let tokens: StoredOAuthTokens | undefined;
       let codeVerifier = '';
@@ -151,7 +158,10 @@ describe('MCP with OAuth e2e', () => {
       const redirectTo: string = await app
         .asUser()
         .post('/api/oauth/authorization')
-        .withBody(Object.fromEntries(authorizationUrl!.searchParams))
+        .withBody({
+          ...Object.fromEntries(authorizationUrl!.searchParams),
+          allowWrite,
+        })
         .expectStatus(201)
         .returns('redirectTo');
       await transport.finishAuth(new URL(redirectTo).searchParams);
@@ -169,7 +179,7 @@ describe('MCP with OAuth e2e', () => {
       return result.isError ? content.text : JSON.parse(content.text);
     }
 
-    it('logs in and offers only tools that read', async () => {
+    it('logs in and offers only tools that read by default', async () => {
       const client = await connectClient();
 
       const { tools } = await client.listTools();
@@ -304,6 +314,242 @@ describe('MCP with OAuth e2e', () => {
       expect(tooMany.isError).toBe(true);
       await client.close();
     });
+
+    describe('tools that change data', () => {
+      const connectWriter = () => connectClient({ allowWrite: true });
+
+      async function createOrder() {
+        const { id: clientId } = await app.prisma.client.create({
+          data: { lastName: 'Miller', email: 'ada@example.com' },
+        });
+        const { id: carId } = await app.prisma.car.create({
+          data: { licensePlate: 'B-AM 1', manufacturer: 'VW', model: 'Golf' },
+        });
+        const { id } = await app.prisma.order.create({
+          data: {
+            title: 'Change tires',
+            orderDate: '2026-12-01',
+            status: 'in_progress',
+            kmStand: 1000,
+            carId,
+            clientId,
+            positions: { create: { type: 'heading', sortOrder: 0, text: 'A' } },
+          },
+        });
+        return { id, carId, clientId };
+      }
+
+      it('are only offered if the user allowed changes, and delete nothing', async () => {
+        const client = await connectWriter();
+        const { tools } = await client.listTools();
+
+        const writeTools = tools.filter(
+          (tool) => !tool.annotations?.readOnlyHint,
+        );
+        expect(
+          writeTools.map(({ name, annotations }) => [
+            name,
+            annotations?.destructiveHint,
+          ]),
+        ).toEqual([
+          ['create_client', false],
+          ['update_client', true],
+          ['create_car', false],
+          ['update_car', true],
+          ['create_order', false],
+          ['update_order', true],
+          ['create_article', false],
+          ['update_article', true],
+          ['create_offer', false],
+        ]);
+        expect(tools).toHaveLength(10 + writeTools.length);
+        await client.close();
+      });
+
+      it('cannot be called with read access', async () => {
+        const client = await connectClient();
+        await expect(
+          client.callTool({
+            name: 'create_client',
+            arguments: { lastName: 'Miller', email: 'ada@example.com' },
+          }),
+        ).rejects.toThrow('create_client');
+        expect(await app.prisma.client.count()).toBe(0);
+        await client.close();
+      });
+
+      it('create and change the data of the shop', async () => {
+        const client = await connectWriter();
+        const call = async (name: string, args: Record<string, unknown>) => {
+          const result = await client.callTool({ name, arguments: args });
+          const value = parse(result);
+          expect(result.isError, `${name}: ${String(value)}`).toBeFalsy();
+          return value as { id: number };
+        };
+
+        const owner = await call('create_client', {
+          firstName: 'Ada',
+          lastName: 'Miller',
+          email: 'ada@example.com',
+          comment: 'Calls back',
+        });
+        expect(
+          await call('update_client', {
+            id: owner.id,
+            city: 'Berlin',
+            comment: null,
+          }),
+        ).toMatchObject({
+          clientNumber: `K${owner.id}`,
+          lastName: 'Miller',
+          city: 'Berlin',
+          comment: null,
+        });
+
+        const car = await call('create_car', {
+          licensePlate: 'B-AM 1',
+          manufacturer: 'VW',
+          model: 'Golf',
+          clientId: owner.id,
+        });
+        expect(
+          await call('update_car', { id: car.id, tires: '195/60 R16 93H' }),
+        ).toMatchObject({ model: 'Golf', tires: '195/60 R16 93H' });
+
+        await call('create_article', {
+          id: 'T/1',
+          description: 'Winter tire',
+          price: '80',
+          amount: '10',
+        });
+        expect(
+          await call('update_article', { id: 'T/1', price: '85.50' }),
+        ).toMatchObject({ price: '85.5', amount: '10' });
+
+        const tires = {
+          type: 'item',
+          articleId: 'T/1',
+          description: 'Winter tire',
+          pricePerUnit: '85.50',
+          amount: '4',
+        };
+        const order = await call('create_order', {
+          title: 'Change tires',
+          orderDate: '2026-12-01',
+          carId: car.id,
+          clientId: owner.id,
+          positions: [{ type: 'heading', text: 'Tires' }, tires],
+        });
+        const stock = async () =>
+          (
+            await app.prisma.article.findUniqueOrThrow({ where: { id: 'T/1' } })
+          ).amount?.toNumber();
+        expect(await stock()).toBe(6);
+        expect(
+          await call('update_order', { id: order.id, title: 'New tires' }),
+        ).toMatchObject({
+          title: 'New tires',
+          positions: [
+            { type: 'heading', sortOrder: 0 },
+            { type: 'item', sortOrder: 1 },
+          ],
+        });
+        await call('update_order', {
+          id: order.id,
+          positions: [{ ...tires, amount: '2' }],
+        });
+        expect(await stock()).toBe(8);
+
+        expect(
+          await call('create_offer', {
+            orderId: order.id,
+            documentDate: '2026-12-02',
+          }),
+        ).toMatchObject({
+          type: 'offer',
+          documentNumber: '26-12-001-K',
+          positions: [{ amount: '2' }],
+        });
+        await client.close();
+      });
+
+      it('check the values like the API and explain what is wrong', async () => {
+        const { id, carId, clientId } = await createOrder();
+        await app.prisma.article.create({
+          data: { id: 'T/1', description: 'Winter tire', price: 80 },
+        });
+        const client = await connectWriter();
+        const newOrder = { title: 'Tires', orderDate: '2026-12-01', clientId };
+        const cases: [string, Record<string, unknown>, string][] = [
+          ['create_client', { lastName: 'Miller' }, 'email, landline'],
+          [
+            'create_client',
+            { lastName: 'M', email: 'none' },
+            'must be an email',
+          ],
+          ['create_client', { lastName: 'M', phone: '1' }, 'phone'],
+          ['update_client', { id: clientId, email: null }, 'email, landline'],
+          ['update_car', { id: carId, tires: 'wide' }, 'Invalid tire format'],
+          ['update_car', { id: carId, inspectionDate: '0026-01-01' }, '1900'],
+          ['update_car', { id: carId, clientId: 999_999 }, 'does not exist'],
+          ['update_car', { id: 999_999, color: 'red' }, 'Record not found'],
+          ['create_order', { ...newOrder, carId: 999_999 }, 'does not exist'],
+          [
+            'update_order',
+            { id, positions: [{ type: 'item', discount: '200' }] },
+            'from 0 to 100',
+          ],
+          [
+            'create_article',
+            { id: 'T/1', description: 'Tire', price: '1' },
+            'already exists',
+          ],
+          ['update_article', { id: 'T/1', price: '1,50' }, 'number string'],
+          ['create_offer', { orderId: 999_999 }, 'not found'],
+          ['create_offer', { orderId: id, type: 'invoice' }, 'type'],
+        ];
+        for (const [name, args, message] of cases) {
+          const result = await client.callTool({ name, arguments: args });
+          const label = `${name} ${JSON.stringify(args)}`;
+          expect(result.isError, label).toBe(true);
+          expect(parse(result), label).toContain(message);
+        }
+
+        expect(await app.prisma.client.count()).toBe(1);
+        expect(await app.prisma.document.count()).toBe(0);
+        expect(
+          await app.prisma.order.findMany({ include: { positions: true } }),
+        ).toMatchObject([{ id, positions: [{ text: 'A' }] }]);
+        await client.close();
+      });
+
+      it('log what was changed, without the values', async () => {
+        const client = await connectWriter();
+        const log = vi.spyOn(Logger.prototype, 'log');
+        const owner = parse(
+          await client.callTool({
+            name: 'create_client',
+            arguments: { lastName: 'Miller', email: 'ada@example.com' },
+          }),
+        ) as { id: number };
+        await client.callTool({
+          name: 'create_article',
+          arguments: { id: 'T\n1', description: 'Tire', price: '1' },
+        });
+
+        const { id } = await app.prisma.oAuthGrant.findFirstOrThrow();
+        const caller = `${app.env('USERNAME')} via "Test assistant" (${id.slice(0, 8)})`;
+        const lines = log.mock.calls.map(([line]) => String(line));
+        expect(lines).toContain(
+          `Saved client ${owner.id} (lastName, email) for ${caller}`,
+        );
+        expect(lines).toContain(
+          `Saved article "T\\n1" (description, price) for ${caller}`,
+        );
+        expect(lines.join()).not.toContain('Miller');
+        await client.close();
+      });
+    });
   });
 
   describe('discovery', () => {
@@ -315,7 +561,7 @@ describe('MCP with OAuth e2e', () => {
         .expectStatus(401)
         .expectHeader(
           'www-authenticate',
-          `Bearer resource_metadata="${BASE_URL}/.well-known/oauth-protected-resource/api/mcp", scope="read"`,
+          `Bearer resource_metadata="${BASE_URL}/.well-known/oauth-protected-resource/api/mcp", scope="read write"`,
         );
     });
 
@@ -410,6 +656,7 @@ describe('MCP with OAuth e2e', () => {
           clientName: 'Claude',
           redirectHost: 'claude.ai',
           cancelUrl: `${CLAUDE_REDIRECT}?error=access_denied&state=some-state&iss=${encodeURIComponent(BASE_URL)}`,
+          canAllowWrite: true,
         });
     });
 
@@ -428,7 +675,22 @@ describe('MCP with OAuth e2e', () => {
       await approve(clientId, app.asAdministration());
     });
 
+    it('does not let the read-only user allow changes', async () => {
+      const clientId = await register();
+      await app
+        .asReadOnly()
+        .get('/api/oauth/authorization')
+        .withQueryParams(authorizationRequest(clientId))
+        .expectJsonLike({ canAllowWrite: false });
+      await app
+        .asReadOnly()
+        .post('/api/oauth/authorization')
+        .withBody({ ...authorizationRequest(clientId), allowWrite: true })
+        .expectStatus(403);
+    });
+
     it.each([
+      ['a decision that is no boolean', { allowWrite: 'true' }],
       ['another redirect', { redirect_uri: 'https://claude.ai/other' }],
       ['another resource', { resource: 'https://example.com/mcp' }],
       ['an unknown client', { client_id: 'unknown' }],
@@ -497,6 +759,23 @@ describe('MCP with OAuth e2e', () => {
       await exchange(other, code).expectStatus(400);
     });
 
+    it.each([
+      [undefined, 'read'],
+      [false, 'read'],
+      [true, 'read write'],
+    ])(
+      'gives the scope the user allowed, not the requested one (%s)',
+      async (allowWrite, scope) => {
+        const { clientId, tokens } = await connect({ allowWrite });
+        expect(tokens.scope).toBe(scope);
+        await refresh(clientId, tokens.refresh_token).expectJsonLike({ scope });
+        await app
+          .asAdministration()
+          .get('/api/oauth/connections')
+          .expectJsonLike([{ canWrite: scope !== 'read' }]);
+      },
+    );
+
     it('stores no token in plain text', async () => {
       const { tokens } = await connect();
       const stored = JSON.stringify(await app.prisma.oAuthGrant.findMany());
@@ -549,6 +828,23 @@ describe('MCP with OAuth e2e', () => {
       await refresh(clientId, tokens.refresh_token).expectStatus(400);
     });
 
+    it('ends the write access when the user becomes read-only', async () => {
+      const { clientId, tokens } = await connect({ allowWrite: true });
+      const authService = app.get(AuthService);
+      const user = authService.findUser(app.env('USERNAME'))!;
+      vi.spyOn(authService, 'findUser').mockReturnValue({
+        ...user,
+        role: READ_ONLY_ROLE,
+      });
+
+      const listed = await listTools(tokens.access_token).expectStatus(200);
+      expect(String(listed.body)).toContain('search_clients');
+      expect(String(listed.body)).not.toContain('create_client');
+      await refresh(clientId, tokens.refresh_token).expectJsonLike({
+        scope: 'read',
+      });
+    });
+
     it('disconnects the assistant when the password of the user changes', async () => {
       const { clientId, tokens } = await connect();
       await listTools(tokens.access_token).expectStatus(200);
@@ -595,7 +891,7 @@ describe('MCP with OAuth e2e', () => {
       const lines = log.mock.calls.map(([line]) => String(line));
       expect(lines).toEqual(
         expect.arrayContaining([
-          `${user} connected ${assistant}, which returned to claude.ai`,
+          `${user} connected ${assistant}, which returned to claude.ai and may only read`,
           `Tool search_clients for ${user} via ${assistant}`,
           `${assistant} of ${user} got new tokens`,
         ]),
@@ -617,6 +913,7 @@ describe('MCP with OAuth e2e', () => {
           shortId: id.slice(0, 8),
           clientName: 'Claude',
           userName: app.env('USERNAME'),
+          canWrite: false,
           createdAt: expect.any(String),
           lastUsedAt: expect.any(String),
         },

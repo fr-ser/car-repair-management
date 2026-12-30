@@ -29,6 +29,7 @@ describe('AssistantAccessPage', () => {
       clientName: 'Claude',
       redirectHost: 'claude.ai',
       cancelUrl: CANCEL_URL,
+      canAllowWrite: true,
     });
   });
 
@@ -50,6 +51,7 @@ describe('AssistantAccessPage', () => {
       clientName: 'Claude Code',
       redirectHost: 'localhost',
       cancelUrl: 'http://localhost:3118/callback',
+      canAllowWrite: true,
     });
     renderPage();
 
@@ -71,8 +73,46 @@ describe('AssistantAccessPage', () => {
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith('https://claude.ai/callback?code=1'),
     );
-    expect(allowAssistantAccess).toHaveBeenCalledWith(SEARCH);
+    // only reads unless the user chooses otherwise
+    expect(allowAssistantAccess).toHaveBeenCalledWith(SEARCH, false);
     expect(screen.getByRole('button', { name: 'Erlauben' })).toBeDisabled();
+  });
+
+  it('allows changes only if the user chooses them', async () => {
+    vi.stubGlobal('location', { ...window.location, assign: vi.fn() });
+    vi.mocked(allowAssistantAccess).mockResolvedValue({
+      redirectTo: 'https://claude.ai/callback?code=1',
+    });
+    renderPage();
+
+    expect(
+      await screen.findByRole('radio', { name: 'Nur lesen' }),
+    ).toBeChecked();
+    expect(screen.getByText('Darf nichts ändern oder löschen')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Lesen und ändern' }));
+    expect(screen.queryByText('Darf nichts ändern oder löschen')).toBeNull();
+    expect(screen.getByText(/^Darf nichts löschen/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Erlauben' }));
+    await waitFor(() =>
+      expect(allowAssistantAccess).toHaveBeenCalledWith(SEARCH, true),
+    );
+  });
+
+  it('offers no changes to a login that may only read', async () => {
+    vi.mocked(fetchAssistantAccessRequest).mockResolvedValue({
+      clientName: 'Claude',
+      redirectHost: 'claude.ai',
+      cancelUrl: CANCEL_URL,
+      canAllowWrite: false,
+    });
+    renderPage();
+
+    expect(
+      await screen.findByText('Darf nichts ändern oder löschen'),
+    ).toBeVisible();
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 
   it('offers nothing to allow for an invalid request', async () => {

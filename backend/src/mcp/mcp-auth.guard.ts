@@ -8,6 +8,7 @@ import {
 import type { Request, Response } from 'express';
 
 import {
+  ALL_SCOPES,
   MCP_URL_PATH,
   OAUTH_WELL_KNOWN_PATH,
   READ_SCOPE,
@@ -33,7 +34,7 @@ export class McpAuthGuard implements CanActivate {
         .getResponse<Response>()
         .setHeader(
           'WWW-Authenticate',
-          `Bearer resource_metadata="${metadataUrl}", scope="${READ_SCOPE}"${error}`,
+          `Bearer resource_metadata="${metadataUrl}", scope="${ALL_SCOPES.join(' ')}"${error}`,
         );
       throw new UnauthorizedException();
     }
@@ -41,7 +42,7 @@ export class McpAuthGuard implements CanActivate {
     request.auth = {
       token,
       clientId: access.connection.id,
-      scopes: [READ_SCOPE],
+      scopes: access.canWrite ? ALL_SCOPES : [READ_SCOPE],
       extra: access,
     };
     return true;

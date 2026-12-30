@@ -203,6 +203,7 @@ model OAuthGrant {
   userName   String
   clientId   String
   clientName String // as the assistant names itself
+  canWrite   Boolean @default(false) // whether the user also allowed it to change data
 
   // changes with the password of the user, which ends the connection
   credentialsHash          String

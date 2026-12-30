@@ -527,7 +527,9 @@ The proxy only adds network secrets to HTTPS requests, so this needs the app rea
 ## AI assistants over MCP
 
 Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app.
-The assistant can then search and read clients, cars, orders, documents and articles, but change nothing.
+The assistant can then search and read clients, cars, orders, documents and articles.
+If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers.
+It can never delete anything or create invoices.
 Everything it reads goes to the provider of the assistant, including the personal data of the clients.
 
 To turn it on, set `MCP_PUBLIC_URL=https://<domain>` in the remote `.env` and restart the app.
@@ -540,8 +542,10 @@ Without the variable, all endpoints for assistants answer `404`.
 - Claude Code: `claude mcp add --transport http car-repair https://<domain>/api/mcp`, then log in with `/mcp`.
 - Other assistants: add a remote MCP server with the same address and OAuth as the login; they need to support dynamic client registration.
 
-The assistant opens the app in the browser, where the user signs in with their normal login and allows the access.
-Every login of the app can connect assistants, and all of them can read the same.
+The assistant opens the app in the browser, where the user signs in with their normal login, chooses "Nur lesen" (the default) or "Lesen und ändern", and allows the access.
+Every login of the app can connect assistants, and all of them can read the same; the read-only login cannot allow changes.
+To change the access later, connect the assistant again and disconnect the earlier connection.
+Assistants that were connected before this choice existed can only read.
 
 Assistants in the cloud can only be connected if the host they return to after the login is in `MCP_REDIRECT_HOSTS` (comma-separated, with the port if it is not 443).
 This keeps strangers from tricking a user into connecting an assistant of theirs.
@@ -550,7 +554,7 @@ Programs on the user's own computer (`http://localhost`) are always allowed.
 
 ### Disconnecting an assistant
 
-- The page "KI-Assistenten" of the web interface (the robot icon, or the last item of the menu on a phone) lists the connected assistants of all logins with their last use, and disconnects each of them at once.
+- The page "KI-Assistenten" of the web interface (the robot icon, or the last item of the menu on a phone) lists the connected assistants of all logins with their access and last use, and disconnects each of them at once.
   Only the administration sees it.
 - An assistant that is not used for 30 days has to be connected again.
 - Changing the password of a login disconnects all assistants that were connected with it.
@@ -561,6 +565,7 @@ Programs on the user's own computer (`http://localhost`) are always allowed.
 One login can connect several assistants, so the log names each one with the start of its connection id, which the page "KI-Assistenten" shows too:
 
 - `/api/logs?grep=McpService` lists each use of a tool, e.g. `Tool search_clients for <login> via "Claude" (3f2a91c4)`, but not what was searched for.
+- `/api/logs?grep=Saved` lists what assistants created or changed, e.g. `Saved client 12 (city, email) for <login> via "Claude" (3f2a91c4)`, with the names of the fields but not their values.
 - `/api/logs?grep=OAuthService` lists when an assistant was connected, got new tokens or was disconnected.
 - `/api/logs?grep=3f2a91c4` lists everything about one assistant.
 

@@ -78,7 +78,8 @@ The versions are in each `package.json`.
 - Roles are defined in `backend/src/auth/auth.dto.ts`.
   Limit endpoints with the decorators in `backend/src/auth/auth.decorator.ts` (`@Public()`, `@Roles(...)`, `@AllowReadOnly()`, `@AllowBasicAuth()`), enforced by global guards; do not check roles inside handlers.
 - AI assistants use `/api/mcp` with OAuth tokens instead of the cookie (`backend/src/oauth/`, `backend/src/mcp/`).
-  Every MCP request is a `POST`, so the guards cannot tell reading from writing: MCP tools must only read (ADR-009).
+  Every MCP request is a `POST`, so the guards cannot tell reading from writing: register a tool that changes data with `addWriteTool`, which only offers it to connections with write access and logs what it saved, and check its input with the DTO of the API.
+  MCP tools must not delete anything or create invoices (ADR-010).
 
 ### Backend (`backend/src/`)
 

@@ -5,6 +5,7 @@ import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
   buildMessage,
+  isNumberString,
   registerDecorator,
 } from 'class-validator';
 
@@ -83,6 +84,25 @@ export function IsIsoDate(validationOptions?: ValidationOptions) {
         defaultMessage: buildMessage(
           (eachPrefix) =>
             `${eachPrefix}$property must be a valid date in the format YYYY-MM-DD between ${MIN_DATE_YEAR} and ${MAX_DATE_YEAR}`,
+          validationOptions,
+        ),
+      },
+    },
+    validationOptions,
+  );
+}
+
+/** Validates that a property is a percentage from 0 to 100, as a decimal number in a string */
+export function IsPercentString(validationOptions?: ValidationOptions) {
+  return ValidateBy(
+    {
+      name: 'isPercentString',
+      validator: {
+        validate: (value) =>
+          isNumberString(value) && Number(value) >= 0 && Number(value) <= 100,
+        defaultMessage: buildMessage(
+          (eachPrefix) =>
+            `${eachPrefix}$property must be a number from 0 to 100`,
           validationOptions,
         ),
       },

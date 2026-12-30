@@ -3,6 +3,7 @@ import {
   ArrayNotEmpty,
   Equals,
   IsArray,
+  IsBoolean,
   IsIn,
   IsNotEmpty,
   IsOptional,
@@ -11,6 +12,8 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+
+import type { AuthenticatedUser } from '@/src/auth/auth.dto';
 
 // The names are those of the OAuth specifications (RFC 6749, 7591, 7636 and 8707)
 
@@ -57,6 +60,13 @@ export class AuthorizationRequestDto {
   resource?: string;
 }
 
+/** The request of the assistant with the decision of the user */
+export class ApproveRequestDto extends AuthorizationRequestDto {
+  @IsOptional()
+  @IsBoolean()
+  allowWrite?: boolean;
+}
+
 export class TokenRequestDto {
   @IsIn(['authorization_code', 'refresh_token'])
   declare grant_type: 'authorization_code' | 'refresh_token';
@@ -98,16 +108,26 @@ export type AuthorizationRequestInfo = {
   redirectHost: string;
   /** Leads back to the assistant without access */
   cancelUrl: string;
+  /** Whether this user may let the assistant change data */
+  canAllowWrite: boolean;
 };
 
 /** An assistant that a user connected; the id is that of its OAuthGrant */
 export type Connection = { id: string; clientName: string };
+
+/** What a valid access token allows */
+export type McpAccess = {
+  user: AuthenticatedUser;
+  connection: Connection;
+  canWrite: boolean;
+};
 
 /** A connection as the web interface shows it */
 export type ConnectionInfo = Connection & {
   /** The start of the id, which the log shows */
   shortId: string;
   userName: string;
+  canWrite: boolean;
   createdAt: Date;
   lastUsedAt: Date;
 };

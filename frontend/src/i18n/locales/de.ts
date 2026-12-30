@@ -60,10 +60,12 @@ const de = {
   },
   assistants: {
     title: 'Verbundene KI-Assistenten',
-    hint: 'Diese Assistenten dürfen die Daten der Werkstatt lesen, aber nichts ändern.',
+    hint: 'Diese Assistenten dürfen auf die Daten der Werkstatt zugreifen. Um den Zugriff zu ändern, verbinden Sie den Assistenten neu.',
     connect: 'Adresse zum Verbinden eines Assistenten:',
     empty: 'Es ist kein Assistent verbunden.',
     user: 'Login: {{userName}}',
+    accessRead: 'Zugriff: nur lesen',
+    accessWrite: 'Zugriff: lesen und ändern',
     connectedAt: 'Verbunden: {{date}}',
     lastUsedAt: 'Zuletzt benutzt: {{date}} ({{relative}})',
     disconnect: 'Trennen',
@@ -76,7 +78,13 @@ const de = {
     title: 'KI-Assistenten verbinden',
     request: '„{{name}}“ möchte auf die Daten der Werkstatt zugreifen.',
     canRead: 'Darf Kunden, Autos, Aufträge, Dokumente und Artikel lesen',
+    accessLabel: 'Welchen Zugriff erlauben Sie?',
+    accessRead: 'Nur lesen',
+    accessWrite: 'Lesen und ändern',
     cannotChange: 'Darf nichts ändern oder löschen',
+    canChange:
+      'Darf Kunden, Autos, Aufträge und Artikel anlegen und ändern sowie Kostenvoranschläge erstellen',
+    cannotDelete: 'Darf nichts löschen und keine Rechnungen erstellen',
     recipient:
       'Die gelesenen Daten, auch die der Kunden, gehen an {{host}}. Erlauben Sie das nur, wenn Sie den Assistenten gerade selbst verbinden.',
     recipientLocal:

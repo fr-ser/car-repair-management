@@ -99,12 +99,22 @@ Existing entries can be saved at any time, and a draft of them could overwrite n
 
 **Date:** 2026-12-29
 
-**Decision:** AI assistants read the data through an MCP endpoint in the backend, and the app is its own OAuth server.
-The tools only read.
+**Decision:** AI assistants access the data through an MCP endpoint in the backend, and the app is its own OAuth server.
 
 **Context:** Users without technical knowledge should be able to use an assistant, not only Claude.
 A Claude desktop extension would only work in Claude and has to be installed on every computer.
 An OpenAPI file with credentials would show the password to the assistant.
 A login service of another provider would need user accounts there, next to those in the environment (see ADR-002).
 
-**Consequences:** Tools that change data need more than new code in the endpoint: a scope of their own that the user allows separately, limits for deletions and invoices, and a log of what was changed.
+## ADR-010: AI assistants change data only if the user allows it, and never delete
+
+**Date:** 2026-12-30
+
+**Decision:** The user chooses between "read" and "read and change" when connecting an assistant, with "read" as the default.
+Assistants with write access create and change clients, cars, orders and articles, and create offers, but cannot delete anything or create invoices.
+
+**Context:** An assistant can misunderstand the user or follow instructions hidden in the data.
+Changes can be corrected, while deletions cannot be undone and an invoice is a legal document.
+
+**Consequences:** To change the access of an assistant, the user connects it again.
+The log names the changed record and fields, but not the values, because these are personal data.

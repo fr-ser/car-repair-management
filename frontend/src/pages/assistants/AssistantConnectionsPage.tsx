@@ -108,6 +108,11 @@ function AssistantConnections() {
                     {t('assistants.user', { userName: connection.userName })}
                   </div>
                   <div>
+                    {connection.canWrite
+                      ? t('assistants.accessWrite')
+                      : t('assistants.accessRead')}
+                  </div>
+                  <div>
                     {t('assistants.connectedAt', {
                       date: formatDateTime(connection.createdAt),
                     })}
