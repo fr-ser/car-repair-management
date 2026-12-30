@@ -498,7 +498,7 @@ The default user `pi` may use `sudo` without a password; for a user that may not
 
 ## Diagnostics login
 
-Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` and restarting the app adds a technical login for investigating problems, for developers and tools such as a Claude cloud session.
+Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` and restarting the app adds a technical login for investigating problems, for developers and coding assistants with a shell, such as Claude Code.
 It is not meant for the [AI assistants over MCP](#ai-assistants-over-mcp), which use the login of the user who connects them.
 It may read all data and use the debug endpoints below, and gets `403` for anything that creates, changes or deletes data.
 

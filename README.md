@@ -39,7 +39,7 @@ There is no user table: every login is a username and password in the backend's 
 
 The administration and diagnostics logins are optional; each needs both of its variables, and all usernames must differ.
 The variables of the diagnostics login are named `READONLY_*`, after what it may do.
-It is not meant for the [AI assistants over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp), which use the login of the user who connects them.
+It is meant for developers and coding assistants with a shell, such as Claude Code, not for the [AI assistants over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp), which use the login of the user who connects them.
 See [deployment-car-repair/README.md](deployment-car-repair/README.md#diagnostics-login) for how to use the API with it.
 
 ## Documentation
