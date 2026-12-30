@@ -18,6 +18,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { SHUTDOWN_TIMEOUT } from '@/src/common/shutdown';
+
 // see "Data folder" and "Rules for the log file" in deployment-car-repair/README.md
 const REPOSITORY = path.join(__dirname, '../..');
 
@@ -27,6 +29,7 @@ const read = (file: string) =>
 type Pm2App = {
   out_file: string;
   error_file: string;
+  kill_timeout: number;
   env: { CONFIG_PATH: string; DATABASE_URL: string; LOG_FILE_PATH: string };
 };
 
@@ -41,6 +44,11 @@ function readPm2App(home: string): Pm2App {
 }
 
 describe('production data', () => {
+  it('is not lost on a stop: PM2 gives the app time to finish its requests', () => {
+    const app = readPm2App('/home/pi');
+    expect(app.kill_timeout).toBeGreaterThan(SHUTDOWN_TIMEOUT);
+  });
+
   describe('paths', () => {
     const app = readPm2App('/home/pi');
     const dataFolder = path.dirname(app.env.CONFIG_PATH);
