@@ -7,7 +7,11 @@ describe('Search e2e', () => {
 
   beforeEach(async () => {
     const client = await app.prisma.client.create({
-      data: { lastName: 'Müller', company: 'Österreich GmbH' },
+      data: {
+        firstName: 'Alex',
+        lastName: 'Müller',
+        company: 'Österreich GmbH',
+      },
     });
     const car = await app.prisma.car.create({
       data: {
@@ -51,17 +55,25 @@ describe('Search e2e', () => {
     ['cars', 'MÜLLER ÖSTERREICH', 1],
     ['orders', 'ölwechsel', 1],
     ['orders', 'ÖLWECHSEL', 1],
+    ['orders', 'tü-a', 1],
+    ['orders', 'MÜLLER', 1],
+    ['orders', 'müller alex', 1],
+    ['orders', 'ÖSTERREICH', 1],
+    ['orders', 'müller peter', 0],
     ['orders/overview/not-invoiced', 'MÜLLER', 1],
     ['orders/overview/not-invoiced', 'tü-a', 1],
     ['orders/overview/not-invoiced', 'Muller', 0],
     ['articles', 'ZÜNDKERZE', 1],
     ['documents', 'MÜLLER', 1],
-  ])('finds umlauts in any case: %s "%s"', async (path, search, totalItems) => {
-    await app
-      .asUser()
-      .get(`/api/${path}`)
-      .withQueryParams({ search })
-      .expectStatus(200)
-      .expectJsonLike({ meta: { totalItems } });
-  });
+  ])(
+    'finds the names, also with umlauts in another case: %s "%s"',
+    async (path, search, totalItems) => {
+      await app
+        .asUser()
+        .get(`/api/${path}`)
+        .withQueryParams({ search })
+        .expectStatus(200)
+        .expectJsonLike({ meta: { totalItems } });
+    },
+  );
 });

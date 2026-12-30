@@ -250,9 +250,11 @@ export class McpService implements OnModuleDestroy {
       {
         title: 'Aufträge suchen',
         description:
-          'Lists orders with their positions, car and client, the newest first. The search does not cover the client or the car (e.g. its license plate): to find their orders, look up the id of the client or car first.',
+          'Lists orders with their positions, car and client, the newest first. To find all orders of a client or car, look up its id first and filter by it, as several can have the same name.',
         inputSchema: z.strictObject({
-          search: search('the order number or title'),
+          search: search(
+            'the order number, title, license plate or name or company of the client',
+          ),
           clientId: id('client').optional(),
           carId: id('car').optional(),
           ...pagination,

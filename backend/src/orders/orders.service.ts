@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { Prisma } from '@/src/generated/prisma/client';
 
+import { clientNameMatches } from '@/src/clients/client-name-search';
 import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
 import { caseVariants, containsText } from '@/src/common/text-search';
 import { DOCUMENT_TYPE } from '@/src/documents/document.dto';
@@ -143,7 +144,11 @@ export class OrdersService {
     if (clientId) where.clientId = clientId;
     if (carId) where.carId = carId;
     if (search) {
-      where.OR = containsText(['orderNumber', 'title'], search);
+      where.OR = [
+        ...containsText(['orderNumber', 'title'], search),
+        { car: { OR: containsText(['licensePlate'], search) } },
+        { client: clientNameMatches(search) },
+      ];
     }
 
     const [total, data] = await Promise.all([

@@ -223,7 +223,7 @@ const de = {
   orders: {
     title: 'Aufträge',
     create: 'Auftrag erstellen',
-    search: 'Suche nach Auftrags-Nr oder Titel',
+    search: 'Suche nach Auftrags-Nr, Titel, Kennzeichen oder Kunde',
     orderNumber: 'Auftrags-Nr',
     orderTitle: 'Titel',
     orderDate: 'Auftragsdatum',

@@ -219,7 +219,7 @@ const en: typeof de = {
   orders: {
     title: 'Orders',
     create: 'Create order',
-    search: 'Search by order no. or title',
+    search: 'Search by order no., title, license plate or client',
     orderNumber: 'Order no.',
     orderTitle: 'Title',
     orderDate: 'Order date',
