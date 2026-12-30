@@ -37,7 +37,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     const request = context.switchToHttp().getRequest<Request>();
     if (!request.path.startsWith(`/${GLOBAL_API_PREFIX}`)) return true;
 
-    // Basic auth replaces the cookie: it must be the read-only user, and the route must allow it
+    // Basic auth replaces the cookie: it must be the diagnostics login, and the route must allow it
     const credentials = getBasicCredentials(request);
     if (credentials !== undefined) {
       const allowBasicAuth = this.reflector.getAllAndOverride<boolean>(

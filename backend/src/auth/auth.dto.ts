@@ -57,7 +57,7 @@ export const USER_ROLE = 'user';
 // The optional login of whoever maintains the app (ADMINISTRATION_USERNAME/ADMINISTRATION_PASSWORD):
 // everything the user may do, plus the debug endpoints and the debug page
 export const ADMINISTRATION_ROLE = 'administration';
-// The optional API login for AI assistants and other tools (READONLY_USERNAME/READONLY_PASSWORD):
+// The optional diagnostics login, for investigating problems through the API (READONLY_USERNAME/READONLY_PASSWORD):
 // may only call endpoints that read data (GET and HEAD, plus those marked with @AllowReadOnly()), including the debug endpoints
 export const READ_ONLY_ROLE = 'readonly';
 export type Role =

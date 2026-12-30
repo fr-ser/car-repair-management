@@ -12,7 +12,7 @@ It replaces an older application and runs on a Raspberry Pi in the shop, reachab
 - Invoices and offers as PDF, invoices also as ZUGFeRD e-invoices
 - Daily tasks: database and document backups to Dropbox, and emails about client birthdays and the TÜV inspections due this month
 - AI assistants such as Claude can read the data [over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp), and also change it if the user who connects them allows that
-- [User roles](#user-roles) for the workshop, the administration and AI assistants
+- [User roles](#user-roles) for the workshop, the administration and diagnostics
 
 ## Quick start
 
@@ -31,14 +31,16 @@ Then open http://localhost:5173 and log in as `user` (the workshop) or `admin` (
 
 There is no user table: every login is a username and password in the backend's environment.
 
-| Role           | Environment variables                                | For                                        | May                                                            |
-| -------------- | ---------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
-| User           | `USERNAME`, `PASSWORD` (required)                    | the workshop                               | use the whole app, except the debug tools                      |
-| Administration | `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD` | whoever maintains the app                  | everything the user may, plus the debug page and its endpoints |
-| Read-only      | `READONLY_USERNAME`, `READONLY_PASSWORD`             | AI assistants and other tools, via the API | read all data and use the debug endpoints, but change nothing  |
+| Role           | Environment variables                                | For                                 | May                                                            |
+| -------------- | ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
+| User           | `USERNAME`, `PASSWORD` (required)                    | the workshop                        | use the whole app, except the debug tools                      |
+| Administration | `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD` | whoever maintains the app           | everything the user may, plus the debug page and its endpoints |
+| Diagnostics    | `READONLY_USERNAME`, `READONLY_PASSWORD`             | investigating problems, via the API | read all data and use the debug endpoints, but change nothing  |
 
-The administration and read-only logins are optional; each needs both of its variables, and all usernames must differ.
-See [deployment-car-repair/README.md](deployment-car-repair/README.md#read-only-api-access-for-ai-assistants) for how to use the API with the read-only login.
+The administration and diagnostics logins are optional; each needs both of its variables, and all usernames must differ.
+The variables of the diagnostics login are named `READONLY_*`, after what it may do.
+It is not meant for the [AI assistants over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp), which use the login of the user who connects them.
+See [deployment-car-repair/README.md](deployment-car-repair/README.md#diagnostics-login) for how to use the API with it.
 
 ## Documentation
 

@@ -12,7 +12,7 @@ import { AuthenticatedUser, READ_ONLY_ROLE } from './auth.dto';
 
 const READ_METHODS = ['GET', 'HEAD'];
 
-/** Runs after JwtAuthGuard and keeps the read-only user away from endpoints that change data */
+/** Runs after JwtAuthGuard and keeps the diagnostics login away from endpoints that change data */
 @Injectable()
 export class ReadOnlyGuard implements CanActivate {
   constructor(private reflector: Reflector) {}

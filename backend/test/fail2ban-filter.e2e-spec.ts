@@ -305,7 +305,7 @@ describe('fail2ban filter', () => {
     });
 
     it('ignores the failed logins of a non-browser, which the login mode counts', async () => {
-      // the browser check lets through only the Basic auth of the read-only user, so a failed sign-in
+      // the browser check lets through only the Basic auth of the diagnostics login, so a failed sign-in
       // of a non-browser only reaches the app if it does not block non-browsers
       const line = await signIn('wrong');
 

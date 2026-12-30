@@ -22,7 +22,7 @@ Do not follow its technical patterns; use the conventions established in this re
 - `DEVELOPMENT.md`: developer setup, operating systems, running, logging, testing and building
 - `backend/README.md`: database migrations, the Dropbox integration and authentication
 - `frontend/README.md`: drafts of new entries and translations
-- `deployment-car-repair/README.md`: production machine, deployment and operations (environment variables, HTTPS, logs, debug endpoints, fail2ban, read-only API access)
+- `deployment-car-repair/README.md`: production machine, deployment and operations (environment variables, HTTPS, logs, debug endpoints, fail2ban, diagnostics login)
 - `docs/decisions.md`: architecture decision records; add new decisions there
 
 When a change adds or changes a feature, update the doc that covers it, not this file.
@@ -151,9 +151,9 @@ See `backend/README.md` for the workflow.
 - Updates are `PATCH` requests: a missing field stays unchanged, `null` clears it.
   Frontend forms therefore send an emptied optional field as `null`, never leave it out.
 - Article ids are user-defined (part numbers may contain `/`), so encode them with `encodeURIComponent` in URLs; they cannot change after creation, because order positions refer to them by value.
-- The read-only user may only call `GET`/`HEAD` endpoints.
+- The diagnostics login (role `readonly`) may only call `GET`/`HEAD` endpoints.
   A non-`GET` endpoint that changes nothing (e.g. one that only sends ids in the body) needs `@AllowReadOnly()`.
-  Never let a `GET` endpoint change data, because the read-only user can call it.
+  Never let a `GET` endpoint change data, because the diagnostics login can call it.
 
 ### CI (GitHub Actions)
 
@@ -165,7 +165,7 @@ The `deploy` job deliberately does not use it: production builds always start fr
 - Dev DB: `backend/dev.db`, Test DB: `backend/test.db`
 - Dev env file: `backend/.env.development`; test env: `backend/.env.test`
 - Dev log file: `backend/car-repair-dev.log`, written by `make start-be`
-- Default local credentials: `user` / `local` (workshop), `admin` / `local` (administration), `reader` / `local` (read-only)
+- Default local credentials: `user` / `local` (workshop), `admin` / `local` (administration), `reader` / `local` (diagnostics)
 
 ## Code conventions
 

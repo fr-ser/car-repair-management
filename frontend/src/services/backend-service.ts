@@ -62,7 +62,7 @@ export async function signIn(userName: string, password: string) {
   }
 }
 
-/** The roles of the backend (see the README): the workshop, the administration and the read-only API login */
+/** The roles of the backend (see the README): the workshop, the administration and the diagnostics login */
 export type UserRole = 'user' | 'administration' | 'readonly';
 
 export type CurrentUser = { userName: string; role: UserRole };

@@ -84,7 +84,7 @@ class EnvironmentVariables {
   @IsString()
   declare ADMINISTRATION_PASSWORD?: string;
 
-  // Optional API login for AI assistants and tools, which may only read data (see READ_ONLY_ROLE)
+  // Optional diagnostics login, which may only read data (see READ_ONLY_ROLE)
   @IsOptional()
   @IsNotEmpty()
   @IsString()

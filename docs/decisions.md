@@ -18,12 +18,12 @@ The deployment script only runs `npm ci` when the lockfile has changed; code-onl
 
 **Date:** 2026-12-16
 
-**Decision:** Keep the logins in the backend's environment and give each a fixed role: `user` (the workshop), `administration` (maintaining the app, with the debug tools) and `readonly` (API access for AI assistants).
+**Decision:** Keep the logins in the backend's environment and give each a fixed role: `user` (the workshop), `administration` (maintaining the app, with the debug tools) and `readonly` (the diagnostics login, for investigating problems through the API).
 
 **Context:** The app has a handful of known users, so a user table with an administration UI would add more than it helps.
 
 **Consequences:** A new person or tool needs a new environment variable pair and a restart, not a database change.
-The `READONLY_*` variables keep their names, although the login is now meant for AI assistants.
+The `READONLY_*` variables keep their names, after what the login may do; "diagnostics login" is its purpose.
 
 ## ADR-003: fail2ban instead of a login limit in the app
 
