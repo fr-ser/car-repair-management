@@ -9,7 +9,12 @@ import {
   Query,
 } from '@nestjs/common';
 
-import { CarsQueryDto, CreateCarDto, UpdateCarDto } from './cars.dto';
+import {
+  CarDuplicatesQueryDto,
+  CarsQueryDto,
+  CreateCarDto,
+  UpdateCarDto,
+} from './cars.dto';
 import { CarsService } from './cars.service';
 
 @Controller('cars')
@@ -24,6 +29,11 @@ export class CarsController {
   @Get()
   findAll(@Query() query: CarsQueryDto) {
     return this.carsService.findAll(query);
+  }
+
+  @Get('duplicates')
+  findDuplicates(@Query() query: CarDuplicatesQueryDto) {
+    return this.carsService.findDuplicates(query);
   }
 
   @Get(':id')

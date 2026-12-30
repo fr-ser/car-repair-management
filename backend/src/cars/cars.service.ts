@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@/src/generated/prisma/client';
 
 import { clientNameMatches } from '@/src/clients/client-name-search';
+import { comparableText } from '@/src/common/comparable-text';
 import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
 import {
   findSimilar,
@@ -13,7 +14,12 @@ import {
 import { containsText } from '@/src/common/text-search';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
-import { CarsQueryDto, CreateCarDto, UpdateCarDto } from './cars.dto';
+import {
+  CarDuplicatesQueryDto,
+  CarsQueryDto,
+  CreateCarDto,
+  UpdateCarDto,
+} from './cars.dto';
 
 // The search finds cars by these fields of the owner, so the list shows them
 const carListInclude = {
@@ -123,6 +129,27 @@ export class CarsService {
         scoreMore: ({ licensePlate }) =>
           licensePlateSimilarity(search, licensePlate),
       },
+    );
+  }
+
+  /**
+   * The cars with the same license plate or VIN, however they are written.
+   * A plate can also belong to another car by now, so this is a hint for the user and no rule for saving.
+   */
+  async findDuplicates(query: CarDuplicatesQueryDto) {
+    const licensePlate = comparableText(query.licensePlate);
+    const vin = comparableText(query.vin);
+    if (!licensePlate && !vin) return [];
+
+    // SQLite cannot compare them like this, and the shop only has a few hundred cars
+    const cars = await this.prisma.car.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: carListInclude,
+    });
+    return cars.filter(
+      (car) =>
+        (licensePlate && comparableText(car.licensePlate) === licensePlate) ||
+        (vin && comparableText(car.vin) === vin),
     );
   }
 

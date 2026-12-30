@@ -9,7 +9,11 @@ import {
   Query,
 } from '@nestjs/common';
 
-import { CreateClientDto, UpdateClientDto } from '@/src/clients/client.dto';
+import {
+  ClientDuplicatesQueryDto,
+  CreateClientDto,
+  UpdateClientDto,
+} from '@/src/clients/client.dto';
 import { ClientsService } from '@/src/clients/clients.service';
 import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
 
@@ -25,6 +29,11 @@ export class ClientsController {
   @Get()
   async get(@Query() query: SearchPaginationQueryDto) {
     return await this.clientService.findAll(query);
+  }
+
+  @Get('duplicates')
+  async getDuplicates(@Query() query: ClientDuplicatesQueryDto) {
+    return await this.clientService.findDuplicates(query);
   }
 
   @Get(':id')

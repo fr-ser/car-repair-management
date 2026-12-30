@@ -126,6 +126,16 @@ export function fetchClient(clientId: number) {
   return apiFetch<BackendClientWithCars>(`/api/clients/${clientId}`);
 }
 
+export function fetchClientDuplicates(values: {
+  firstName: string;
+  lastName: string;
+  company: string;
+}) {
+  return apiFetch<BackendClient[]>(
+    `/api/clients/duplicates?${new URLSearchParams(values)}`,
+  );
+}
+
 export function fetchClients(page = 0, limit = 10, search = '') {
   return apiFetch<BackendPaginatedResponse<BackendClient>>(
     paginatedUrl('/api/clients', page, limit, search),
@@ -155,6 +165,15 @@ export function fetchCars(
   let url = paginatedUrl('/api/cars', page, limit, search);
   if (clientId != null) url += `&clientId=${clientId}`;
   return apiFetch<BackendPaginatedResponse<BackendCarWithOwner>>(url);
+}
+
+export function fetchCarDuplicates(values: {
+  licensePlate: string;
+  vin: string;
+}) {
+  return apiFetch<BackendCarWithOwner[]>(
+    `/api/cars/duplicates?${new URLSearchParams(values)}`,
+  );
 }
 
 export function fetchCar(carId: number) {

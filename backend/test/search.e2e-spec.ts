@@ -38,6 +38,7 @@ describe('Search e2e', () => {
         type: 'offer',
         documentDate: '2026-12-01',
         orderId: order.id,
+        clientFirstName: 'Alex',
         clientLastName: 'Müller',
         carLicensePlate: 'TÜ-A 1',
         carManufacturer: 'VW',
@@ -69,6 +70,10 @@ describe('Search e2e', () => {
     ['orders/overview/not-invoiced', 'Muller', 0],
     ['articles', 'ZÜNDKERZE', 1],
     ['documents', 'MÜLLER', 1],
+    ['documents', 'alex', 1],
+    ['documents', 'müller alex', 1],
+    ['documents', 'müller peter', 0],
+    ['documents', 'tü-a', 1],
   ])(
     'finds the names, also with umlauts in another case: %s "%s"',
     async (path, search, totalItems) => {

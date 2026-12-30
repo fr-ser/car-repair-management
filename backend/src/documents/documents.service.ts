@@ -145,10 +145,18 @@ export class DocumentsService {
 
     const where: Prisma.DocumentWhereInput = { type, orderId };
     if (search) {
-      where.OR = containsText(
-        ['documentNumber', 'clientLastName', 'clientCompany'],
-        search,
-      );
+      where.OR = [
+        ...containsText(['documentNumber', 'carLicensePlate'], search),
+        // every word must be in one of the names, as in the search of the clients
+        {
+          AND: search.split(/\s+/).map((word) => ({
+            OR: containsText(
+              ['clientFirstName', 'clientLastName', 'clientCompany'],
+              word,
+            ),
+          })),
+        },
+      ];
     }
 
     const [total, data] = await Promise.all([

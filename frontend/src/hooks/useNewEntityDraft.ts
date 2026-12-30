@@ -95,8 +95,14 @@ export default function useNewEntityDraft<T extends object>({
 
   const continueOlderDraft = () => {
     if (!olderDraft) return;
-    // fields that the draft does not have, e.g. because they were added since, stay empty
-    setFormData((prev) => ({ ...prev, ...olderDraft.form }));
+    // fields that the draft does not have, e.g. because they were added since, stay empty,
+    // and fields that the form does not have any more are left out, because the API rejects them
+    setFormData((prev) => ({
+      ...prev,
+      ...Object.fromEntries(
+        Object.entries(olderDraft.form).filter(([field]) => field in prev),
+      ),
+    }));
     setVisit((prev) => ({
       ...prev,
       olderDraft: undefined,

@@ -392,7 +392,7 @@ export class McpService implements OnModuleDestroy {
           'Lists invoices and offers without their positions, the newest first. To find those of a client, look up their orders first.',
         inputSchema: z.strictObject({
           search: search(
-            'the document number, or the last name or company of the client',
+            'the document number, the license plate of the car, or the name or company of the client',
           ),
           type: z.enum(DOCUMENT_TYPE).optional(),
           orderId: id('order').optional(),

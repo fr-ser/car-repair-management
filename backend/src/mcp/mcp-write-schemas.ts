@@ -24,7 +24,6 @@ export const clientFields = z.strictObject({
   street: text().describe('With the house number'),
   postalCode: text(),
   city: text(),
-  birthday: date().nullish(),
   comment: text(),
 });
 

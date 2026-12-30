@@ -117,6 +117,7 @@ const en: typeof de = {
   cars: {
     title: 'Cars',
     create: 'Create car',
+    duplicates: 'There is already a car with this license plate or VIN:',
     search: 'Search by car number, license plate or owner',
     carNumber: 'Car number',
     licensePlate: 'License plate',
@@ -166,6 +167,7 @@ const en: typeof de = {
   clients: {
     title: 'Clients',
     create: 'Create client',
+    duplicates: 'There is already a client with this name or company:',
     search: 'Search by client number, name or company',
     clientNumber: 'Client number',
     name: 'Name',
@@ -178,7 +180,6 @@ const en: typeof de = {
     landline: 'Landline',
     phoneNumber: 'Mobile',
     email: 'Email',
-    birthday: 'Birthday',
     comment: 'Comment',
     sections: {
       personal: 'Personal data',
@@ -305,7 +306,7 @@ const en: typeof de = {
   documents: {
     title: 'Documents',
     document: 'Document',
-    search: 'Search by document number or client',
+    search: 'Search by document number, client or license plate',
     number: 'Number',
     typeLabel: 'Type',
     type: {

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { Client } from '@/src/generated/prisma/client';
 
+import { comparableName } from '@/src/common/comparable-text';
 import {
   PaginatedResponseDto,
   SearchPaginationQueryDto,
@@ -17,6 +18,7 @@ import { PrismaService } from '@/src/prisma/prisma.service';
 import { clientNameMatches } from './client-name-search';
 import {
   CLIENT_REQUIRED_ONE_OF,
+  ClientDuplicatesQueryDto,
   CreateClientDto,
   UpdateClientDto,
 } from './client.dto';
@@ -91,6 +93,26 @@ export class ClientsService {
         ),
       })),
       { limit, minScore: minScoreBeside(foundIds.length) },
+    );
+  }
+
+  /**
+   * The clients with the same full name or the same company, however they are written.
+   * Two people can share a name, so this is a hint for the user and no rule for saving.
+   */
+  async findDuplicates(query: ClientDuplicatesQueryDto) {
+    const name = comparableName(query.firstName, query.lastName);
+    const company = comparableName(query.company);
+    if (!name && !company) return [];
+
+    // SQLite cannot compare them like this, and the shop only has a few hundred clients
+    const clients = await this.prisma.client.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+    return clients.filter(
+      (client) =>
+        (name && comparableName(client.firstName, client.lastName) === name) ||
+        (company && comparableName(client.company) === company),
     );
   }
 

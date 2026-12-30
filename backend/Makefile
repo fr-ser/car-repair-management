@@ -50,9 +50,6 @@ _trigger: ## (internal) POST to a trigger endpoint; usage: make _trigger TASK=ba
 task-backup: _login ## manually trigger backup (requires running dev server)
 	@$(MAKE) _trigger TASK=backup
 
-task-birthday: _login ## manually trigger birthday reminders (requires running dev server)
-	@$(MAKE) _trigger TASK=birthday
-
 task-tuev: _login ## manually trigger TÜV reminders (requires running dev server)
 	@$(MAKE) _trigger TASK=tuev
 

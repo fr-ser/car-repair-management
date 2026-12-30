@@ -17,15 +17,16 @@ import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DraftBanner from '@/src/components/DraftBanner';
+import DuplicateWarning from '@/src/components/DuplicateWarning';
 import SectionTitle from '@/src/components/SectionTitle';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
+import useDuplicates from '@/src/hooks/useDuplicates';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
 import useNewEntityDraft from '@/src/hooks/useNewEntityDraft';
 import useSaveEntity from '@/src/hooks/useSaveEntity';
@@ -34,8 +35,7 @@ import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import AddCarsModal from '@/src/pages/clients/components/modals/AddCarsModal';
 import { useClientForm } from '@/src/pages/clients/useClientForm.hook';
 import * as apiService from '@/src/services/backend-service';
-import { clientDisplayName } from '@/src/utils/clients';
-import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
+import { clientDisplayName, clientListLabel } from '@/src/utils/clients';
 
 type ClientDetailsPageProps = {
   selectedClientId?: number;
@@ -80,9 +80,9 @@ export default function ClientDetailsModal({
     setFormData,
     hasContent: hasChanges,
     label: clientDisplayName({
-      firstName: formData.firstName.value as string,
-      lastName: formData.lastName.value as string,
-      company: formData.company.value as string,
+      firstName: formData.firstName.value,
+      lastName: formData.lastName.value,
+      company: formData.company.value,
     }),
   });
 
@@ -110,6 +110,17 @@ export default function ClientDetailsModal({
       queryClient.setQueryData(['client', client.id], { ...client, cars: [] }),
     onSelectCreated: onCreated,
   });
+
+  const duplicates = useDuplicates(
+    'client',
+    apiService.fetchClientDuplicates,
+    {
+      firstName: formData.firstName.value,
+      lastName: formData.lastName.value,
+      company: formData.company.value,
+    },
+    isOpen && selectedClientId == undefined && !isSaving,
+  );
 
   const onCleanAndClose = () => {
     leave();
@@ -322,22 +333,7 @@ export default function ClientDetailsModal({
                         {t('clients.sections.additional')}
                       </SectionTitle>
                       <Grid container spacing={3}>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                          <DatePicker
-                            minDate={MIN_DATE}
-                            maxDate={MAX_DATE}
-                            label={t('clients.birthday')}
-                            value={formData.birthday.value}
-                            onChange={(newValue) =>
-                              onFormInputChange(
-                                'birthday',
-                                newValue?.toDate() || null,
-                              )
-                            }
-                            slotProps={{ textField: { fullWidth: true } }}
-                          />
-                        </Grid>
-                        <Grid size={{ xs: 12, md: 6 }}>
+                        <Grid size={12}>
                           <TextField
                             fullWidth={true}
                             label={t('clients.comment')}
@@ -380,6 +376,15 @@ export default function ClientDetailsModal({
           </>
         )}
       </DialogContent>
+      <DuplicateWarning
+        message={t('clients.duplicates')}
+        duplicates={duplicates.map((client) => ({
+          href: `/clients/${client.id}`,
+          label: [clientListLabel(client), client.street, client.city]
+            .filter(Boolean)
+            .join(', '),
+        }))}
+      />
       <DialogActions>
         <Button onClick={requestClose}>{t('common.cancel')}</Button>
         <Button

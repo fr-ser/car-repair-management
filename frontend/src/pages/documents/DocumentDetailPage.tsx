@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import useNotification from '@/src/hooks/notification/useNotification';
 import * as apiService from '@/src/services/backend-service';
@@ -26,6 +26,10 @@ export default function DocumentDetailPage() {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  // set by the document list
+  const location = useLocation();
+  const listParams =
+    (location.state as { listParams?: string } | null)?.listParams ?? '';
   const documentId = Number(id);
   const { showNotification } = useNotification();
   const [isDownloading, setIsDownloading] = useState(false);
@@ -117,7 +121,7 @@ export default function DocumentDetailPage() {
                 color="secondary"
                 startIcon={<ArrowBackIcon />}
                 size="small"
-                onClick={() => navigate('/documents')}
+                onClick={() => navigate(`/documents${listParams}`)}
                 data-testid="button-document-back"
               >
                 {t('documents.backToList')}

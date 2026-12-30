@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as apiClient from '@/src/services/backend-service';
@@ -44,7 +45,9 @@ function page(orders: ReturnType<typeof order>[]) {
 function renderTable() {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <NotInvoicedOrdersTable />
+      <MemoryRouter>
+        <NotInvoicedOrdersTable />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
