@@ -28,6 +28,7 @@ describe('AssistantAccessPage', () => {
     vi.mocked(fetchAssistantAccessRequest).mockResolvedValue({
       clientName: 'Claude',
       redirectHost: 'claude.ai',
+      userName: 'workshop',
       cancelUrl: CANCEL_URL,
       canAllowWrite: true,
     });
@@ -38,6 +39,9 @@ describe('AssistantAccessPage', () => {
 
     expect(await screen.findByText(/„Claude“/)).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('gehen an claude.ai');
+    expect(
+      screen.getByText('Verwendet Ihre Anmeldung: workshop'),
+    ).toBeVisible();
     expect(screen.getByRole('link', { name: 'Abbrechen' })).toHaveAttribute(
       'href',
       CANCEL_URL,
@@ -50,6 +54,7 @@ describe('AssistantAccessPage', () => {
     vi.mocked(fetchAssistantAccessRequest).mockResolvedValue({
       clientName: 'Claude Code',
       redirectHost: 'localhost',
+      userName: 'workshop',
       cancelUrl: 'http://localhost:3118/callback',
       canAllowWrite: true,
     });
@@ -104,6 +109,7 @@ describe('AssistantAccessPage', () => {
     vi.mocked(fetchAssistantAccessRequest).mockResolvedValue({
       clientName: 'Claude',
       redirectHost: 'claude.ai',
+      userName: 'workshop',
       cancelUrl: CANCEL_URL,
       canAllowWrite: false,
     });
@@ -113,6 +119,17 @@ describe('AssistantAccessPage', () => {
       await screen.findByText('Darf nichts ändern oder löschen'),
     ).toBeVisible();
     expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('explains that the access for assistants is turned off', async () => {
+    vi.mocked(fetchAssistantAccessRequest).mockRejectedValue(
+      new RequestError('Error! Unknown error', 404),
+    );
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Der Zugriff für KI-Assistenten ist ausgeschaltet.',
+    );
   });
 
   it('offers nothing to allow for an invalid request', async () => {

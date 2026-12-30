@@ -1,5 +1,6 @@
 import BlockIcon from '@mui/icons-material/Block';
 import CheckIcon from '@mui/icons-material/Check';
+import PersonIcon from '@mui/icons-material/Person';
 import {
   Alert,
   Box,
@@ -43,6 +44,12 @@ export default function AssistantAccessPage() {
     onSuccess: ({ redirectTo }) => window.location.assign(redirectTo),
   });
 
+  const errorText = (error: Error) => {
+    const status = error instanceof RequestError ? error.status : undefined;
+    if (status === 400) return t('assistantAccess.invalid');
+    if (status === 404) return t('assistants.turnedOff');
+    return error.message;
+  };
   const error = allow.error ?? request.error;
   return (
     <Box sx={{ maxWidth: 480, mx: 'auto', px: 2, py: 4 }}>
@@ -54,8 +61,13 @@ export default function AssistantAccessPage() {
           <Typography sx={{ overflowWrap: 'anywhere' }}>
             {t('assistantAccess.request', { name: request.data.clientName })}
           </Typography>
+          <List dense>
+            <Permission icon={<PersonIcon />}>
+              {t('assistantAccess.login', { userName: request.data.userName })}
+            </Permission>
+          </List>
           {request.data.canAllowWrite && (
-            <FormControl sx={{ mt: 2 }}>
+            <FormControl sx={{ mt: 1 }}>
               <FormLabel id="assistant-access-label">
                 {t('assistantAccess.accessLabel')}
               </FormLabel>
@@ -116,9 +128,7 @@ export default function AssistantAccessPage() {
       )}
       {error && (
         <Alert severity="error" sx={{ mt: 2 }}>
-          {error instanceof RequestError && error.status === 400
-            ? t('assistantAccess.invalid')
-            : error.message}
+          {errorText(error)}
         </Alert>
       )}
     </Box>
@@ -129,7 +139,7 @@ function Permission({ icon, children }: { icon: ReactNode; children: string }) {
   return (
     <ListItem disableGutters>
       <ListItemIcon sx={{ minWidth: 36 }}>{icon}</ListItemIcon>
-      <ListItemText primary={children} />
+      <ListItemText primary={children} sx={{ overflowWrap: 'anywhere' }} />
     </ListItem>
   );
 }

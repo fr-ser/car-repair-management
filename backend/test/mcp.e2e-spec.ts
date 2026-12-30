@@ -201,6 +201,7 @@ describe('MCP with OAuth e2e', () => {
         expect(tool.annotations, tool.name).toMatchObject({
           readOnlyHint: true,
           destructiveHint: false,
+          idempotentHint: true,
         });
       }
       await client.close();
@@ -227,7 +228,13 @@ describe('MCP with OAuth e2e', () => {
           carId: car.id,
           clientId: owner.id,
           positions: {
-            create: { type: 'item', sortOrder: 0, pricePerUnit: '12.50' },
+            create: {
+              type: 'item',
+              sortOrder: 0,
+              pricePerUnit: '12.50',
+              amount: 3,
+              discount: 10,
+            },
           },
         },
       });
@@ -244,6 +251,12 @@ describe('MCP with OAuth e2e', () => {
           carLicensePlate: 'B-AM 1',
           carManufacturer: 'VW',
           carModel: 'Golf',
+          positions: {
+            create: [
+              { type: 'heading', sortOrder: 0, text: 'Tires' },
+              { type: 'item', sortOrder: 1, pricePerUnit: 80, amount: 4 },
+            ],
+          },
         },
       });
       const client = await connectClient();
@@ -258,6 +271,9 @@ describe('MCP with OAuth e2e', () => {
       expect(await call('search_clients', { search: 'Mil' })).toMatchObject(
         list({ id: clientId, lastName: 'Miller' }),
       );
+      expect(
+        await call('search_clients', { search: ' miller ADA ' }),
+      ).toMatchObject(list({ id: clientId }));
       expect(await call('get_client', { id: clientId })).toMatchObject({
         cars: [{ licensePlate: 'B-AM 1' }],
       });
@@ -273,6 +289,7 @@ describe('MCP with OAuth e2e', () => {
       expect(await call('get_order', { id: order.id })).toMatchObject({
         orderNumber: 'Auf1',
         documents: [{ id: document.id }],
+        totals: { net: 33.75, vat: 6.41, gross: 40.16 },
       });
       expect(await call('report_orders_without_invoice', {})).toMatchObject(
         list({ id: order.id }),
@@ -285,8 +302,21 @@ describe('MCP with OAuth e2e', () => {
       );
       expect(await call('get_document', { id: document.id })).toMatchObject({
         type: 'offer',
-        positions: [],
+        positions: [{ text: 'Tires' }, { amount: '4' }],
+        totals: { net: 320, vat: 60.8, gross: 380.8 },
       });
+      for (const filter of [
+        { type: 'invoice' },
+        { orderId: order.id + 1 },
+        { type: 'offer', orderId: order.id, search: '26-11' },
+      ]) {
+        expect(await call('search_documents', filter)).toMatchObject({
+          data: [],
+        });
+      }
+      expect(
+        await call('search_documents', { type: 'offer', orderId: order.id }),
+      ).toMatchObject(list({ id: document.id }));
       expect(await call('search_articles', { search: 'tire' })).toMatchObject(
         list({ id: 'T/1', amount: '4' }),
       );
@@ -312,6 +342,13 @@ describe('MCP with OAuth e2e', () => {
         arguments: { limit: 1000 },
       });
       expect(tooMany.isError).toBe(true);
+
+      const tooLong = await client.callTool({
+        name: 'search_clients',
+        arguments: { search: 'x'.repeat(60_000) },
+      });
+      expect(tooLong.isError).toBe(true);
+      expect(parse(tooLong)).toContain('search');
       await client.close();
     });
 
@@ -351,18 +388,20 @@ describe('MCP with OAuth e2e', () => {
           writeTools.map(({ name, annotations }) => [
             name,
             annotations?.destructiveHint,
+            annotations?.idempotentHint,
           ]),
         ).toEqual([
-          ['create_client', false],
-          ['update_client', true],
-          ['create_car', false],
-          ['update_car', true],
-          ['create_order', false],
-          ['update_order', true],
-          ['create_article', false],
-          ['update_article', true],
-          ['create_offer', false],
-          ['create_invoice', false],
+          ['create_client', false, false],
+          ['update_client', true, true],
+          ['create_car', false, false],
+          ['update_car', true, true],
+          ['create_order', false, false],
+          ['update_order', true, true],
+          ['create_article', false, false],
+          ['update_article', true, true],
+          ['create_offer', false, false],
+          // no change of stored data, but a legal document
+          ['create_invoice', true, false],
         ]);
         expect(tools).toHaveLength(10 + writeTools.length);
         await client.close();
@@ -478,6 +517,7 @@ describe('MCP with OAuth e2e', () => {
           await call('create_invoice', { orderId: order.id }),
         ).toMatchObject({
           type: 'invoice',
+          totals: { net: 171, vat: 32.49, gross: 203.49 },
           documentNumber: '26-12-001',
           documentDate: '2026-12-01', // the date of the order
           clientLastName: 'Miller',
@@ -509,6 +549,41 @@ describe('MCP with OAuth e2e', () => {
         expect(parse(repeated)).toContain('already has the invoice 26-12-001');
         expect(await app.prisma.document.count()).toBe(1);
         await client.close();
+      });
+
+      it('create only one invoice when the calls come at the same time', async () => {
+        const { id: orderId } = await createOrder();
+        await app.prisma.orderPosition.create({
+          data: {
+            orderId,
+            type: 'item',
+            sortOrder: 1,
+            description: 'Tires',
+            pricePerUnit: 80,
+            amount: 4,
+          },
+        });
+        const { tokens } = await connect({ allowWrite: true });
+        const calls = [0, 1, 2].map((id) => ({
+          jsonrpc: '2.0',
+          id,
+          method: 'tools/call',
+          params: { name: 'create_invoice', arguments: { orderId } },
+        }));
+
+        const answer: string = await pactum
+          .spec()
+          .post('/api/mcp')
+          .withHeaders({
+            Authorization: `Bearer ${tokens.access_token}`,
+            Accept: 'application/json, text/event-stream',
+          })
+          .withBody(calls)
+          .expectStatus(200)
+          .returns(({ res }) => JSON.stringify(res.body));
+
+        expect(answer.match(/already has the invoice/g)).toHaveLength(2);
+        expect(await app.prisma.document.count()).toBe(1);
       });
 
       it('lose no position of an order by mistake', async () => {
@@ -739,6 +814,18 @@ describe('MCP with OAuth e2e', () => {
           `Saved article "T\\n1" (description, price) for ${caller}`,
         );
         expect(lines.join()).not.toContain('Miller');
+
+        const warn = vi.spyOn(Logger.prototype, 'warn');
+        await client.callTool({
+          name: 'create_client',
+          arguments: { lastName: 'Miller' },
+        });
+        expect(warn).toHaveBeenCalledExactlyOnceWith(
+          expect.stringMatching(
+            /^Tool create_client for .* via "Test assistant" .* rejected: .*email, landline/,
+          ),
+        );
+        expect(String(warn.mock.calls[0][0])).not.toContain('Miller');
         await client.close();
       });
     });
@@ -847,6 +934,7 @@ describe('MCP with OAuth e2e', () => {
         .expectJson({
           clientName: 'Claude',
           redirectHost: 'claude.ai',
+          userName: app.env('USERNAME'),
           cancelUrl: `${CLAUDE_REDIRECT}?error=access_denied&state=some-state&iss=${encodeURIComponent(BASE_URL)}`,
           canAllowWrite: true,
         });

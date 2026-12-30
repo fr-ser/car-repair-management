@@ -5,15 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmationProvider } from '@/src/hooks/confirmation/ConfirmationProvider';
 import { NotificationProvider } from '@/src/hooks/notification/NotificationProvider';
 import {
-  UserRole,
   disconnectAssistant,
   fetchAppInfo,
   fetchAssistantConnections,
-  fetchCurrentUser,
 } from '@/src/services/backend-service';
 import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 
-import AssistantConnectionsPage from '../AssistantConnectionsPage';
+import AssistantConnections from '../AssistantConnections';
 
 vi.mock('@/src/services/backend-service');
 
@@ -27,20 +25,19 @@ const connection = {
   lastUsedAt: '2026-12-02T10:00:00.000Z',
 };
 
-function renderPage(role: UserRole = 'administration') {
-  vi.mocked(fetchCurrentUser).mockResolvedValue({ userName: 'someone', role });
+function renderConnections() {
   renderWithQueryClient(
-    <MemoryRouter initialEntries={['/assistants']}>
+    <MemoryRouter initialEntries={['/debug']}>
       <NotificationProvider>
         <ConfirmationProvider>
-          <AssistantConnectionsPage />
+          <AssistantConnections />
         </ConfirmationProvider>
       </NotificationProvider>
     </MemoryRouter>,
   );
 }
 
-describe('AssistantConnectionsPage', () => {
+describe('AssistantConnections', () => {
   beforeEach(() => {
     vi.mocked(fetchAppInfo).mockResolvedValue({
       publicUrl: null,
@@ -50,14 +47,14 @@ describe('AssistantConnectionsPage', () => {
   });
 
   it('shows the connected assistants and the address for new ones', async () => {
-    renderPage();
+    renderConnections();
 
     expect(await screen.findByText('Claude (3f2a91c4)')).toBeInTheDocument();
     expect(screen.getByText('Verbunden: 01.12.2026, 11:00')).toBeVisible();
     expect(
       await screen.findByText('https://example.com/api/mcp'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Login: workshop')).toBeInTheDocument();
+    expect(screen.getByText('Benutzer: workshop')).toBeInTheDocument();
     expect(screen.getByText('Zugriff: nur lesen')).toBeInTheDocument();
   });
 
@@ -65,28 +62,45 @@ describe('AssistantConnectionsPage', () => {
     vi.mocked(fetchAssistantConnections).mockResolvedValue([
       { ...connection, canWrite: true },
     ]);
-    renderPage();
+    renderConnections();
     expect(
       await screen.findByText('Zugriff: lesen und ändern'),
     ).toBeInTheDocument();
   });
 
-  it.each(['user', 'readonly'] as const)(
-    'does not show the assistants to the role %s',
-    async (role) => {
-      renderPage(role);
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'nur für die Administration',
-      );
-      expect(fetchAssistantConnections).not.toHaveBeenCalled();
-    },
-  );
+  it('says that the access for assistants is turned off', async () => {
+    vi.mocked(fetchAppInfo).mockResolvedValue({
+      publicUrl: null,
+      mcpUrl: null,
+    });
+    renderConnections();
+
+    expect(
+      await screen.findByText(
+        'Der Zugriff für KI-Assistenten ist ausgeschaltet.',
+      ),
+    ).toBeVisible();
+    expect(fetchAssistantConnections).not.toHaveBeenCalled();
+  });
+
+  it('loads the assistants again on demand', async () => {
+    renderConnections();
+    await screen.findByText('Claude (3f2a91c4)');
+
+    vi.mocked(fetchAssistantConnections).mockResolvedValue([
+      connection,
+      { ...connection, id: 'another-id', shortId: 'a0b1c2d3' },
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Aktualisieren' }));
+
+    expect(await screen.findByText('Claude (a0b1c2d3)')).toBeVisible();
+  });
 
   it('disconnects an assistant after a confirmation', async () => {
-    renderPage();
+    renderConnections();
     fireEvent.click(await screen.findByRole('button', { name: 'Trennen' }));
     expect(
-      await screen.findByText('„Claude“ (3f2a91c4) trennen'),
+      await screen.findByText(/„Claude“ \(3f2a91c4\) von workshop kann danach/),
     ).toBeVisible();
     expect(disconnectAssistant).not.toHaveBeenCalled();
 
@@ -100,7 +114,7 @@ describe('AssistantConnectionsPage', () => {
   });
 
   it('keeps the assistant when the user cancels', async () => {
-    renderPage();
+    renderConnections();
     fireEvent.click(await screen.findByRole('button', { name: 'Trennen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Abbrechen' }));
 

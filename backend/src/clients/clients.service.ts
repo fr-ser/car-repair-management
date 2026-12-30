@@ -9,6 +9,7 @@ import {
 import { containsText } from '@/src/common/text-search';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
+import { clientNameMatches } from './client-name-search';
 import {
   CLIENT_REQUIRED_ONE_OF,
   CreateClientDto,
@@ -41,10 +42,10 @@ export class ClientsService {
 
     const where = search
       ? {
-          OR: containsText(
-            ['clientNumber', 'firstName', 'lastName', 'company'],
-            search,
-          ),
+          OR: [
+            ...containsText(['clientNumber'], search),
+            clientNameMatches(search),
+          ],
         }
       : {};
 

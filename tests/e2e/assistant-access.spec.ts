@@ -105,21 +105,22 @@ test('lets the administration disconnect the assistant of a user', async ({
   };
   expect(await requestStatus()).toBe(200);
 
-  // the user does not see the page of the assistants, only the administration
-  await page.goto('/assistants');
+  // the user does not see the assistants, only the administration
+  await page.goto('/debug');
   await expect(page.getByRole('alert')).toContainText(
     'nur für die Administration',
   );
-  await expect(
-    page.getByRole('button', { name: 'KI-Assistenten' }),
-  ).toBeHidden();
+  await expect(page.getByRole('tab', { name: 'KI-Assistenten' })).toBeHidden();
   await page.context().clearCookies();
   await page.goto('/login');
   await page.getByLabel('Benutzername').fill(ADMINISTRATION_USER_NAME);
   await page.getByLabel('Passwort').fill(ADMINISTRATION_PASS_WORD);
   await page.getByTestId('login-button').click();
-  await page.getByRole('button', { name: 'KI-Assistenten' }).click();
-  const row = page.getByRole('listitem').filter({ hasText: name });
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.getByRole('tab', { name: 'KI-Assistenten' }).click();
+  const row = page
+    .getByTestId('assistant-connection')
+    .filter({ hasText: name });
   await expect(row).toBeVisible();
   for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: 667 });

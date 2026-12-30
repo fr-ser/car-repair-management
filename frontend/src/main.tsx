@@ -19,7 +19,6 @@ import { ConfirmationProvider } from './hooks/confirmation/ConfirmationProvider.
 import { NotificationProvider } from './hooks/notification/NotificationProvider.tsx';
 import './i18n/index.ts';
 import ArticleListPage from './pages/articles/ArticleListPage.tsx';
-import AssistantConnectionsPage from './pages/assistants/AssistantConnectionsPage.tsx';
 import AssistantAccessPage from './pages/auth/AssistantAccessPage.tsx';
 import LoginPage from './pages/auth/LoginPage.tsx';
 import CarListPage from './pages/cars/CarListPage.tsx';
@@ -52,7 +51,6 @@ const router = createBrowserRouter([
       // the authorization endpoint in the OAuth metadata of the backend
       { path: '/oauth/authorize', element: <AssistantAccessPage /> },
       { path: '/debug', element: <DebugPage /> },
-      { path: '/assistants', element: <AssistantConnectionsPage /> },
     ],
   },
 ]);

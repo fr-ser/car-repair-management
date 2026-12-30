@@ -24,11 +24,12 @@ import {
 } from '@/src/services/backend-service';
 
 import ActivityOverview from './ActivityOverview';
+import AssistantConnections from './AssistantConnections';
 import Fail2banOverview from './Fail2banOverview';
 import SqlQuery from './SqlQuery';
 
 type SearchFilter = Omit<LogFilter, 'download'>;
-type DebugTab = 'activity' | 'logs' | 'fail2ban' | 'sql';
+type DebugTab = 'activity' | 'logs' | 'fail2ban' | 'sql' | 'assistants';
 
 // Developer-facing page, only in the navigation of the administration user (the backend also refuses everyone else)
 export default function DebugPage() {
@@ -68,6 +69,7 @@ function DebugTabs() {
         <Tab label={t('debug.tabs.logs')} value="logs" />
         <Tab label={t('debug.tabs.fail2ban')} value="fail2ban" />
         <Tab label={t('debug.tabs.sql')} value="sql" />
+        <Tab label={t('debug.tabs.assistants')} value="assistants" />
       </Tabs>
       {/* all tabs stay rendered, so their inputs and results remain when switching */}
       <Box role="tabpanel" hidden={tab !== 'activity'}>
@@ -81,6 +83,9 @@ function DebugTabs() {
       </Box>
       <Box role="tabpanel" hidden={tab !== 'sql'}>
         <SqlQuery />
+      </Box>
+      <Box role="tabpanel" hidden={tab !== 'assistants'}>
+        <AssistantConnections />
       </Box>
     </>
   );

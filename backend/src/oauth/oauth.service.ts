@@ -127,6 +127,7 @@ export class OAuthService {
     return {
       clientName: client.client_name,
       redirectHost: new URL(dto.redirect_uri).hostname,
+      userName: user.userName,
       cancelUrl: this.redirectUrl(dto, { error: 'access_denied' }),
       canAllowWrite: mayAllowWrite(user),
     };
