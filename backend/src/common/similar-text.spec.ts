@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  createSimilarSearch,
   editDistance,
   findSimilar,
   foldText,
@@ -92,6 +93,22 @@ describe('findSimilar', () => {
     expect(findSimilar('Schmidt', items, { limit: 5, minScore: 0.9 })).toEqual([
       'Schmidt',
     ]);
+  });
+});
+
+describe('createSimilarSearch', () => {
+  it('finds records with several searches, which do not affect each other', () => {
+    const search = createSimilarSearch(
+      ['Ölfilter BMW', 'Luftfilter VW', 'Bremsscheibe VW'].map((item) => ({
+        item,
+        text: foldText(item),
+      })),
+    );
+    const options = { limit: 5 };
+    expect(search('Oelfilter', options)).toEqual(['Ölfilter BMW']);
+    expect(search('Bremsscheiben VW', options)).toEqual(['Bremsscheibe VW']);
+    expect(search('Oelfilter', options)).toEqual(['Ölfilter BMW']);
+    expect(search('', options)).toEqual([]);
   });
 });
 

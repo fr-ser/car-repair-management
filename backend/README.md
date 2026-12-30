@@ -92,6 +92,7 @@ The input of the tools that change data is described in `src/mcp/mcp-write-schem
 What only the tools check, such as the positions of an order, is in `src/mcp/mcp-order-positions.ts`.
 The business rules that an assistant cannot know, such as when to ask about the price of labor, and the steps of an invoice are in the instructions at the top of `mcp.service.ts`.
 The search tools also return records that are only spelled alike or sound alike (`src/common/similar-text.ts`), as users dictate; the search of the web interface and the API does not.
+It compares all records in memory, so watch how long it takes on the production machine: the request lines of `/api/mcp` in the log have the time, which is many times that of a development machine.
 `search_earlier_positions` finds parts and prices in earlier orders, because most parts are bought for one order and are no articles.
 
 For setting it up in production see `deployment-car-repair/README.md`.
