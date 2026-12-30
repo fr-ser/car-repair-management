@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { comparableName, comparableText } from './comparable-text';
+import {
+  comparableName,
+  comparablePhone,
+  comparableText,
+} from './comparable-text';
 
 describe('comparableText', () => {
   it.each([
@@ -30,5 +34,20 @@ describe('comparableName', () => {
 
   it('is empty without a name', () => {
     expect(comparableName('', undefined, ' - ')).toBe('');
+  });
+});
+
+describe('comparablePhone', () => {
+  it.each([
+    ['0151 / 234-567', '0151234567'],
+    ['+49 151 234567', '0151234567'],
+    ['+49 (0)151 234567', '0151234567'],
+    ['0049151234567', '0151234567'],
+    ['+33 616 45 53 09', '33616455309'],
+    ['-/-', ''],
+    ['0', ''],
+    [null, ''],
+  ])('%s becomes "%s"', (phone, expected) => {
+    expect(comparablePhone(phone)).toBe(expected);
   });
 });

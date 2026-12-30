@@ -14,6 +14,14 @@ const date = () => z.iso.date();
 const decimal = (meaning: string) =>
   z.string().describe(`${meaning}, a decimal number with a dot, e.g. "12.50"`);
 
+/** Only for tools that create a record: without it, they refuse a possible duplicate */
+export const confirmedNew = z
+  .boolean()
+  .optional()
+  .describe(
+    'Leave it out at first. Only true if this tool refused because of possible duplicates and the user, whom you showed them, said that this is another one.',
+  );
+
 export const clientFields = z.strictObject({
   firstName: text(),
   lastName: text(),
@@ -137,6 +145,7 @@ export const newOrderFields = orderFields.extend({
   orderDate: date()
     .optional()
     .describe('Leave it out for today, unless the user names a date'),
+  confirmedNew,
 });
 
 export const documentFields = z.strictObject({

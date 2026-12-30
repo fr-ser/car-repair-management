@@ -769,6 +769,99 @@ describe('MCP with OAuth e2e', () => {
         await client.close();
       });
 
+      it('create a possible duplicate only if the user confirmed it', async () => {
+        const warn = vi.spyOn(Logger.prototype, 'warn');
+        const client = await connectWriter();
+        const call = async (name: string, args: Record<string, unknown>) => {
+          const result = await client.callTool({ name, arguments: args });
+          return { isError: !!result.isError, value: parse(result) };
+        };
+        const create = async (name: string, args: Record<string, unknown>) => {
+          const { isError, value } = await call(name, args);
+          expect(isError, `${name}: ${String(value)}`).toBe(false);
+          return (value as { id: number }).id;
+        };
+        const owner = {
+          firstName: 'Eugen',
+          lastName: 'Kruschinski',
+          phoneNumber: '0151 / 234567',
+        };
+        const clientId = await create('create_client', owner);
+        const car = {
+          licensePlate: 'B-AM 1',
+          manufacturer: 'VW',
+          model: 'Golf',
+          clientId,
+        };
+        const carId = await create('create_car', car);
+        const order = { title: 'Service', orderDate: '2026-12-01', carId };
+        const orderId = await create('create_order', { ...order, clientId });
+
+        const refused: [string, Record<string, unknown>, number][] = [
+          [
+            'create_client',
+            {
+              firstName: 'eugen',
+              lastName: 'KRUSCHINSKI',
+              email: 'e@example.com',
+            },
+            clientId,
+          ],
+          // a misheard name
+          [
+            'create_client',
+            { lastName: 'Krushinsky', landline: '+49 151 234567' },
+            clientId,
+          ],
+          ['create_car', { ...car, licensePlate: 'B AM1' }, carId],
+          ['create_order', { ...order, clientId }, orderId],
+        ];
+        for (const [name, args, existingId] of refused) {
+          const { isError, value } = await call(name, args);
+          expect(isError, name).toBe(true);
+          expect(value).toContain('Not saved, as this may be a duplicate');
+          expect(value).toContain(`[{"id":${existingId},`);
+          await create(name, { ...args, confirmedNew: true });
+        }
+        expect(warn.mock.calls.flat().join()).toContain('may be a duplicate');
+        expect(warn.mock.calls.flat().join()).not.toContain('Kruschinski');
+
+        // nothing in common that identifies them
+        await create('create_client', {
+          firstName: 'Anna',
+          lastName: 'Kruschinski',
+          phoneNumber: '0151 999999',
+        });
+        await create('create_car', { ...car, licensePlate: 'B-AM 2' });
+        await create('create_order', {
+          ...order,
+          clientId,
+          orderDate: '2026-12-02',
+        });
+        await client.close();
+      });
+
+      it('create only one order when a call is repeated at the same time', async () => {
+        const { carId, clientId } = await createOrder();
+        const client = await connectWriter();
+        const results = await Promise.all(
+          [0, 1, 2].map(() =>
+            client.callTool({
+              name: 'create_order',
+              arguments: {
+                title: 'Service',
+                orderDate: '2026-12-05',
+                carId,
+                clientId,
+              },
+            }),
+          ),
+        );
+        expect(results.filter(({ isError }) => isError)).toHaveLength(2);
+        expect(await app.prisma.order.count()).toBe(2);
+        await client.close();
+      });
+
       it('create only one invoice for an order', async () => {
         const { id: orderId } = await createOrder();
         await app.prisma.orderPosition.create({
@@ -953,7 +1046,7 @@ describe('MCP with OAuth e2e', () => {
 
         const order = await call('create_order', {
           title: 'Tires',
-          orderDate: '2026-12-01',
+          orderDate: '2026-12-02',
           carId,
           clientId,
           positions: [

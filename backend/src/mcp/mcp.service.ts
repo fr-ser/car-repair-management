@@ -49,6 +49,7 @@ import {
   articleFields,
   carFields,
   clientFields,
+  confirmedNew,
   documentFields,
   newOrderFields,
   orderChanges,
@@ -59,13 +60,15 @@ const MAX_LIMIT = 25;
 // articles are small, and assistants find the right one best if they know all
 const MAX_ARTICLES_LIMIT = 100;
 const MAX_SIMILAR = 5;
+// many members of a family can share a phone number
+const MAX_DUPLICATES = 5;
 // the parts of a large invoice
 const MAX_SEARCHES = 20;
 
 const READ_ONLY_INSTRUCTIONS =
   'Nothing can be changed: the user only allowed reading. To allow changes, they have to connect the assistant again.';
 const WRITE_INSTRUCTIONS = `Clients, cars, orders and articles can be created and changed, and offers and invoices created. Nothing can be deleted, except positions of an order: the users do that in the web interface.
-Only change what the user asked for. Before creating a client, car or article, search for it to avoid duplicates, also with another spelling or only a part of the name.
+Only change what the user asked for. Before creating a client, car or article, search for it to avoid duplicates, also with another spelling or only a part of the name. If creating one is refused because of possible duplicates, show them to the user and ask whether one of them is meant.
 
 To write an invoice, which the users mostly dictate:
 1. Find the client and the car. Ask which car it is if the client has several and the user did not say.
@@ -480,12 +483,23 @@ export class McpService implements OnModuleDestroy {
         title: 'Kunde anlegen',
         description:
           'Creates a client. Needs a first name, last name or company, and an email, landline or phone number. The address is printed on invoices, so ask for it too. Read the spelling of the name back to the user.',
-        inputSchema: clientFields,
+        inputSchema: clientFields.extend({ confirmedNew }),
         record: 'client',
         change: 'create',
       },
-      async (input) =>
-        this.clients.create(await this.toDto(CreateClientDto, input)),
+      async ({ confirmedNew, ...input }) => {
+        const dto = await this.toDto(CreateClientDto, input);
+        if (!confirmedNew) {
+          refuseDuplicates(
+            'There are clients with the same name, company or phone number. If the user means one of them, use it instead, and correct it with update_client if needed.',
+            await this.clients.findDuplicates(dto, [
+              dto.phoneNumber,
+              dto.landline,
+            ]),
+          );
+        }
+        return this.clients.create(dto);
+      },
     );
     addWriteTool(
       'update_client',
@@ -504,11 +518,20 @@ export class McpService implements OnModuleDestroy {
       {
         title: 'Auto anlegen',
         description: 'Creates a car, usually with the client who owns it.',
-        inputSchema: carFields,
+        inputSchema: carFields.extend({ confirmedNew }),
         record: 'car',
         change: 'create',
       },
-      async (input) => this.cars.create(await this.toDto(CreateCarDto, input)),
+      async ({ confirmedNew, ...input }) => {
+        const dto = await this.toDto(CreateCarDto, input);
+        if (!confirmedNew) {
+          refuseDuplicates(
+            'There are cars with the same license plate or VIN. If the user means one of them, use it instead. If only its owner or license plate is new, ask whether to change it with update_car.',
+            await this.cars.findDuplicates(dto),
+          );
+        }
+        return this.cars.create(dto);
+      },
     );
     addWriteTool(
       'update_car',
@@ -532,16 +555,22 @@ export class McpService implements OnModuleDestroy {
         record: 'order',
         change: 'create',
       },
-      async (input) => {
+      async ({ confirmedNew, ...input }) => {
         const positions = input.positions ?? [];
         positions.forEach(checkPosition);
-        const order = await this.orders.create(
-          await this.toDto(CreateOrderDto, {
-            ...input,
-            orderDate: input.orderDate ?? dayjs().format('YYYY-MM-DD'),
-            positions: positions.map(withSortOrder),
-          }),
-        );
+        const dto = await this.toDto(CreateOrderDto, {
+          ...input,
+          orderDate: input.orderDate ?? dayjs().format('YYYY-MM-DD'),
+          positions: positions.map(withSortOrder),
+        });
+        if (!confirmedNew) {
+          // also if an assistant repeats a call, e.g. after a timeout
+          refuseDuplicates(
+            'There are orders for this car on the same date. If the user means the same work, use the order instead, and change it with update_order if needed.',
+            await this.orders.findOfCarOnDate(dto.carId, dto.orderDate),
+          );
+        }
+        const order = await this.orders.create(dto);
         return this.withPartNumberCheck(order);
       },
     );
@@ -745,16 +774,27 @@ export class McpService implements OnModuleDestroy {
         ? toHttpException(error)
         : error;
     if (httpError instanceof HttpException && httpError.getStatus() < 500) {
-      const { message } = httpError.getResponse() as {
+      const { message, existing } = httpError.getResponse() as {
         message: string | string[];
+        existing?: object[];
       };
       const reason = [message].flat().join('; ');
+      // without the existing records, which are personal data
       this.logger.warn(`Tool ${call} rejected: ${reason}`);
-      return reason;
+      return existing ? `${reason} ${JSON.stringify(existing)}` : reason;
     }
     this.logger.error(`Tool ${call} failed`, error);
     return 'Internal error';
   }
+}
+
+/** Lets the user decide: the web interface shows them a warning, but an assistant would save without asking */
+function refuseDuplicates(message: string, existing: object[]) {
+  if (existing.length === 0) return;
+  throw new ConflictException({
+    message: `Not saved, as this may be a duplicate. ${message} Else repeat the call with "confirmedNew".`,
+    existing: existing.slice(0, MAX_DUPLICATES),
+  });
 }
 
 /** The API needs the positions numbered */
