@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { Client } from '@/src/generated/prisma/client';
 
-import { comparableName } from '@/src/common/comparable-text';
+import { comparableName, comparablePhone } from '@/src/common/comparable-text';
 import {
   PaginatedResponseDto,
   SearchPaginationQueryDto,
@@ -99,21 +99,36 @@ export class ClientsService {
   /**
    * The clients with the same full name or the same company, however they are written.
    * Two people can share a name, so this is a hint for the user and no rule for saving.
+   *
+   * Clients with one of the phone numbers follow. Only assistants look for them, as they often mishear names: families
+   * share a number, so the web interface would warn too often.
    */
-  async findDuplicates(query: ClientDuplicatesQueryDto) {
+  async findDuplicates(
+    query: ClientDuplicatesQueryDto,
+    phoneNumbers: (string | null | undefined)[] = [],
+  ) {
     const name = comparableName(query.firstName, query.lastName);
     const company = comparableName(query.company);
-    if (!name && !company) return [];
+    const phones = new Set(phoneNumbers.map(comparablePhone).filter(Boolean));
+    if (!name && !company && phones.size === 0) return [];
 
     // SQLite cannot compare them like this, and the shop only has a few hundred clients
     const clients = await this.prisma.client.findMany({
       orderBy: { createdAt: 'desc' },
     });
-    return clients.filter(
-      (client) =>
-        (name && comparableName(client.firstName, client.lastName) === name) ||
-        (company && comparableName(client.company) === company),
-    );
+    const hasSameName = (client: Client) =>
+      (name && comparableName(client.firstName, client.lastName) === name) ||
+      (company && comparableName(client.company) === company);
+    const hasSamePhone = (client: Client) =>
+      [client.phoneNumber, client.landline].some((phone) =>
+        phones.has(comparablePhone(phone)),
+      );
+    return [
+      ...clients.filter(hasSameName),
+      ...clients.filter(
+        (client) => !hasSameName(client) && hasSamePhone(client),
+      ),
+    ];
   }
 
   findOne(id: number) {

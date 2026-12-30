@@ -325,6 +325,15 @@ export class OrdersService {
     return new PaginatedResponseDto(data, total, { page, limit });
   }
 
+  /** The orders of a car on a date, except cancelled ones. A car can have several, so this is only a hint. */
+  findOfCarOnDate(carId: number, orderDate: string) {
+    return this.prisma.order.findMany({
+      where: { carId, orderDate, status: { not: OrderStatus.CANCELLED } },
+      orderBy: { createdAt: 'desc' },
+      include: overviewInclude,
+    });
+  }
+
   private async findCarIdsByLicensePlate(search: string): Promise<number[]> {
     const matches = licensePlateMatches(Prisma.sql`"licensePlate"`, search);
     if (!matches) return [];
