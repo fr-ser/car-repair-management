@@ -81,6 +81,8 @@ The versions are in each `package.json`.
   Every MCP request is a `POST`, so the guards cannot tell reading from writing: register a tool that changes data with `addWriteTool`, which only offers it to connections with write access and logs what it saved, and check its input with the DTO of the API.
   MCP tools must not delete anything, except positions of an order that the assistant names (ADR-010).
   Use `z.strictObject` for the input of every tool: an assistant that uses an unknown field must get an error, not an unfiltered list.
+  An assistant knows the business only from the instructions and the tool descriptions, never from the READMEs.
+  When a business rule, status, default or calculation changes, check whether these texts (`mcp.service.ts`, `mcp-write-schemas.ts`) still match and update them in the same change.
 
 ### Backend (`backend/src/`)
 
