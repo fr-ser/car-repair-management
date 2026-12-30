@@ -531,6 +531,7 @@ Users can connect Claude and other assistants that support MCP (Model Context Pr
 The assistant can then search and read clients, cars, orders, documents and articles.
 If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers and invoices, but only one invoice for each order.
 It can never delete anything, except positions of an order.
+Users can also dictate, e.g. an invoice from the workshop: the searches find misspelled and misheard names, license plates and parts, and the assistant answers in the language of the user but writes the orders and invoices in German.
 Everything it reads goes to the provider of the assistant, including the personal data of the clients.
 
 To turn it on, set `MCP_PUBLIC_URL=https://<domain>` in the remote `.env` and restart the app.
@@ -544,6 +545,7 @@ Without the variable, all endpoints for assistants answer `404`.
 - Other assistants: add a remote MCP server with the same address and OAuth as the login; they need to support dynamic client registration.
 
 The assistant opens the app in the browser, where the user signs in with their normal login, checks on the page which login the assistant would use, chooses "Nur lesen" (the default) or "Lesen und ändern", and allows the access.
+For creating invoices the user has to choose "Lesen und ändern", which is not the default.
 Every login of the app can connect assistants, and all of them can read the same; the diagnostics login cannot allow changes.
 To change the access later, connect the assistant again and disconnect the earlier connection.
 Assistants that were connected before this choice existed can only read.

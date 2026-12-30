@@ -77,15 +77,17 @@ const position = z.strictObject({
     ),
   text: text().describe('The text of a heading'),
   articleId: text().describe(
-    'The "id" of an article, whose stock then follows the order',
+    'The "id" of an article, whose stock then follows the order, or the part number of a part that is no article. Leave it out if it is unknown, never make one up.',
   ),
   description: text().describe(
-    'Printed on the invoice; also needed with an articleId, usually the description of the article',
+    'Printed on the invoice, so in correct German; also needed with an articleId, usually the description of the article. Details of the work can follow it.',
   ),
   pricePerUnit: decimal(
-    'The net price in euros; also needed with an articleId, usually the price of the article',
+    'The net price of one unit in euros, before the discount; also needed with an articleId, usually the latest price',
   ).nullish(),
-  amount: decimal('The quantity').nullish(),
+  amount: decimal(
+    'The quantity; for labor ask the user, as its unit is not always an hour',
+  ).nullish(),
   discount: decimal('The discount in percent, from 0 to 100').nullish(),
 });
 
@@ -101,8 +103,12 @@ export const changedPosition = position.partial().extend({
 });
 
 export const orderFields = z.strictObject({
-  title: z.string(),
-  description: text(),
+  title: z
+    .string()
+    .describe(
+      'The kind of work and the last name or company of the client, e.g. "Reparatur / Müller", "Service / Müller" or, if only parts are sold, "Verkauft / Müller"',
+    ),
+  description: text().describe('Internal notes, not printed on the invoice'),
   orderDate: date(),
   carId: z.number().int().describe('The "id" of the car, not its number'),
   clientId: z
@@ -116,12 +122,21 @@ export const orderFields = z.strictObject({
     .enum(OrderStatus)
     .optional()
     .describe('Not maintained by the shop, except "cancelled"'),
-  paymentMethod: z.enum(PaymentMethod).nullish(),
+  paymentMethod: z
+    .enum(PaymentMethod)
+    .nullish()
+    .describe('Printed on the invoice, so ask for it: "bar" or "Überweisung"'),
   paymentDueDate: date().nullish(),
   positions: z
     .array(position)
     .optional()
     .describe('In the order in which they are printed'),
+});
+
+export const newOrderFields = orderFields.extend({
+  orderDate: date()
+    .optional()
+    .describe('Leave it out for today, unless the user names a date'),
 });
 
 export const documentFields = z.strictObject({
