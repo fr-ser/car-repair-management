@@ -46,7 +46,7 @@ export function setupTestApp({ resetDb = true } = {}) {
     /** A pactum request with the login cookie of the administration user */
     asAdministration: () =>
       pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, administrationJwt),
-    /** A pactum request with the login cookie of the read-only user */
+    /** A pactum request with the login cookie of the diagnostics login */
     asReadOnly: () =>
       pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, readOnlyJwt),
   };

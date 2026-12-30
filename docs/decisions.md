@@ -18,12 +18,12 @@ The deployment script only runs `npm ci` when the lockfile has changed; code-onl
 
 **Date:** 2026-12-16
 
-**Decision:** Keep the logins in the backend's environment and give each a fixed role: `user` (the workshop), `administration` (maintaining the app, with the debug tools) and `readonly` (API access for AI assistants).
+**Decision:** Keep the logins in the backend's environment and give each a fixed role: `user` (the workshop), `administration` (maintaining the app, with the debug tools) and `readonly` (the diagnostics login, for investigating problems through the API).
 
 **Context:** The app has a handful of known users, so a user table with an administration UI would add more than it helps.
 
 **Consequences:** A new person or tool needs a new environment variable pair and a restart, not a database change.
-The `READONLY_*` variables keep their names, although the login is now meant for AI assistants.
+The `READONLY_*` variables keep their names, after what the login may do; "diagnostics login" is its purpose.
 
 ## ADR-003: fail2ban instead of a login limit in the app
 
@@ -120,3 +120,20 @@ Wrong entries can be corrected or deleted in the web interface, while deletions 
 It has to name the positions of an order that it removes, because it may leave some out by mistake.
 To change the access of an assistant, the user connects it again.
 The log names the changed record and fields, but not the values, because these are personal data.
+
+## ADR-011: Separate accesses for coding assistants and chat assistants
+
+**Date:** 2026-12-30
+
+**Decision:** There are two accesses for AI, each for its own use:
+
+- The diagnostics login (`READONLY_*`) is for coding assistants with a shell, such as Claude Code, and for developers.
+  They investigate problems of the app with it: it reads all data, the logs and the database through the API, and changes nothing.
+- MCP (see ADR-009 and ADR-010) is for the users of the app, who work with an assistant in a chat, such as the Claude app.
+  It offers tools for the daily work, acts with the login of the user, and can also change data if the user allows it.
+
+**Context:** A coding assistant can send any request with `curl` and needs the logs and SQL queries to find a problem.
+A chat has no shell, so it needs ready-made tools, and its users need neither logs nor SQL.
+
+**Consequences:** Debug tools are added to the API for the diagnostics login, not as MCP tools; tools for the daily work are added to MCP.
+The separation is about the intended use: Claude Code can connect over MCP too, e.g. to try out the tools.

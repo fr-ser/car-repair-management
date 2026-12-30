@@ -11,7 +11,7 @@ function isBrowserRequest(req: Request): boolean {
   return false;
 }
 
-/** Tools that send the read-only user's Basic auth are let through; the auth guard decides which routes accept it */
+/** Tools that send the diagnostics login's Basic auth are let through; the auth guard decides which routes accept it */
 function hasReadOnlyBasicAuth(req: Request): boolean {
   const { READONLY_USERNAME, READONLY_PASSWORD } = getConfig();
   return isReadOnlyUser(

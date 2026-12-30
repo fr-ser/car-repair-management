@@ -7,7 +7,7 @@ import useCurrentUser from './useCurrentUser';
 /**
  * Lets the backend log the device once per page load, as soon as a user is signed in.
  * Signing out loads the page anew, so the next sign-in reports the device again.
- * The read-only user reports nothing: the backend stores the device, which that user may not.
+ * The diagnostics login reports nothing: the backend stores the device, which that user may not.
  */
 export default function useReportDevice() {
   const { data: currentUser } = useCurrentUser();

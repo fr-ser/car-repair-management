@@ -16,7 +16,7 @@ export function getBasicCredentials(req: Request): Credentials | undefined {
   };
 }
 
-/** True if the credentials match the read-only user; always false if no read-only user is configured */
+/** True if the credentials match the diagnostics login; always false if no diagnostics login is configured */
 export function isReadOnlyUser(
   credentials: Credentials | undefined,
   readOnlyUserName: string | undefined,

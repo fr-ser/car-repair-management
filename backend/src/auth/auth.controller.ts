@@ -62,7 +62,7 @@ export class AuthController {
    * Logs the device the user works on, which the frontend sends once per page load as soon as a user is signed in,
    * and keeps it as the latest page load of the user for the debug page.
    * A page load rather than the sign-in, so it also covers users whose login cookie is still valid.
-   * It stores data, so the read-only user may not call it (the frontend does not send it for that user).
+   * It stores data, so the diagnostics login may not call it (the frontend does not send it for that user).
    */
   @HttpCode(204)
   @Post('device')

@@ -52,7 +52,7 @@ type AuthorizationCode = {
 
 const sha256 = (value: string) => createHash('sha256').update(value);
 const shortId = (id: string) => id.slice(0, 8);
-/** The read-only user cannot give an assistant more access than they have */
+/** The diagnostics login cannot give an assistant more access than they have */
 const mayAllowWrite = ({ role }: { role: Role }) => role !== READ_ONLY_ROLE;
 const randomToken = () => randomBytes(32).toString('base64url');
 
@@ -347,7 +347,7 @@ export class OAuthService {
     };
   }
 
-  /** The role counts as well, as the username may have become that of the read-only user since */
+  /** The role counts as well, as the username may have become that of the diagnostics login since */
   private canWrite(grant: OAuthGrant): boolean {
     const user = this.authService.findUser(grant.userName);
     return grant.canWrite && user !== undefined && mayAllowWrite(user);
