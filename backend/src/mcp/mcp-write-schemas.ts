@@ -87,7 +87,7 @@ const position = z.strictObject({
     'The net price of one unit in euros, before the discount; also needed with an articleId, usually the latest price',
   ).nullish(),
   amount: decimal(
-    'The quantity; for labor in units of 10 minutes, so 6 for one hour',
+    'The quantity; for labor ask the user, as its unit is not always an hour',
   ).nullish(),
   discount: decimal('The discount in percent, from 0 to 100').nullish(),
 });

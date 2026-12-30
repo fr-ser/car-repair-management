@@ -75,8 +75,8 @@ To write an invoice, which the users mostly dictate:
 5. Create the order and show the client, the car, every position and the gross total in a short list. Correct it with update_order.
 6. Create the invoice once the user confirms the list, and give them its "url", where they can see and print it.`;
 
-// The unit of the labor is derived from the orders: in 2023 its price went down to a sixth and the usual amounts up sixfold
-const BUSINESS_RULES = `Labor ("Aus-/Einbau", "Ölservice", "Fehlersuche") is charged in units of 10 minutes: one hour is an amount of 6, half an hour 3. When the user says hours, convert them and show both. Labor articles whose price is about six times as high as that of "Aus-/Einbau" are still per hour, so check the latest price in search_earlier_positions.
+const BUSINESS_RULES = `The shop does not charge labor (e.g. "Aus-/Einbau", "Ölservice", "Fehlersuche") in a consistent unit: the same article was charged per hour and in smaller units. So never convert a time that the user names, such as "one hour", into an amount on your own: ask for the amount and the price per unit. You can show how the latest orders charged it.
+If the price of an article differs from that in the latest orders, ask which one to use.
 Prices are net and in euros. If the user names a price with VAT ("brutto", "inklusive Mehrwertsteuer", "с НДС"), divide it by 1.19 and show both. Take the total of an order or document from its "totals" instead of calculating it.`;
 
 const DICTATION = `The users speak German; an order is an "Auftrag", an offer a "Kostenvoranschlag", an invoice a "Rechnung".
