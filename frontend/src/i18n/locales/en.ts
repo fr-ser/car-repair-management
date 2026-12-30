@@ -81,8 +81,8 @@ const en: typeof de = {
     accessWrite: 'Read and change',
     cannotChange: 'May not change or delete anything',
     canChange:
-      'May create and change clients, cars, orders and articles, and create offers',
-    cannotDelete: 'May not delete anything or create invoices',
+      'May create and change clients, cars, orders and articles, and create offers and invoices',
+    cannotDelete: 'May not delete anything, except positions of orders',
     recipient:
       'The data it reads, including that of the clients, goes to {{host}}. Only allow this if you are connecting the assistant yourself right now.',
     recipientLocal:

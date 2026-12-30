@@ -89,4 +89,5 @@ claude mcp add --transport http car-repair-local http://localhost:5173/api/mcp
 
 A new tool is added in `src/mcp/mcp.service.ts`: with `addTool` if it only reads, else with `addWriteTool`, which hides it from connections without write access.
 The input of the tools that change data is described in `src/mcp/mcp-write-schemas.ts` and checked by the same DTOs as the API, so a new field of a DTO needs to be added there too.
+What only the tools check, such as the positions of an order, is in `src/mcp/mcp-order-positions.ts`.
 For setting it up in production see `deployment-car-repair/README.md`.

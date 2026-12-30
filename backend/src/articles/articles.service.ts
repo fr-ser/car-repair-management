@@ -44,6 +44,17 @@ export class ArticlesService {
 
     return new PaginatedResponseDto<Article>(data, total, { page, limit });
   }
+
+  /** Those of the ids that no article has */
+  async findUnknownIds(ids: string[]): Promise<string[]> {
+    const articles = await this.prisma.article.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    });
+    const knownIds = new Set(articles.map(({ id }) => id));
+    return [...new Set(ids)].filter((id) => !knownIds.has(id));
+  }
+
   update(id: string, updateArticleDto: UpdateArticleDto) {
     return this.prisma.article.update({
       where: { id },

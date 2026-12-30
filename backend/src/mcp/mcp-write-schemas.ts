@@ -45,10 +45,20 @@ export const carFields = z.strictObject({
   enginePower: text(),
   tires: text().describe('E.g. "195/60 R16 93H" or "205/75 R16C 113R"'),
   inspectionDate: date().nullish().describe('The next main inspection (TÜV)'),
-  oilChangeDate: date().nullish(),
-  oilChangeKm: z.number().nullish(),
-  timingBeltDate: date().nullish(),
-  timingBeltKm: z.number().nullish(),
+  oilChangeDate: date()
+    .nullish()
+    .describe('When the last oil change was, not when the next one is due'),
+  oilChangeKm: z
+    .number()
+    .nullish()
+    .describe('The mileage in km at the last oil change'),
+  timingBeltDate: date()
+    .nullish()
+    .describe('When the timing belt was last changed, not when it is due'),
+  timingBeltKm: z
+    .number()
+    .nullish()
+    .describe('The mileage in km when the timing belt was last changed'),
   documentField2: text().describe('Field 2 of the vehicle registration'),
   documentField3: text().describe('Field 3 of the vehicle registration'),
   comment: text(),
@@ -63,7 +73,9 @@ export const articleFields = z.strictObject({
 const position = z.strictObject({
   type: z
     .enum(PositionType)
-    .describe('A heading only has a "text", an item all other fields'),
+    .describe(
+      'A heading only has a "text", an item all other fields and needs a "description"',
+    ),
   text: text().describe('The text of a heading'),
   articleId: text().describe(
     'The "id" of an article, whose stock then follows the order',
@@ -76,6 +88,17 @@ const position = z.strictObject({
   ).nullish(),
   amount: decimal('The quantity').nullish(),
   discount: decimal('The discount in percent, from 0 to 100').nullish(),
+});
+
+/** A position of an order that is changed: a stored one, given by its id, or a new one */
+export const changedPosition = position.partial().extend({
+  id: z
+    .number()
+    .int()
+    .optional()
+    .describe(
+      'The "id" of a stored position, whose missing fields stay unchanged; without it, the position is new and needs a type',
+    ),
 });
 
 export const orderFields = z.strictObject({
@@ -102,15 +125,26 @@ export const orderFields = z.strictObject({
     .describe('In the order in which they are printed'),
 });
 
-/** The positions as the API expects them, which numbers them */
-export function withSortOrder<
-  Order extends { positions?: z.output<typeof position>[] },
->(order: Order) {
-  return {
-    ...order,
-    positions: order.positions?.map((fields, sortOrder) => ({
-      ...fields,
-      sortOrder,
-    })),
-  };
-}
+export const documentFields = z.strictObject({
+  orderId: z.number().int().describe('The "id" of the order, not its number'),
+  documentDate: date()
+    .optional()
+    .describe(
+      'The date on the document, by default that of the order. Its year and month are part of the document number.',
+    ),
+});
+
+export const orderChanges = orderFields.partial().extend({
+  positions: z
+    .array(changedPosition)
+    .optional()
+    .describe(
+      'All positions in the order in which they are printed, the unchanged ones with only their "id". Leave it out to change none.',
+    ),
+  removedPositionIds: z
+    .array(z.number().int())
+    .optional()
+    .describe(
+      'The ids of the positions to remove, only if the user asked for it',
+    ),
+});

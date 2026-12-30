@@ -127,9 +127,10 @@ test('lets the administration disconnect the assistant of a user', async ({
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    await expect(row.getByRole('button', { name: 'Trennen' })).toBeInViewport({
-      ratio: 1,
-    });
+    // the assistants of other tests can push the row below the screen
+    const button = row.getByRole('button', { name: 'Trennen' });
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
   }
 
   await row.getByRole('button', { name: 'Trennen' }).click();
