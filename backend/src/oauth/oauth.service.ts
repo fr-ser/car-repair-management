@@ -1,11 +1,16 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, createHmac, randomBytes } from 'crypto';
 
 import { OAuthGrant } from '@/src/generated/prisma/client';
 
-import { AuthenticatedUser } from '@/src/auth/auth.dto';
+import { AuthenticatedUser, READ_ONLY_ROLE, Role } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { safeCompare } from '@/src/auth/basic-auth';
 import { isLoopbackUrl } from '@/src/config';
@@ -14,6 +19,7 @@ import { PrismaService } from '@/src/prisma/prisma.service';
 import { OAuthError } from './oauth-error';
 import {
   ACCESS_TOKEN_LIFETIME_S,
+  ALL_SCOPES,
   AUTHORIZATION_CODE_LIFETIME_MS,
   GRANT_LIFETIME_MS,
   LAST_USE_INTERVAL_MS,
@@ -22,10 +28,12 @@ import {
   REFRESH_RETRY_MS,
 } from './oauth.constants';
 import {
+  ApproveRequestDto,
   AuthorizationRequestDto,
   AuthorizationRequestInfo,
   Connection,
   ConnectionInfo,
+  McpAccess,
   RegisterClientDto,
   TokenRequestDto,
   TokenResponse,
@@ -38,11 +46,14 @@ type AuthorizationCode = {
   redirectUri: string;
   codeChallenge: string;
   userName: string;
+  canWrite: boolean;
   expiresAt: number;
 };
 
 const sha256 = (value: string) => createHash('sha256').update(value);
 const shortId = (id: string) => id.slice(0, 8);
+/** The read-only user cannot give an assistant more access than they have */
+const mayAllowWrite = ({ role }: { role: Role }) => role !== READ_ONLY_ROLE;
 const randomToken = () => randomBytes(32).toString('base64url');
 
 /**
@@ -103,28 +114,34 @@ export class OAuthService {
       token_endpoint_auth_method: 'none',
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],
-      scope: READ_SCOPE,
+      scope: ALL_SCOPES.join(' '),
     };
   }
 
   /** Checks the request that brought the user here and says what the user is asked to allow */
   async describeRequest(
     dto: AuthorizationRequestDto,
+    user: AuthenticatedUser,
   ): Promise<AuthorizationRequestInfo> {
     const client = await this.checkRequest(dto);
     return {
       clientName: client.client_name,
       redirectHost: new URL(dto.redirect_uri).hostname,
       cancelUrl: this.redirectUrl(dto, { error: 'access_denied' }),
+      canAllowWrite: mayAllowWrite(user),
     };
   }
 
   /** The user allowed the access: returns the address that hands the assistant its authorization code */
   async approve(
-    dto: AuthorizationRequestDto,
-    userName: string,
+    dto: ApproveRequestDto,
+    user: AuthenticatedUser,
   ): Promise<string> {
     await this.checkRequest(dto);
+    const canWrite = dto.allowWrite ?? false;
+    if (canWrite && !mayAllowWrite(user)) {
+      throw new ForbiddenException('Read-only user may not allow changes');
+    }
 
     const now = Date.now();
     for (const [code, { expiresAt }] of this.codes) {
@@ -135,7 +152,8 @@ export class OAuthService {
       clientId: dto.client_id,
       redirectUri: dto.redirect_uri,
       codeChallenge: dto.code_challenge,
-      userName,
+      userName: user.userName,
+      canWrite,
       expiresAt: now + AUTHORIZATION_CODE_LIFETIME_MS,
     });
     return this.redirectUrl(dto, { code });
@@ -149,9 +167,7 @@ export class OAuthService {
   }
 
   /** The connection of this access token and its user, or undefined if it is not valid (any more) */
-  async verifyAccessToken(
-    token: string,
-  ): Promise<{ user: AuthenticatedUser; connection: Connection } | undefined> {
+  async verifyAccessToken(token: string): Promise<McpAccess | undefined> {
     let payload: { grantId: string; iat: number; exp: number };
     try {
       payload = await this.jwt.verifyAsync(token, {
@@ -175,6 +191,7 @@ export class OAuthService {
         exp: payload.exp,
       },
       connection: { id: grant.id, clientName: grant.clientName },
+      canWrite: this.canWrite(grant),
     };
   }
 
@@ -185,13 +202,14 @@ export class OAuthService {
     });
     return grants
       .filter((grant) => this.activeUser(grant))
-      .map(({ id, clientName, userName, createdAt, lastUsedAt }) => ({
-        id,
-        shortId: shortId(id),
-        clientName,
-        userName,
-        createdAt,
-        lastUsedAt,
+      .map((grant) => ({
+        id: grant.id,
+        shortId: shortId(grant.id),
+        clientName: grant.clientName,
+        userName: grant.userName,
+        canWrite: this.canWrite(grant),
+        createdAt: grant.createdAt,
+        lastUsedAt: grant.lastUsedAt,
       }));
   }
 
@@ -245,6 +263,7 @@ export class OAuthService {
         userName: code.userName,
         clientId: dto.client_id,
         clientName,
+        canWrite: code.canWrite,
         credentialsHash,
         refreshTokenHash: sha256(refreshToken).digest('hex'),
         expiresAt: new Date(Date.now() + GRANT_LIFETIME_MS),
@@ -252,9 +271,9 @@ export class OAuthService {
     });
     const host = new URL(code.redirectUri).hostname;
     this.logger.log(
-      `${code.userName} connected ${describeConnection(grant)}, which returned to ${host}`,
+      `${code.userName} connected ${describeConnection(grant)}, which returned to ${host} and may ${grant.canWrite ? 'read and change data' : 'only read'}`,
     );
-    return this.tokenResponse(grant.id, refreshToken);
+    return this.tokenResponse(grant, refreshToken);
   }
 
   /** Every refresh replaces the refresh token, so a stolen one is noticed when both sides use it */
@@ -263,7 +282,7 @@ export class OAuthService {
     const newToken = randomToken();
 
     // returns instead of throwing, which would undo the deletion
-    const grantId = await this.prisma.$transaction(async (tx) => {
+    const renewedGrant = await this.prisma.$transaction(async (tx) => {
       const grant = await tx.oAuthGrant.findFirst({
         where: {
           clientId: dto.client_id,
@@ -298,22 +317,22 @@ export class OAuthService {
       this.logger.log(
         `${describeConnection(grant)} of ${grant.userName} got new tokens`,
       );
-      return grant.id;
+      return grant;
     });
 
-    if (!grantId) {
+    if (!renewedGrant) {
       throw new OAuthError('invalid_grant', 'The refresh token is not valid');
     }
-    return this.tokenResponse(grantId, newToken);
+    return this.tokenResponse(renewedGrant, newToken);
   }
 
   private async tokenResponse(
-    grantId: string,
+    grant: OAuthGrant,
     refreshToken: string,
   ): Promise<TokenResponse> {
     return {
       access_token: await this.jwt.signAsync(
-        { grantId },
+        { grantId: grant.id },
         {
           secret: this.key('access'),
           audience: this.mcpUrl,
@@ -323,8 +342,14 @@ export class OAuthService {
       token_type: 'Bearer',
       expires_in: ACCESS_TOKEN_LIFETIME_S,
       refresh_token: refreshToken,
-      scope: READ_SCOPE,
+      scope: (this.canWrite(grant) ? ALL_SCOPES : [READ_SCOPE]).join(' '),
     };
+  }
+
+  /** The role counts as well, as the username may have become that of the read-only user since */
+  private canWrite(grant: OAuthGrant): boolean {
+    const user = this.authService.findUser(grant.userName);
+    return grant.canWrite && user !== undefined && mayAllowWrite(user);
   }
 
   /** The user of the grant, unless it expired or their password changed since */

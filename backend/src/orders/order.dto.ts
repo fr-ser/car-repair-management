@@ -13,7 +13,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-import { IsIsoDate, queryParamToBoolean } from '@/src/common/class-validators';
+import {
+  IsIsoDate,
+  IsPercentString,
+  queryParamToBoolean,
+} from '@/src/common/class-validators';
 import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
 
 export class OrdersListQueryDto extends SearchPaginationQueryDto {
@@ -81,7 +85,7 @@ export class CreateOrderPositionDto {
   amount?: string;
 
   @IsOptional()
-  @IsNumberString()
+  @IsPercentString()
   discount?: string;
 }
 

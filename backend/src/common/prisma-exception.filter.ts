@@ -23,9 +23,10 @@ export class PrismaExceptionFilter extends BaseExceptionFilter {
   }
 }
 
-function toHttpException(
+/** The HTTP error for a database error that the request caused, or undefined for all others */
+export function toHttpException(
   error: Prisma.PrismaClientKnownRequestError,
-  method: string,
+  method?: string,
 ): HttpException | undefined {
   // https://www.prisma.io/docs/orm/reference/error-reference#error-codes
   switch (error.code) {

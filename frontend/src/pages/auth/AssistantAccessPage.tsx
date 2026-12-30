@@ -4,13 +4,19 @@ import {
   Alert,
   Box,
   Button,
+  FormControl,
+  FormControlLabel,
+  FormLabel,
   List,
   ListItem,
   ListItemIcon,
   ListItemText,
+  Radio,
+  RadioGroup,
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
@@ -22,17 +28,18 @@ import { RequestError } from '@/src/types/errors';
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
-/** Asks the user whether an AI assistant may read the data; assistants open it when the user connects them */
+/** Asks the user whether an AI assistant may read the data, and whether it may also change it; assistants open it when the user connects them */
 export default function AssistantAccessPage() {
   const { t } = useTranslation();
   const { search } = useLocation();
+  const [allowWrite, setAllowWrite] = useState(false);
   const request = useQuery({
     queryKey: ['assistant-access-request', search],
     queryFn: () => fetchAssistantAccessRequest(search),
     retry: false,
   });
   const allow = useMutation({
-    mutationFn: () => allowAssistantAccess(search),
+    mutationFn: () => allowAssistantAccess(search, allowWrite),
     onSuccess: ({ redirectTo }) => window.location.assign(redirectTo),
   });
 
@@ -47,19 +54,43 @@ export default function AssistantAccessPage() {
           <Typography sx={{ overflowWrap: 'anywhere' }}>
             {t('assistantAccess.request', { name: request.data.clientName })}
           </Typography>
+          {request.data.canAllowWrite && (
+            <FormControl sx={{ mt: 2 }}>
+              <FormLabel id="assistant-access-label">
+                {t('assistantAccess.accessLabel')}
+              </FormLabel>
+              <RadioGroup
+                aria-labelledby="assistant-access-label"
+                value={allowWrite ? 'write' : 'read'}
+                onChange={(_, value) => setAllowWrite(value === 'write')}
+              >
+                <FormControlLabel
+                  value="read"
+                  control={<Radio />}
+                  label={t('assistantAccess.accessRead')}
+                />
+                <FormControlLabel
+                  value="write"
+                  control={<Radio />}
+                  label={t('assistantAccess.accessWrite')}
+                />
+              </RadioGroup>
+            </FormControl>
+          )}
           <List dense>
-            <ListItem disableGutters>
-              <ListItemIcon sx={{ minWidth: 36 }}>
-                <CheckIcon color="success" />
-              </ListItemIcon>
-              <ListItemText primary={t('assistantAccess.canRead')} />
-            </ListItem>
-            <ListItem disableGutters>
-              <ListItemIcon sx={{ minWidth: 36 }}>
-                <BlockIcon color="action" />
-              </ListItemIcon>
-              <ListItemText primary={t('assistantAccess.cannotChange')} />
-            </ListItem>
+            <Permission icon={<CheckIcon color="success" />}>
+              {t('assistantAccess.canRead')}
+            </Permission>
+            {allowWrite && (
+              <Permission icon={<CheckIcon color="success" />}>
+                {t('assistantAccess.canChange')}
+              </Permission>
+            )}
+            <Permission icon={<BlockIcon color="action" />}>
+              {allowWrite
+                ? t('assistantAccess.cannotDelete')
+                : t('assistantAccess.cannotChange')}
+            </Permission>
           </List>
           <Alert severity="warning" sx={{ overflowWrap: 'anywhere' }}>
             {LOCAL_HOSTS.includes(request.data.redirectHost)
@@ -91,5 +122,14 @@ export default function AssistantAccessPage() {
         </Alert>
       )}
     </Box>
+  );
+}
+
+function Permission({ icon, children }: { icon: ReactNode; children: string }) {
+  return (
+    <ListItem disableGutters>
+      <ListItemIcon sx={{ minWidth: 36 }}>{icon}</ListItemIcon>
+      <ListItemText primary={children} />
+    </ListItem>
   );
 }

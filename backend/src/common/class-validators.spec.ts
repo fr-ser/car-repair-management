@@ -1,7 +1,12 @@
 import { validate } from 'class-validator';
 import { describe, expect, test } from 'vitest';
 
-import { IsIsoDate, RequireOneOf, isIsoDate } from './class-validators';
+import {
+  IsIsoDate,
+  IsPercentString,
+  RequireOneOf,
+  isIsoDate,
+} from './class-validators';
 
 describe('RequireOneOf', () => {
   @RequireOneOf(['email', 'phone'])
@@ -116,5 +121,28 @@ describe('IsIsoDate', () => {
       isIsoDate:
         'date must be a valid date in the format YYYY-MM-DD between 1900 and 2100',
     });
+  });
+});
+
+describe('IsPercentString', () => {
+  class DiscountDto {
+    @IsPercentString()
+    discount: unknown;
+  }
+
+  test.each([
+    ['0', true],
+    ['12.5', true],
+    ['100', true],
+    ['100.1', false],
+    ['-1', false],
+    ['', false],
+    ['ten', false],
+    [10, false],
+  ])('%j is valid: %s', async (discount, isValid) => {
+    const errors = await validate(
+      Object.assign(new DiscountDto(), { discount }),
+    );
+    expect(errors).toHaveLength(isValid ? 0 : 1);
   });
 });

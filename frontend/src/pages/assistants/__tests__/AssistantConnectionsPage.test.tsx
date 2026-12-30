@@ -22,6 +22,7 @@ const connection = {
   shortId: '3f2a91c4',
   clientName: 'Claude',
   userName: 'workshop',
+  canWrite: false,
   createdAt: '2026-12-01T10:00:00.000Z',
   lastUsedAt: '2026-12-02T10:00:00.000Z',
 };
@@ -57,6 +58,17 @@ describe('AssistantConnectionsPage', () => {
       await screen.findByText('https://example.com/api/mcp'),
     ).toBeInTheDocument();
     expect(screen.getByText('Login: workshop')).toBeInTheDocument();
+    expect(screen.getByText('Zugriff: nur lesen')).toBeInTheDocument();
+  });
+
+  it('shows which assistants may change data', async () => {
+    vi.mocked(fetchAssistantConnections).mockResolvedValue([
+      { ...connection, canWrite: true },
+    ]);
+    renderPage();
+    expect(
+      await screen.findByText('Zugriff: lesen und ändern'),
+    ).toBeInTheDocument();
   });
 
   it.each(['user', 'readonly'] as const)(

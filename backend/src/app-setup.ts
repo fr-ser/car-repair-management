@@ -1,4 +1,4 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import express from 'express';
@@ -14,6 +14,7 @@ import {
 } from './common/middleware/https.middleware';
 import { requestLogger } from './common/middleware/request-logger';
 import { PrismaExceptionFilter } from './common/prisma-exception.filter';
+import { createValidationPipe } from './common/validation-pipe';
 import { GLOBAL_API_PREFIX } from './config';
 import { OAUTH_WELL_KNOWN_PATH } from './oauth/oauth.constants';
 
@@ -57,16 +58,7 @@ export function createExpressServer(): express.Express {
 export function configureApp(app: INestApplication) {
   app.use(cookieParser());
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true, // strips properties not in DTO
-      forbidNonWhitelisted: true, // throws error for unknown props
-      transform: true, // auto-transforms payloads to DTO class
-      transformOptions: {
-        enableImplicitConversion: true, // allows type coercion
-      },
-    }),
-  );
+  app.useGlobalPipes(createValidationPipe());
 
   app.useGlobalFilters(
     new PrismaExceptionFilter(app.get(HttpAdapterHost).httpAdapter),

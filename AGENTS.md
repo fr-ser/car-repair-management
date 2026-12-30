@@ -78,7 +78,8 @@ The versions are in each `package.json`.
 - Roles are defined in `backend/src/auth/auth.dto.ts`.
   Limit endpoints with the decorators in `backend/src/auth/auth.decorator.ts` (`@Public()`, `@Roles(...)`, `@AllowReadOnly()`, `@AllowBasicAuth()`), enforced by global guards; do not check roles inside handlers.
 - AI assistants use `/api/mcp` with OAuth tokens instead of the cookie (`backend/src/oauth/`, `backend/src/mcp/`).
-  Every MCP request is a `POST`, so the guards cannot tell reading from writing: MCP tools must only read (ADR-009).
+  Every MCP request is a `POST`, so the guards cannot tell reading from writing: register a tool that changes data with `addWriteTool`, which only offers it to connections with write access and logs what it saved, and check its input with the DTO of the API.
+  MCP tools must not delete anything or create invoices (ADR-010).
 
 ### Backend (`backend/src/`)
 
@@ -206,6 +207,11 @@ If we find a case where stored data needs to be correct but the write path lacks
 - **IMPORTANT: Only deploy when the user directly requests it.**
   Without a direct request, do not start the `deploy` GitHub Actions workflow and do not run the `deploy-*` Makefile targets, the targets in `deployment-car-repair/Makefile`, `scp` or `rsync` transfers, or SSH commands targeting the production machine.
   A request covers only the deployment it asks for, not later ones.
+
+- **IMPORTANT: Never write to production without the user's explicit request and approval.**
+  This covers the data of the live app in every way to change it: the web interface in a browser, the API, the MCP tools, SQL and scripts.
+  Write access of a connection or login is not an approval.
+  An approval covers only the change it was given for, not later ones; reading (e.g. logs and read-only SQL) is fine.
 
 - Plans should not include manual testing steps.
   Verification sections should only reference automated tests (unit, e2e).

@@ -58,10 +58,12 @@ const en: typeof de = {
   },
   assistants: {
     title: 'Connected AI assistants',
-    hint: 'These assistants may read the data of the workshop, but change nothing.',
+    hint: 'These assistants may access the data of the workshop. To change the access, connect the assistant again.',
     connect: 'Address for connecting an assistant:',
     empty: 'No assistant is connected.',
     user: 'Login: {{userName}}',
+    accessRead: 'Access: read only',
+    accessWrite: 'Access: read and change',
     connectedAt: 'Connected: {{date}}',
     lastUsedAt: 'Last used: {{date}} ({{relative}})',
     disconnect: 'Disconnect',
@@ -74,7 +76,13 @@ const en: typeof de = {
     title: 'Connect an AI assistant',
     request: '“{{name}}” wants to access the data of the workshop.',
     canRead: 'May read clients, cars, orders, documents and articles',
+    accessLabel: 'Which access do you allow?',
+    accessRead: 'Read only',
+    accessWrite: 'Read and change',
     cannotChange: 'May not change or delete anything',
+    canChange:
+      'May create and change clients, cars, orders and articles, and create offers',
+    cannotDelete: 'May not delete anything or create invoices',
     recipient:
       'The data it reads, including that of the clients, goes to {{host}}. Only allow this if you are connecting the assistant yourself right now.',
     recipientLocal:

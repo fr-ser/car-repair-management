@@ -465,6 +465,8 @@ export type AssistantAccessRequest = {
   redirectHost: string;
   /** Leads back to the assistant without access */
   cancelUrl: string;
+  /** Whether the signed-in user may let the assistant change data */
+  canAllowWrite: boolean;
 };
 
 /** `search` is the query string that the assistant opened the consent page with */
@@ -472,10 +474,14 @@ export function fetchAssistantAccessRequest(search: string) {
   return apiFetch<AssistantAccessRequest>(`/api/oauth/authorization${search}`);
 }
 
-export function allowAssistantAccess(search: string) {
+export function allowAssistantAccess(search: string, allowWrite: boolean) {
   return apiFetch<{ redirectTo: string }>('/api/oauth/authorization', {
     method: 'POST',
-    body: JSON.stringify(Object.fromEntries(new URLSearchParams(search))),
+    body: JSON.stringify({
+      ...Object.fromEntries(new URLSearchParams(search)),
+      // last, so that the address cannot decide it for the user
+      allowWrite,
+    }),
   });
 }
 
@@ -487,6 +493,8 @@ export type AssistantConnection = {
   clientName: string;
   /** The login it was connected with */
   userName: string;
+  /** Whether it may also change data */
+  canWrite: boolean;
   /** ISO timestamp */
   createdAt: string;
   /** ISO timestamp, to the minute */

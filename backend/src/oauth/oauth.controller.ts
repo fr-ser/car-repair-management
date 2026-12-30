@@ -17,6 +17,7 @@ import { ADMINISTRATION_ROLE, AuthenticatedUser } from '@/src/auth/auth.dto';
 import { McpEnabledGuard } from './mcp-enabled.guard';
 import { OAuthParams } from './oauth-params.decorator';
 import {
+  ApproveRequestDto,
   AuthorizationRequestDto,
   RegisterClientDto,
   TokenRequestDto,
@@ -38,18 +39,22 @@ export class OAuthController {
   @Get('authorization')
   describeRequest(
     @OAuthParams(AuthorizationRequestDto) dto: AuthorizationRequestDto,
+    @Req() request: Request,
   ) {
-    return this.oauthService.describeRequest(dto);
+    return this.oauthService.describeRequest(
+      dto,
+      request.user as AuthenticatedUser,
+    );
   }
 
   @Post('authorization')
-  @AllowReadOnly() // changes no data of the shop, and the assistant may do less than this user
+  @AllowReadOnly() // changes no data of the shop, and the assistant may do no more than this user
   async approve(
-    @OAuthParams(AuthorizationRequestDto) dto: AuthorizationRequestDto,
+    @OAuthParams(ApproveRequestDto) dto: ApproveRequestDto,
     @Req() request: Request,
   ) {
-    const { userName } = request.user as AuthenticatedUser;
-    return { redirectTo: await this.oauthService.approve(dto, userName) };
+    const user = request.user as AuthenticatedUser;
+    return { redirectTo: await this.oauthService.approve(dto, user) };
   }
 
   @Get('connections')

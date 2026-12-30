@@ -139,6 +139,36 @@ test('lets the administration disconnect the assistant of a user', async ({
   expect(await requestStatus()).toBe(401);
 });
 
+test('lets the user decide whether the assistant may change data', async ({
+  page,
+}) => {
+  const scopeFor = async (choose: () => Promise<void>) => {
+    const { url, clientId } = await authorizationUrl(page);
+    // the address must not decide for the user
+    await page.goto(`${url}&allowWrite=true&scope=read+write`);
+    await choose();
+    await page.getByRole('button', { name: 'Erlauben' }).click();
+    await expect(page).toHaveURL(/callback\?code=/);
+    const tokens = await page.request.post('/api/oauth/token', {
+      form: {
+        grant_type: 'authorization_code',
+        client_id: clientId,
+        redirect_uri: CALLBACK,
+        code: new URL(page.url()).searchParams.get('code')!,
+        code_verifier: VERIFIER,
+      },
+    });
+    return ((await tokens.json()) as { scope: string }).scope;
+  };
+
+  expect(
+    await scopeFor(() => expect(page.getByLabel('Nur lesen')).toBeChecked()),
+  ).toBe('read');
+  expect(
+    await scopeFor(() => page.getByLabel('Lesen und ändern').check()),
+  ).toBe('read write');
+});
+
 test('returns to the assistant without access when cancelled', async ({
   page,
 }) => {
@@ -158,6 +188,7 @@ for (const width of [320, 375]) {
   test(`fits a phone of ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 667 });
     await page.goto((await authorizationUrl(page)).url);
+    await page.getByLabel('Lesen und ändern').check();
     await expect(page.getByRole('button', { name: 'Erlauben' })).toBeVisible();
 
     const overflow = await page.evaluate(
