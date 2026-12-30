@@ -1,17 +1,28 @@
 import pactum from 'pactum';
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+
+import { TableOverview } from '@/src/database-overview/database-overview.service';
 
 import { setupTestApp } from './helpers';
 
 describe('Database overview e2e', () => {
   const app = setupTestApp();
 
-  it('returns the count and newest creation time of each major table', async () => {
+  it('returns the count and the latest change of each major table', async () => {
     await app.prisma.client.create({
-      data: { lastName: 'Older', createdAt: new Date('2026-01-01T08:00:00Z') },
+      // changed after the newer client
+      data: {
+        lastName: 'Older',
+        createdAt: new Date('2026-01-01T08:00:00Z'),
+        updatedAt: new Date('2026-03-01T08:00:00Z'),
+      },
     });
     await app.prisma.client.create({
-      data: { lastName: 'Newer', createdAt: new Date('2026-02-01T08:00:00Z') },
+      data: {
+        lastName: 'Newer',
+        createdAt: new Date('2026-02-01T08:00:00Z'),
+        updatedAt: new Date('2026-02-01T08:00:00Z'),
+      },
     });
 
     await app
@@ -22,13 +33,93 @@ describe('Database overview e2e', () => {
         {
           table: 'Client',
           count: 2,
-          lastCreatedAt: '2026-02-01T08:00:00.000Z',
+          lastUpdatedAt: '2026-03-01T08:00:00.000Z',
         },
-        { table: 'Car', count: 0, lastCreatedAt: null },
-        { table: 'Article', count: 0, lastCreatedAt: null },
-        { table: 'Order', count: 0, lastCreatedAt: null },
-        { table: 'Document', count: 0, lastCreatedAt: null },
+        { table: 'Car', count: 0, lastUpdatedAt: null },
+        { table: 'Article', count: 0, lastUpdatedAt: null },
+        { table: 'Order', count: 0, lastUpdatedAt: null },
+        { table: 'Document', count: 0, lastUpdatedAt: null },
       ]);
+  });
+
+  describe('latest change', () => {
+    const longAgo = new Date('2026-01-01T08:00:00Z');
+
+    async function getLastUpdatedAt(table: string): Promise<string> {
+      const overview: unknown = await app
+        .asAdministration()
+        .get('/api/database-overview')
+        .returns('res.body');
+      const entry = (overview as TableOverview[]).find(
+        (entry) => entry.table === table,
+      );
+      return String(entry?.lastUpdatedAt);
+    }
+
+    /** A client with a car and an order, all created and changed long ago */
+    async function createOrder() {
+      const timestamps = { createdAt: longAgo, updatedAt: longAgo };
+      const client = await app.prisma.client.create({
+        data: { lastName: 'Owner', ...timestamps },
+      });
+      const car = await app.prisma.car.create({
+        data: {
+          licensePlate: 'B-AB 1',
+          manufacturer: 'VW',
+          model: 'Golf',
+          ...timestamps,
+        },
+      });
+      const order = await app.prisma.order.create({
+        data: {
+          title: 'Inspection',
+          orderDate: '2026-01-01',
+          status: 'in_progress',
+          carId: car.id,
+          clientId: client.id,
+          ...timestamps,
+        },
+      });
+      return { client, car, order };
+    }
+
+    it('counts a new record', async () => {
+      await app
+        .asUser()
+        .post('/api/clients')
+        .withJson({ lastName: 'New', email: 'new@example.com' })
+        .expectStatus(201);
+
+      expect(await getLastUpdatedAt('Client')).not.toBe('null');
+    });
+
+    it('counts an edit of only the positions of an order', async () => {
+      const { order } = await createOrder();
+      expect(await getLastUpdatedAt('Order')).toBe(longAgo.toISOString());
+
+      await app
+        .asUser()
+        .patch(`/api/orders/${order.id}`)
+        .withJson({
+          positions: [{ type: 'heading', sortOrder: 0, text: 'New' }],
+        })
+        .expectStatus(200);
+
+      expect(await getLastUpdatedAt('Order')).not.toBe(longAgo.toISOString());
+    });
+
+    it('counts linking a car to a client', async () => {
+      const { client, car } = await createOrder();
+      expect(await getLastUpdatedAt('Car')).toBe(longAgo.toISOString());
+
+      await app
+        .asUser()
+        .patch(`/api/cars/${car.id}`)
+        .withJson({ clientId: client.id })
+        .expectStatus(200);
+
+      expect(await getLastUpdatedAt('Car')).not.toBe(longAgo.toISOString());
+    });
   });
 
   it('is only available to the administration and read-only users', async () => {

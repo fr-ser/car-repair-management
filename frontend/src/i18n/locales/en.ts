@@ -378,7 +378,7 @@ const en: typeof de = {
       data: 'Data',
       table: 'Table',
       count: 'Count',
-      lastCreated: 'Last created',
+      lastUpdated: 'Last changed',
     },
     sql: {
       label: 'SQL (read-only)',

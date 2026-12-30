@@ -45,7 +45,7 @@ test('the activity tab opens first and fits on smaller screens', async ({
         {
           table: 'Document',
           count: 123456,
-          lastCreatedAt: '2026-02-01T08:00:00.000Z',
+          lastUpdatedAt: '2026-02-02T08:00:00.000Z',
         },
       ],
     }),

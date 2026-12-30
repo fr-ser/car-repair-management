@@ -413,7 +413,7 @@ The response holds the column names and at most 1000 rows; `truncated` is `true`
 The "Aktivität" tab shows two tables, also available as JSON with UTC timestamps:
 
 - `GET /api/database-overview/last-page-loads`: the latest page load of each user with the device (see [Device of the user](../DEVELOPMENT.md#device-of-the-user))
-- `GET /api/database-overview`: how many clients, cars, articles, orders and documents there are and when the newest one was created
+- `GET /api/database-overview`: how many clients, cars, articles, orders and documents there are and when one was last created or changed
 
 ## fail2ban
 

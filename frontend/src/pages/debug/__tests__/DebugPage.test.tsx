@@ -219,28 +219,28 @@ describe('DebugPage activity', () => {
     vi.useRealTimers();
   });
 
-  it('shows the count and newest creation time of each table', async () => {
+  it('shows the count and the latest change of each table', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-02-01T11:30:00Z'));
     vi.mocked(fetchDatabaseOverview).mockResolvedValue([
-      { table: 'Client', count: 1234, lastCreatedAt: '2026-02-01T08:30:00Z' },
-      { table: 'Article', count: 0, lastCreatedAt: null },
-      { table: 'Order', count: 3, lastCreatedAt: '2026-02-01T11:00:00Z' },
+      { table: 'Order', count: 3, lastUpdatedAt: '2026-02-01T11:00:00Z' },
+      { table: 'Article', count: 0, lastUpdatedAt: null },
+      { table: 'Client', count: 1234, lastUpdatedAt: '2026-02-01T11:20:00Z' },
     ]);
     await renderAs(administration);
 
     const table = await screen.findByTestId('database-overview');
     const rows = within(table).getAllByRole('row');
-    expect(rows[0]).toHaveTextContent('DatenTabelleAnzahlZuletzt erstellt');
+    expect(rows[0]).toHaveTextContent('DatenTabelleAnzahlZuletzt geändert');
     // in German local time, and how long before loading it was
-    // the most recently created first, empty tables last
+    // the most recently changed first, empty tables last
     expect(rows[1]).toHaveTextContent(
-      'AufträgeOrder3Zuletzt erstellt: 01.02.2026, 12:00 (vor 30 Minuten)',
+      'KundenClient1.234Zuletzt geändert: 01.02.2026, 12:20 (vor 10 Minuten)',
     );
     expect(rows[2]).toHaveTextContent(
-      'KundenClient1.234Zuletzt erstellt: 01.02.2026, 09:30 (vor 3 Stunden)',
+      'AufträgeOrder3Zuletzt geändert: 01.02.2026, 12:00 (vor 30 Minuten)',
     );
-    expect(rows[3]).toHaveTextContent('ArtikelArticle0Zuletzt erstellt: –');
+    expect(rows[3]).toHaveTextContent('ArtikelArticle0Zuletzt geändert: –');
   });
 
   it('shows the latest page load of each user', async () => {

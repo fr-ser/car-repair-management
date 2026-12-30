@@ -76,10 +76,10 @@ const stackedTableSx =
     },
   });
 
-// database: label, table name and count, then the creation time
+// database: label, table name and count, then the time of the latest change
 const databaseTableSx = stackedTableSx(
   'auto minmax(0, 1fr) auto',
-  '& tbody td.created',
+  '& tbody td.updated',
 );
 // users: the user and the time, then the device, then the sizes
 const usersTableSx = stackedTableSx(
@@ -119,7 +119,7 @@ function Timestamp({
 
 /**
  * The latest page load of each user with its device, and how many rows the major tables have
- * and when the newest one was created
+ * and when one was last created or changed
  */
 export default function ActivityOverview() {
   const { t } = useTranslation();
@@ -258,7 +258,7 @@ function UserActivity({
   );
 }
 
-/** How many rows the major tables have and when the newest one was created, the most recently created first */
+/** How many rows the major tables have and when one was last created or changed, the most recently changed first */
 function DatabaseActivity({
   tables,
   loadedAt,
@@ -269,7 +269,7 @@ function DatabaseActivity({
   const { t } = useTranslation();
   // empty tables (without a timestamp) last; ISO timestamps in UTC sort as text
   const rows = [...tables].sort((a, b) =>
-    (b.lastCreatedAt ?? '').localeCompare(a.lastCreatedAt ?? ''),
+    (b.lastUpdatedAt ?? '').localeCompare(a.lastUpdatedAt ?? ''),
   );
 
   return (
@@ -281,7 +281,7 @@ function DatabaseActivity({
           <TableCell sx={headerSx} align="right">
             {t('debug.database.count')}
           </TableCell>
-          <TableCell sx={headerSx}>{t('debug.database.lastCreated')}</TableCell>
+          <TableCell sx={headerSx}>{t('debug.database.lastUpdated')}</TableCell>
         </TableRow>
       </TableHead>
       <TableBody>
@@ -298,18 +298,18 @@ function DatabaseActivity({
               {row.count.toLocaleString(localeSettings().intl)}
             </TableCell>
             <TableCell
-              className="created"
+              className="updated"
               sx={{ whiteSpace: { sm: 'nowrap' } }}
             >
               <SmallScreenLabel>
-                {t('debug.database.lastCreated')}
+                {t('debug.database.lastUpdated')}
               </SmallScreenLabel>
-              {row.lastCreatedAt === null ? (
+              {row.lastUpdatedAt === null ? (
                 <Box component="span" sx={{ color: 'text.disabled' }}>
                   –
                 </Box>
               ) : (
-                <Timestamp timestamp={row.lastCreatedAt} loadedAt={loadedAt} />
+                <Timestamp timestamp={row.lastUpdatedAt} loadedAt={loadedAt} />
               )}
             </TableCell>
           </TableRow>

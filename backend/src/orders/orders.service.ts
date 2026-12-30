@@ -198,6 +198,8 @@ export class OrdersService {
           ...(dto.positions !== undefined && {
             positions: { create: dto.positions },
           }),
+          // Prisma does not set it when only the positions change
+          updatedAt: new Date(),
         },
         include: orderInclude,
       });
