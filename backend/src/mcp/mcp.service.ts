@@ -73,10 +73,11 @@ Only change what the user asked for. Before creating a client, car or article, s
 To write an invoice, which the users mostly dictate:
 1. Find the client and the car. Ask which car it is if the client has several and the user did not say.
 2. An invoice is created from an order. Search for the license plate with report_orders_without_invoice. If an order fits, ask whether to use it, else create a new one.
-3. Find the positions: read the whole list of articles once with search_articles (limit ${MAX_ARTICLES_LIMIT}), as it is short and has the labor and services of the shop, and look up all other parts in one call of search_earlier_positions.
+3. Find the positions: read the whole list of articles once with search_articles (limit ${MAX_ARTICLES_LIMIT}), as it is short and has the labor and services of the shop, and look up all other parts in one call of search_earlier_positions. If an article fits, always use it with its id, for parts as well as for labor and services, e.g. "Reifenmontage" is "Reifenservice Alurad" or "Reifenservice Stahlrad"; if several fit, ask which one. A part has to be the same one, not only of the same kind, e.g. an oil filter for another make does not fit, and a part number that the user names wins. Only if no article fits, write the position without one, which is normal for parts.
 4. Ask for everything that is missing in one message: amounts, prices, and whether the client pays in cash ("bar") or by bank transfer ("Überweisung"). Propose the latest price if the user names none, and say that it is a proposal. Never make up a price, amount or part number.
-5. Create the order and show the client, the car, every position and the gross total in a short list. Correct it with update_order.
-6. Create the invoice once the user confirms the list, and give them its "url", where they can see and print it.`;
+5. Create the order and show the client, the car, every position and the gross total in a short list, with the "url" of the order to check it there. Say that the invoice cannot be changed afterwards, and ask whether anything is missing or should be different. Correct the order with update_order.
+6. Create the invoice once the user confirms the order, and give them its "url", where they can see and print it.
+If an invoice turns out to be wrong, correct its order first and let the user confirm it again. Then ask them to delete the invoice in the web interface, and create the new one once they have.`;
 
 const BUSINESS_RULES = `The shop does not charge labor (e.g. "Aus-/Einbau", "Ölservice", "Fehlersuche") in a consistent unit: the same article was charged per hour and in smaller units. So never convert a time that the user names, such as "one hour", into an amount on your own: ask for the amount and the price per unit. You can show how the latest orders charged it.
 If the price of an article differs from that in the latest orders, ask which one to use.
@@ -660,7 +661,7 @@ export class McpService implements OnModuleDestroy {
         );
         if (invoice) {
           throw new ConflictException(
-            `The order already has the invoice ${invoice.documentNumber}. Only the user can create another one, in the web interface.`,
+            `The order already has the invoice ${invoice.documentNumber}. If it is wrong, ask the user to delete it in the web interface before you create it again. Only the user can create a second one.`,
           );
         }
         return this.createDocument(DOCUMENT_TYPE.INVOICE, input);
