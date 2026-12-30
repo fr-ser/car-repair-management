@@ -106,6 +106,8 @@ export type AuthorizationRequestInfo = {
   clientName: string;
   /** Where the access goes to */
   redirectHost: string;
+  /** The login that the assistant would use */
+  userName: string;
   /** Leads back to the assistant without access */
   cancelUrl: string;
   /** Whether this user may let the assistant change data */

@@ -12,9 +12,13 @@ import {
 import type { Response } from 'express';
 
 import { AllowReadOnly } from '@/src/auth/auth.decorator';
-import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
 
-import { BulkPdfDto, CreateDocumentDto, DOCUMENT_TYPE } from './document.dto';
+import {
+  BulkPdfDto,
+  CreateDocumentDto,
+  DOCUMENT_TYPE,
+  DocumentsQueryDto,
+} from './document.dto';
 import { DocumentsService } from './documents.service';
 
 @Controller('documents')
@@ -39,7 +43,7 @@ export class DocumentsController {
   }
 
   @Get()
-  findAll(@Query() query: SearchPaginationQueryDto) {
+  findAll(@Query() query: DocumentsQueryDto) {
     return this.documentsService.findAll(query);
   }
 

@@ -2,8 +2,12 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ConfirmationProvider } from '@/src/hooks/confirmation/ConfirmationProvider';
+import { NotificationProvider } from '@/src/hooks/notification/NotificationProvider';
 import {
   CurrentUser,
+  fetchAppInfo,
+  fetchAssistantConnections,
   fetchCurrentUser,
   fetchDatabaseOverview,
   fetchFail2banStatus,
@@ -19,6 +23,8 @@ vi.mock('@/src/services/backend-service', async () => {
   const actual = await vi.importActual('@/src/services/backend-service');
   return {
     ...actual,
+    fetchAppInfo: vi.fn(),
+    fetchAssistantConnections: vi.fn(),
     fetchCurrentUser: vi.fn(),
     fetchDatabaseOverview: vi.fn(),
     fetchFail2banStatus: vi.fn(),
@@ -37,7 +43,11 @@ async function renderAs(user: CurrentUser) {
   vi.mocked(fetchCurrentUser).mockResolvedValue(user);
   renderWithQueryClient(
     <MemoryRouter>
-      <DebugPage />
+      <NotificationProvider>
+        <ConfirmationProvider>
+          <DebugPage />
+        </ConfirmationProvider>
+      </NotificationProvider>
     </MemoryRouter>,
   );
   await screen.findByText(/Debug/);
@@ -48,6 +58,11 @@ beforeEach(() => {
   // the activity tab loads when the page opens
   vi.mocked(fetchDatabaseOverview).mockResolvedValue([]);
   vi.mocked(fetchLastPageLoads).mockResolvedValue([]);
+  vi.mocked(fetchAppInfo).mockResolvedValue({
+    publicUrl: null,
+    mcpUrl: 'https://example.com/api/mcp',
+  });
+  vi.mocked(fetchAssistantConnections).mockResolvedValue([]);
 });
 
 function fillForm() {
@@ -178,6 +193,7 @@ describe('DebugPage tabs', () => {
       'Logs',
       'fail2ban',
       'SQL',
+      'KI-Assistenten',
     ]);
     expect(await screen.findByTestId('user-activity-empty')).toBeVisible();
     expect(screen.getByLabelText('Filter (Regex)')).not.toBeVisible();

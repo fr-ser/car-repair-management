@@ -8,7 +8,6 @@ import {
   Logout as LogoutIcon,
   Menu as MenuIcon,
   People as PeopleIcon,
-  SmartToy as SmartToyIcon,
 } from '@mui/icons-material';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
@@ -27,7 +26,6 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import useAppInfo from '@/src/hooks/useAppInfo';
 import useCurrentUser from '@/src/hooks/useCurrentUser';
 import { signOut } from '@/src/services/backend-service';
 
@@ -41,10 +39,8 @@ export default function MenuBar() {
     pathname === link || pathname.startsWith(`${link}/`);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const { data: currentUser } = useCurrentUser();
-  const { data: appInfo } = useAppInfo();
-  // only the administration may use the debug page and the one of the AI assistants
+  // only the administration may use the debug page
   const isAdministration = currentUser?.role === 'administration';
-  const showAssistants = isAdministration && !!appInfo?.mcpUrl;
 
   const navigationItems = [
     { label: t('menu.clients'), icon: <PeopleIcon />, link: '/clients' },
@@ -73,16 +69,6 @@ export default function MenuBar() {
       ? [{ label: t('menu.debug'), icon: <BugReportIcon />, link: '/debug' }]
       : []),
   ];
-
-  // rarely needed, so it is only an icon in the bar and the last item of the drawer
-  const assistantsItem = {
-    label: t('menu.assistants'),
-    icon: <SmartToyIcon />,
-    link: '/assistants',
-  };
-  const drawerItems = showAssistants
-    ? [...navigationItems, assistantsItem]
-    : navigationItems;
 
   const navigate = (link: string) => {
     redirect(link);
@@ -131,24 +117,6 @@ export default function MenuBar() {
               </Button>
             ))}
           </Box>
-          {showAssistants && (
-            <Tooltip title={assistantsItem.label}>
-              <IconButton
-                aria-label={assistantsItem.label}
-                size="small"
-                onClick={() => navigate(assistantsItem.link)}
-                sx={{
-                  display: { xs: 'none', md: 'inline-flex' },
-                  ml: 1,
-                  color: isActive(assistantsItem.link)
-                    ? 'primary.main'
-                    : 'text.disabled',
-                }}
-              >
-                <SmartToyIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          )}
           {/* Signing out is rare, so it is only a small, faded icon at the far end (on all screen sizes) */}
           <Tooltip title={t('menu.signOut')}>
             <IconButton
@@ -169,7 +137,7 @@ export default function MenuBar() {
         sx={{ display: { md: 'none' } }}
       >
         <List sx={{ width: 220, pt: 1 }}>
-          {drawerItems.map((item) => (
+          {navigationItems.map((item) => (
             <ListItem key={item.link} disablePadding>
               <ListItemButton
                 selected={isActive(item.link)}

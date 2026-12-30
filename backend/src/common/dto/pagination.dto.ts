@@ -1,4 +1,15 @@
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+/** Far longer than any name or title; SQLite fails with an error for very long patterns */
+export const MAX_SEARCH_LENGTH = 200;
 
 export class SearchPaginationQueryDto {
   @IsOptional()
@@ -17,7 +28,11 @@ export class SearchPaginationQueryDto {
   }
 
   @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
+  @MaxLength(MAX_SEARCH_LENGTH)
   search: string | undefined;
 }
 

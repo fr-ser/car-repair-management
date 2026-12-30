@@ -51,6 +51,10 @@ describe('Search e2e', () => {
     ['clients', 'müller', 1],
     ['clients', 'österREICH', 1],
     ['clients', 'Muller', 0],
+    ['clients', 'Alex Müller', 1],
+    ['clients', ' MÜLLER alex ', 1],
+    ['clients', 'Peter Müller', 0],
+    ['articles', ' Zündkerze ', 1],
     ['cars', 'tü-a', 1],
     ['cars', 'MÜLLER ÖSTERREICH', 1],
     ['orders', 'ölwechsel', 1],
@@ -76,4 +80,12 @@ describe('Search e2e', () => {
         .expectJsonLike({ meta: { totalItems } });
     },
   );
+
+  it('rejects a text that is too long for SQLite', async () => {
+    await app
+      .asUser()
+      .get('/api/clients')
+      .withQueryParams({ search: 'x'.repeat(201) })
+      .expectStatus(400);
+  });
 });

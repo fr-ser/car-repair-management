@@ -3,15 +3,16 @@ import dayjs from 'dayjs';
 
 import { Prisma } from '@/src/generated/prisma/client';
 
-import {
-  PaginatedResponseDto,
-  SearchPaginationQueryDto,
-} from '@/src/common/dto/pagination.dto';
+import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
 import { containsText } from '@/src/common/text-search';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { createDocumentPdf } from './document-pdf';
-import { CreateDocumentDto, DOCUMENT_TYPE } from './document.dto';
+import {
+  CreateDocumentDto,
+  DOCUMENT_TYPE,
+  DocumentsQueryDto,
+} from './document.dto';
 import { renderMultiplePDF } from './renderPDF';
 import { buildZugferdInvoiceData } from './zugferd';
 
@@ -139,17 +140,16 @@ export class DocumentsService {
     });
   }
 
-  async findAll(query: SearchPaginationQueryDto) {
-    const { page, limit, search } = query;
+  async findAll(query: DocumentsQueryDto) {
+    const { page, limit, search, type, orderId } = query;
 
-    const where = search
-      ? {
-          OR: containsText(
-            ['documentNumber', 'clientLastName', 'clientCompany'],
-            search,
-          ),
-        }
-      : {};
+    const where: Prisma.DocumentWhereInput = { type, orderId };
+    if (search) {
+      where.OR = containsText(
+        ['documentNumber', 'clientLastName', 'clientCompany'],
+        search,
+      );
+    }
 
     const [total, data] = await Promise.all([
       this.prisma.document.count({ where }),

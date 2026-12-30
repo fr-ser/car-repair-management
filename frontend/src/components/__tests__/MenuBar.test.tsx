@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   UserRole,
-  fetchAppInfo,
   fetchCurrentUser,
   signOut,
 } from '@/src/services/backend-service';
@@ -13,7 +12,6 @@ import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 import MenuBar from '../MenuBar';
 
 vi.mock('@/src/services/backend-service', () => ({
-  fetchAppInfo: vi.fn(),
   fetchCurrentUser: vi.fn(),
   signOut: vi.fn(),
 }));
@@ -30,58 +28,6 @@ function mockRole(role: UserRole) {
 
 beforeEach(() => {
   mockRole('user');
-  vi.mocked(fetchAppInfo).mockResolvedValue({ publicUrl: null, mcpUrl: null });
-});
-
-describe('MenuBar assistants item', () => {
-  function renderMenuBar() {
-    renderWithQueryClient(
-      <MemoryRouter>
-        <MenuBar />
-      </MemoryRouter>,
-    );
-  }
-
-  it.each(['user', 'readonly'] as const)(
-    'is hidden from the role %s',
-    async (role) => {
-      mockRole(role);
-      vi.mocked(fetchAppInfo).mockResolvedValue({
-        publicUrl: null,
-        mcpUrl: 'https://example.com/api/mcp',
-      });
-      renderMenuBar();
-
-      await vi.waitFor(() => expect(fetchAppInfo).toHaveBeenCalled());
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(
-        screen.queryByRole('button', { name: 'KI-Assistenten' }),
-      ).toBeNull();
-    },
-  );
-
-  it('leads the administration to the connected assistants', async () => {
-    mockRole('administration');
-    vi.mocked(fetchAppInfo).mockResolvedValue({
-      publicUrl: null,
-      mcpUrl: 'https://example.com/api/mcp',
-    });
-    renderMenuBar();
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'KI-Assistenten' }),
-    );
-    expect(mockNavigate).toHaveBeenCalledWith('/assistants');
-  });
-
-  it('is hidden when assistants are turned off', async () => {
-    mockRole('administration');
-    renderMenuBar();
-
-    await screen.findByRole('button', { name: 'Debug' });
-    await vi.waitFor(() => expect(fetchAppInfo).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: 'KI-Assistenten' })).toBeNull();
-  });
 });
 
 describe('MenuBar debug item', () => {

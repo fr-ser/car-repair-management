@@ -24,6 +24,35 @@ export function invoiceLineNet(
     .toNumber();
 }
 
+type NumberLike = { toString(): string } | null;
+
+/** The amounts that the PDF of a document with these positions shows */
+export function positionTotals(
+  positions: {
+    type: string;
+    pricePerUnit: NumberLike;
+    amount: NumberLike;
+    discount: NumberLike;
+  }[],
+  isoDate: string,
+) {
+  const net = positions
+    .filter(({ type }) => type === 'item')
+    .reduce(
+      (sum, { pricePerUnit, amount, discount }) =>
+        // a missing number counts as 0
+        sum.plus(
+          invoiceLineNet(
+            Number(pricePerUnit),
+            Number(amount),
+            Number(discount),
+          ),
+        ),
+      new Decimal(0),
+    );
+  return invoiceTotals(net.toNumber(), getVatRate(isoDate));
+}
+
 export function invoiceTotals(net: number, vatRate: number) {
   const netTotal = new Decimal(net).toDecimalPlaces(2);
   const vat = netTotal.mul(vatRate).toDecimalPlaces(2);
