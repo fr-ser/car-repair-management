@@ -97,6 +97,7 @@ The app sends this once the user is signed in, so on a page load with a valid lo
 Navigating within the app logs nothing, so `/api/logs?grep=Device%20of` lists about one line per visit.
 The backend also keeps the latest page load of each user in the `LastPageLoad` table, which the "Aktivität" tab of the debug page shows (see [Querying the database without SSH](deployment-car-repair/README.md#querying-the-database-without-ssh)).
 The diagnostics login reports nothing, as it may not store data.
+AI assistants load no pages, so the tab shows the latest use of the assistants of each user next to it.
 Phones send a user agent without the model and often with a frozen OS version, so the sizes are the more reliable hint at the device.
 iPads claim to be a Mac and are logged as tablets because of their touch screen.
 

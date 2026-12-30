@@ -142,7 +142,7 @@ describe('Database overview e2e', () => {
       userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
     };
 
-    it('returns the latest page load of each user, the most recent first', async () => {
+    it('returns the latest page load and assistant use of each user, the latest page load first', async () => {
       await app.prisma.lastPageLoad.create({
         data: {
           ...pageLoad,
@@ -163,6 +163,28 @@ describe('Database overview e2e', () => {
           updatedAt: new Date('2026-03-01T08:00:00Z'),
         },
       });
+      const grant = {
+        userName: 'older',
+        clientId: 'client',
+        credentialsHash: 'credentials',
+        expiresAt: new Date('2026-05-01T08:00:00Z'),
+      };
+      await app.prisma.oAuthGrant.createMany({
+        data: [
+          {
+            ...grant,
+            clientName: 'Last used',
+            refreshTokenHash: '1',
+            lastUsedAt: new Date('2026-04-02T08:00:00Z'),
+          },
+          {
+            ...grant,
+            clientName: 'Used before',
+            refreshTokenHash: '2',
+            lastUsedAt: new Date('2026-04-01T08:00:00Z'),
+          },
+        ],
+      });
 
       await app
         .asAdministration()
@@ -179,12 +201,17 @@ describe('Database overview e2e', () => {
             userAgent: null,
             createdAt: '2026-01-01T08:00:00.000Z',
             updatedAt: '2026-03-01T08:00:00.000Z',
+            lastAssistantUse: null,
           },
           {
             ...pageLoad,
             userName: 'older',
             createdAt: '2026-01-01T08:00:00.000Z',
             updatedAt: '2026-02-01T08:00:00.000Z',
+            lastAssistantUse: {
+              clientName: 'Last used',
+              lastUsedAt: '2026-04-02T08:00:00.000Z',
+            },
           },
         ]);
     });

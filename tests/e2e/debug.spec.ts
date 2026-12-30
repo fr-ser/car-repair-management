@@ -21,6 +21,10 @@ const pageLoad = {
     'SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36',
   createdAt: '2026-01-01T08:00:00.000Z',
   updatedAt: '2026-02-01T08:00:00.000Z',
+  lastAssistantUse: {
+    clientName: 'Assistant with a rather long name',
+    lastUsedAt: '2026-02-01T09:00:00.000Z',
+  },
 };
 
 async function openDebugPage(page: Page) {
@@ -60,8 +64,9 @@ test('the activity tab opens first and fits on smaller screens', async ({
   await expect(users).toContainText(pageLoad.userName);
   await expect(database).toContainText('123.456');
 
-  // the first iPhone SE, the reference phone (the later iPhone SE) and a tablet
-  for (const width of [320, 375, 700]) {
+  // the first iPhone SE, the reference phone (the later iPhone SE), a tablet
+  // and the narrowest screen that shows the users in columns
+  for (const width of [320, 375, 700, 900]) {
     await page.setViewportSize({ width, height: 800 });
     for (const table of [users, database]) {
       const overflow = await table.evaluate(
@@ -75,6 +80,9 @@ test('the activity tab opens first and fits on smaller screens', async ({
       'Handy, Android 10, Samsung Internet for Android 29.0',
     );
     await expect(users, `width ${width}`).toContainText('412×780');
+    await expect(users, `width ${width}`).toContainText(
+      pageLoad.lastAssistantUse.clientName,
+    );
   }
 });
 
