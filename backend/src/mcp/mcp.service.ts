@@ -74,12 +74,7 @@ const pagination = {
   limit: z.number().int().min(1).max(MAX_LIMIT).default(10),
 };
 const search = (fields: string) =>
-  z
-    .string()
-    .optional()
-    .describe(
-      `Text contained in ${fields}. Umlauts must have the right case: "MÜLLER" does not find "Müller".`,
-    );
+  z.string().optional().describe(`Text contained in ${fields}`);
 
 type ToolConfig<Input extends z.ZodObject> = {
   /** Shown to the user, so in German */

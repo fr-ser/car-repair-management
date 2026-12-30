@@ -3,6 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@/src/generated/prisma/client';
 
 import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
+import { caseVariants, containsText } from '@/src/common/text-search';
 import { DOCUMENT_TYPE } from '@/src/documents/document.dto';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
@@ -97,10 +98,14 @@ export class OrdersService {
       )`,
     ];
     if (search) {
-      const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
-      const matches = overviewSearchColumns.map(
-        (column) =>
-          Prisma.sql`${Prisma.raw(column)} LIKE ${pattern} ESCAPE '\\'`,
+      const patterns = caseVariants(search).map(
+        (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`,
+      );
+      const matches = overviewSearchColumns.flatMap((column) =>
+        patterns.map(
+          (pattern) =>
+            Prisma.sql`${Prisma.raw(column)} LIKE ${pattern} ESCAPE '\\'`,
+        ),
       );
       conditions.push(Prisma.sql`(${Prisma.join(matches, ' OR ')})`);
     }
@@ -138,10 +143,7 @@ export class OrdersService {
     if (clientId) where.clientId = clientId;
     if (carId) where.carId = carId;
     if (search) {
-      where.OR = [
-        { orderNumber: { contains: search } },
-        { title: { contains: search } },
-      ];
+      where.OR = containsText(['orderNumber', 'title'], search);
     }
 
     const [total, data] = await Promise.all([

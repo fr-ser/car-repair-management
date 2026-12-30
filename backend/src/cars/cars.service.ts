@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@/src/generated/prisma/client';
 
 import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
+import { containsText } from '@/src/common/text-search';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { CarsQueryDto, CreateCarDto, UpdateCarDto } from './cars.dto';
@@ -49,8 +50,7 @@ export class CarsService {
       ...(searchText
         ? {
             OR: [
-              { carNumber: { contains: searchText } },
-              { licensePlate: { contains: searchText } },
+              ...containsText(['carNumber', 'licensePlate'], searchText),
               { client: this._ownerMatches(searchText) },
             ],
           }
@@ -76,11 +76,7 @@ export class CarsService {
   private _ownerMatches(searchText: string): Prisma.ClientWhereInput {
     return {
       AND: searchText.split(/\s+/).map((word) => ({
-        OR: [
-          { firstName: { contains: word } },
-          { lastName: { contains: word } },
-          { company: { contains: word } },
-        ],
+        OR: containsText(['firstName', 'lastName', 'company'], word),
       })),
     };
   }
