@@ -7,6 +7,7 @@ import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 import DocumentDetailPage from '../DocumentDetailPage';
 
 vi.mock('react-router-dom', () => ({
+  useLocation: () => ({ state: null }),
   useNavigate: () => vi.fn(),
   useParams: () => ({ id: '1' }),
 }));

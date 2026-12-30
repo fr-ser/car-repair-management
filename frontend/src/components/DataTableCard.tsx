@@ -22,7 +22,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import * as React from 'react';
 
-import useTableData from '@/src/hooks/useTableData';
+import useTableData, { ROWS_PER_PAGE_OPTIONS } from '@/src/hooks/useTableData';
 import { fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 
 type DataTableCardProps = {
@@ -139,7 +139,7 @@ export default function DataTableCard({
               </Table>
             </TableContainer>
             <TablePagination
-              rowsPerPageOptions={[10, 25, 100]}
+              rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
               component="div"
               count={table.totalItems}
               rowsPerPage={table.rowsPerPage}

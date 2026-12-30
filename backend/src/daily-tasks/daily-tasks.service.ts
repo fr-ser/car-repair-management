@@ -20,7 +20,6 @@ export class DailyTasksService {
     this.logger.log('Daily tasks starting');
 
     const results = await Promise.allSettled([
-      this.notifications.run(),
       this.backup.run(),
       this.logRotation.run(),
     ]);

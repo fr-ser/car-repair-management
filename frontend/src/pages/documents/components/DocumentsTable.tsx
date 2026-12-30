@@ -32,8 +32,11 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
     items: documents,
     refetch,
     ...table
-  } = useTableData<BackendDocument>('documents', (p, l, s) =>
-    apiClient.fetchDocuments(p, l, s),
+  } = useTableData<BackendDocument>(
+    'documents',
+    (p, l, s) => apiClient.fetchDocuments(p, l, s),
+    // the workshop pages through this list to find older invoices
+    { defaultRowsPerPage: 25 },
   );
 
   const { confirm } = useConfirmation();
@@ -42,15 +45,13 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const handlePageChange = (event: unknown, newPage: number) => {
+  // only documents that the table shows are selected
+  const shownList = `${table.page} ${table.search}`;
+  const [selectionList, setSelectionList] = useState(shownList);
+  if (shownList !== selectionList) {
+    setSelectionList(shownList);
     setSelectedIds(new Set());
-    table.handlers.onPageChange(event, newPage);
-  };
-
-  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setSelectedIds(new Set());
-    table.handlers.onSearchChange(event);
-  };
+  }
 
   const allOnPageSelected =
     documents.length > 0 && documents.every((doc) => selectedIds.has(doc.id));
@@ -118,14 +119,7 @@ export function DocumentsTable({ handleViewDocument }: DocumentsTableProps) {
 
   return (
     <DataTableCard
-      table={{
-        ...table,
-        handlers: {
-          ...table.handlers,
-          onPageChange: handlePageChange,
-          onSearchChange: handleSearchChange,
-        },
-      }}
+      table={table}
       title={{ icon: <DescriptionIcon />, text: t('documents.title') }}
       searchPlaceholder={t('documents.search')}
       besideSearch={

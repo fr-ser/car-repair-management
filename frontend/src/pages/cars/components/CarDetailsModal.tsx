@@ -24,15 +24,18 @@ import { useTranslation } from 'react-i18next';
 
 import DecimalInput from '@/src/components/DecimalTextField';
 import DraftBanner from '@/src/components/DraftBanner';
+import DuplicateWarning from '@/src/components/DuplicateWarning';
 import SectionTitle from '@/src/components/SectionTitle';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
+import useDuplicates from '@/src/hooks/useDuplicates';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
 import useNewEntityDraft from '@/src/hooks/useNewEntityDraft';
 import useSaveEntity from '@/src/hooks/useSaveEntity';
 import { useCarForm } from '@/src/pages/cars/useCarForm.hook';
 import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import * as apiService from '@/src/services/backend-service';
+import { clientListLabel } from '@/src/utils/clients';
 import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
 
 import OwnerCard from './OwnerCard';
@@ -111,6 +114,16 @@ export default function CarDetailsModal({
     onCreated: (car) => queryClient.setQueryData(['car', car.id], car),
     onSelectCreated: onCreated,
   });
+
+  const duplicates = useDuplicates(
+    'car',
+    apiService.fetchCarDuplicates,
+    {
+      licensePlate: String(formData.licensePlate.value ?? ''),
+      vin: String(formData.vin.value ?? ''),
+    },
+    isOpen && selectedCarId == undefined && !isSaving,
+  );
 
   const onCleanAndClose = () => {
     leave();
@@ -467,6 +480,20 @@ export default function CarDetailsModal({
           </Grid>
         )}
       </DialogContent>
+      <DuplicateWarning
+        message={t('cars.duplicates')}
+        duplicates={duplicates.map((car) => ({
+          href: `/cars/${car.id}`,
+          label: [
+            car.carNumber,
+            car.licensePlate,
+            `${car.manufacturer} ${car.model}`,
+            car.client && clientListLabel(car.client),
+          ]
+            .filter(Boolean)
+            .join(', '),
+        }))}
+      />
       <DialogActions>
         <Button onClick={requestClose}>{t('common.cancel')}</Button>
         <Button

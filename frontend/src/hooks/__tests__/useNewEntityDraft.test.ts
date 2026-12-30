@@ -67,6 +67,15 @@ describe('useNewEntityDraft', () => {
     expect(storedTitle()).toBeUndefined();
   });
 
+  it('leaves out fields of an older draft that the form does not have any more', () => {
+    saveDraft(KEY, '', { ...form('Brakes'), removed: { value: 'x' } });
+    const { result } = renderDraft();
+
+    act(() => result.current.continueOlderDraft());
+
+    expect(result.current.formData).toEqual(form('Brakes'));
+  });
+
   it('continues an older draft and stores the further changes', () => {
     // a field that was added to the form after the draft was stored
     saveDraft(KEY, 'Brakes', { title: { value: 'Brakes' } });
