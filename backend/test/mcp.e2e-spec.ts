@@ -189,7 +189,7 @@ describe('MCP with OAuth e2e', () => {
         'get_client',
         'get_document',
         'get_order',
-        'list_orders_without_invoice',
+        'report_orders_without_invoice',
         'search_articles',
         'search_cars',
         'search_clients',
@@ -274,11 +274,11 @@ describe('MCP with OAuth e2e', () => {
         orderNumber: 'Auf1',
         documents: [{ id: document.id }],
       });
-      expect(await call('list_orders_without_invoice', {})).toMatchObject(
+      expect(await call('report_orders_without_invoice', {})).toMatchObject(
         list({ id: order.id }),
       );
       expect(
-        await call('list_orders_without_invoice', { withoutOffer: true }),
+        await call('report_orders_without_invoice', { withoutOffer: true }),
       ).toMatchObject({ data: [] });
       expect(await call('search_documents', { search: '26-12' })).toMatchObject(
         list({ id: document.id }),
@@ -325,7 +325,7 @@ describe('MCP with OAuth e2e', () => {
         const { id: carId } = await app.prisma.car.create({
           data: { licensePlate: 'B-AM 1', manufacturer: 'VW', model: 'Golf' },
         });
-        const { id } = await app.prisma.order.create({
+        const { id, positions } = await app.prisma.order.create({
           data: {
             title: 'Change tires',
             orderDate: '2026-12-01',
@@ -335,8 +335,9 @@ describe('MCP with OAuth e2e', () => {
             clientId,
             positions: { create: { type: 'heading', sortOrder: 0, text: 'A' } },
           },
+          include: { positions: true },
         });
-        return { id, carId, clientId };
+        return { id, carId, clientId, positionId: positions[0].id };
       }
 
       it('are only offered if the user allowed changes, and delete nothing', async () => {
@@ -361,6 +362,7 @@ describe('MCP with OAuth e2e', () => {
           ['create_article', false],
           ['update_article', true],
           ['create_offer', false],
+          ['create_invoice', false],
         ]);
         expect(tools).toHaveLength(10 + writeTools.length);
         await client.close();
@@ -384,7 +386,7 @@ describe('MCP with OAuth e2e', () => {
           const result = await client.callTool({ name, arguments: args });
           const value = parse(result);
           expect(result.isError, `${name}: ${String(value)}`).toBeFalsy();
-          return value as { id: number };
+          return value as { id: number; positions?: { id: number }[] };
         };
 
         const owner = await call('create_client', {
@@ -454,27 +456,163 @@ describe('MCP with OAuth e2e', () => {
             { type: 'item', sortOrder: 1 },
           ],
         });
+        const [heading, item] = order.positions!;
         await call('update_order', {
           id: order.id,
-          positions: [{ ...tires, amount: '2' }],
+          positions: [{ id: item.id, amount: '2' }],
+          removedPositionIds: [heading.id],
         });
         expect(await stock()).toBe(8);
 
         expect(
           await call('create_offer', {
             orderId: order.id,
-            documentDate: '2026-12-02',
+            documentDate: '2026-11-30',
           }),
         ).toMatchObject({
           type: 'offer',
-          documentNumber: '26-12-001-K',
+          documentNumber: '26-11-001-K',
+          positions: [{ description: 'Winter tire', amount: '2' }],
+        });
+        expect(
+          await call('create_invoice', { orderId: order.id }),
+        ).toMatchObject({
+          type: 'invoice',
+          documentNumber: '26-12-001',
+          documentDate: '2026-12-01', // the date of the order
+          clientLastName: 'Miller',
           positions: [{ amount: '2' }],
         });
         await client.close();
       });
 
+      it('create only one invoice for an order', async () => {
+        const { id: orderId } = await createOrder();
+        await app.prisma.orderPosition.create({
+          data: {
+            orderId,
+            type: 'item',
+            sortOrder: 1,
+            description: 'Tires',
+            pricePerUnit: 80,
+            amount: 4,
+          },
+        });
+        const client = await connectWriter();
+        const createInvoice = () =>
+          client.callTool({ name: 'create_invoice', arguments: { orderId } });
+
+        expect((await createInvoice()).isError).toBeFalsy();
+        const repeated = await createInvoice();
+
+        expect(repeated.isError).toBe(true);
+        expect(parse(repeated)).toContain('already has the invoice 26-12-001');
+        expect(await app.prisma.document.count()).toBe(1);
+        await client.close();
+      });
+
+      it('lose no position of an order by mistake', async () => {
+        const { id, positionId } = await createOrder();
+        const item = await app.prisma.orderPosition.create({
+          data: {
+            orderId: id,
+            type: 'item',
+            sortOrder: 1,
+            description: 'Tires',
+            pricePerUnit: '80.50',
+            amount: 4,
+          },
+        });
+        const client = await connectWriter();
+        const update = async (changes: Record<string, unknown>) => {
+          const result = await client.callTool({
+            name: 'update_order',
+            arguments: { id, ...changes },
+          });
+          return parse(result);
+        };
+        const refused: [Record<string, unknown>, string][] = [
+          [{ positions: [] }, `ids ${positionId}, ${item.id} are missing`],
+          [{ positions: [{ id: item.id }] }, `ids ${positionId} are missing`],
+          [
+            { positions: [{ id: positionId }, { id: item.id }, { id: 999 }] },
+            'no positions with the ids 999',
+          ],
+          [
+            {
+              positions: [{ id: positionId }, { id: item.id }],
+              removedPositionIds: [item.id],
+            },
+            'only be sent or removed once',
+          ],
+        ];
+        for (const [changes, message] of refused) {
+          expect(await update(changes)).toContain(message);
+        }
+        const stored = await app.prisma.orderPosition.findMany();
+        expect(stored.map((position) => position.id)).toEqual([
+          positionId,
+          item.id,
+        ]);
+
+        // moved, changed and added, with the fields that were left out unchanged
+        const changed = (await update({
+          positions: [
+            { id: item.id, amount: '2' },
+            { id: positionId },
+            { type: 'heading', text: 'New' },
+          ],
+        })) as { positions: { id: number }[] };
+        expect(changed.positions).toMatchObject([
+          { description: 'Tires', pricePerUnit: '80.5', amount: '2' },
+          { type: 'heading', text: 'A' },
+          { type: 'heading', text: 'New' },
+        ]);
+        expect(
+          await update({ removedPositionIds: [changed.positions[1].id] }),
+        ).toMatchObject({
+          positions: [{ description: 'Tires' }, { text: 'New' }],
+        });
+        await client.close();
+      });
+
+      it('warn about articles that do not exist', async () => {
+        await app.prisma.article.create({
+          data: { id: 'T/1', description: 'Winter tire', price: 80, amount: 9 },
+        });
+        const { carId, clientId } = await createOrder();
+        const client = await connectWriter();
+        const call = async (name: string, args: Record<string, unknown>) =>
+          parse(await client.callTool({ name, arguments: args })) as {
+            id: number;
+            warning?: string;
+          };
+        const tire = { type: 'item', description: 'Tire', amount: '1' };
+
+        const order = await call('create_order', {
+          title: 'Tires',
+          orderDate: '2026-12-01',
+          carId,
+          clientId,
+          positions: [
+            { ...tire, articleId: 'T/1' },
+            { ...tire, articleId: 'T-1' },
+          ],
+        });
+        expect(order.id).toBeGreaterThan(0);
+        expect(order.warning).toContain('["T-1"]');
+        // known since the order was created
+        const updated = await call('update_order', {
+          id: order.id,
+          title: 'B',
+        });
+        expect(updated).toMatchObject({ title: 'B' });
+        expect(updated.warning).toBeUndefined();
+        await client.close();
+      });
+
       it('check the values like the API and explain what is wrong', async () => {
-        const { id, carId, clientId } = await createOrder();
+        const { id, carId, clientId, positionId } = await createOrder();
         await app.prisma.article.create({
           data: { id: 'T/1', description: 'Winter tire', price: 80 },
         });
@@ -496,9 +634,61 @@ describe('MCP with OAuth e2e', () => {
           ['create_order', { ...newOrder, carId: 999_999 }, 'does not exist'],
           [
             'update_order',
-            { id, positions: [{ type: 'item', discount: '200' }] },
+            {
+              id,
+              positions: [
+                { id: positionId },
+                { type: 'item', description: 'Tires', discount: '200' },
+              ],
+            },
             'from 0 to 100',
           ],
+          ...(
+            [
+              [{ type: 'heading' }, 'a heading needs a text'],
+              [{ type: 'heading', text: ' ' }, 'a heading needs a text'],
+              [
+                { type: 'heading', text: 'A', pricePerUnit: '5' },
+                'a heading cannot have pricePerUnit',
+              ],
+              [
+                { type: 'item', text: 'Tires', amount: '1' },
+                'an item has a description instead',
+              ],
+              [
+                { type: 'item', articleId: 'T/1' },
+                'positions.1: an item needs a description',
+              ],
+            ] as const
+          ).flatMap(([position, message]): typeof cases => [
+            [
+              'create_order',
+              {
+                ...newOrder,
+                carId,
+                positions: [{ type: 'heading', text: 'A' }, position],
+              },
+              `positions.1: ${message.replace('positions.1: ', '')}`,
+            ],
+            [
+              'update_order',
+              { id, positions: [{ id: positionId }, position] },
+              message,
+            ],
+          ]),
+          [
+            'update_order',
+            { id, positions: [{ id: positionId, text: null }] },
+            'a heading needs a text',
+          ],
+          [
+            'update_order',
+            { id, positions: [{ id: positionId }, { text: 'B' }] },
+            'a new position needs a type',
+          ],
+          // the read tools
+          ['search_orders', { licensePlate: 'B-AM 1' }, 'licensePlate'],
+          ['search_clients', { query: 'Miller' }, 'query'],
           [
             'create_article',
             { id: 'T/1', description: 'Tire', price: '1' },
@@ -507,6 +697,8 @@ describe('MCP with OAuth e2e', () => {
           ['update_article', { id: 'T/1', price: '1,50' }, 'number string'],
           ['create_offer', { orderId: 999_999 }, 'not found'],
           ['create_offer', { orderId: id, type: 'invoice' }, 'type'],
+          ['create_invoice', { orderId: 999_999 }, 'not found'],
+          ['create_invoice', { orderId: id }, 'at least one line item'],
         ];
         for (const [name, args, message] of cases) {
           const result = await client.callTool({ name, arguments: args });

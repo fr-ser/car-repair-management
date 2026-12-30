@@ -111,10 +111,12 @@ A login service of another provider would need user accounts there, next to thos
 **Date:** 2026-12-30
 
 **Decision:** The user chooses between "read" and "read and change" when connecting an assistant, with "read" as the default.
-Assistants with write access create and change clients, cars, orders and articles, and create offers, but cannot delete anything or create invoices.
+Assistants with write access create and change clients, cars, orders and articles, and create offers and invoices, but cannot delete anything except positions of an order.
 
 **Context:** An assistant can misunderstand the user or follow instructions hidden in the data.
-Changes can be corrected, while deletions cannot be undone and an invoice is a legal document.
+Wrong entries can be corrected or deleted in the web interface, while deletions cannot be undone.
 
-**Consequences:** To change the access of an assistant, the user connects it again.
+**Consequences:** An assistant can create only one invoice for an order, because it may repeat a call by mistake.
+It has to name the positions of an order that it removes, because it may leave some out by mistake.
+To change the access of an assistant, the user connects it again.
 The log names the changed record and fields, but not the values, because these are personal data.

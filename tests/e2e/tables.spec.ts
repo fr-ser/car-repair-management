@@ -129,7 +129,7 @@ for (const { path, api, item, rowTestId } of tables) {
 }
 
 for (const { path, api, item, rowTestId } of tables.filter(({ path }) =>
-  ['cars', 'overview'].includes(path),
+  ['cars', 'orders', 'overview'].includes(path),
 )) {
   test(`the ${path} table shows the name and the company it is searched by`, async ({
     page,

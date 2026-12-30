@@ -79,7 +79,8 @@ The versions are in each `package.json`.
   Limit endpoints with the decorators in `backend/src/auth/auth.decorator.ts` (`@Public()`, `@Roles(...)`, `@AllowReadOnly()`, `@AllowBasicAuth()`), enforced by global guards; do not check roles inside handlers.
 - AI assistants use `/api/mcp` with OAuth tokens instead of the cookie (`backend/src/oauth/`, `backend/src/mcp/`).
   Every MCP request is a `POST`, so the guards cannot tell reading from writing: register a tool that changes data with `addWriteTool`, which only offers it to connections with write access and logs what it saved, and check its input with the DTO of the API.
-  MCP tools must not delete anything or create invoices (ADR-010).
+  MCP tools must not delete anything, except positions of an order that the assistant names (ADR-010).
+  Use `z.strictObject` for the input of every tool: an assistant that uses an unknown field must get an error, not an unfiltered list.
 
 ### Backend (`backend/src/`)
 

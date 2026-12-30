@@ -528,8 +528,8 @@ The proxy only adds network secrets to HTTPS requests, so this needs the app rea
 
 Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app.
 The assistant can then search and read clients, cars, orders, documents and articles.
-If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers.
-It can never delete anything or create invoices.
+If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers and invoices, but only one invoice for each order.
+It can never delete anything, except positions of an order.
 Everything it reads goes to the provider of the assistant, including the personal data of the clients.
 
 To turn it on, set `MCP_PUBLIC_URL=https://<domain>` in the remote `.env` and restart the app.

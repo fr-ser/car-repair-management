@@ -1,6 +1,7 @@
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import {
+  ConflictException,
   HttpException,
   Injectable,
   Logger,
@@ -20,7 +21,11 @@ import { ClientsService } from '@/src/clients/clients.service';
 import { SearchPaginationQueryDto } from '@/src/common/dto/pagination.dto';
 import { toHttpException } from '@/src/common/prisma-exception.filter';
 import { createValidationPipe } from '@/src/common/validation-pipe';
-import { CreateDocumentDto, DOCUMENT_TYPE } from '@/src/documents/document.dto';
+import {
+  CreateDocumentDto,
+  DOCUMENT_TYPE,
+  DocumentType,
+} from '@/src/documents/document.dto';
 import { DocumentsService } from '@/src/documents/documents.service';
 import { McpAccess } from '@/src/oauth/oauth.dto';
 import { OAuthService, describeConnection } from '@/src/oauth/oauth.service';
@@ -32,17 +37,19 @@ import {
 } from '@/src/orders/order.dto';
 import { OrdersService } from '@/src/orders/orders.service';
 
+import { checkPosition, mergePositions } from './mcp-order-positions';
 import {
   articleFields,
   carFields,
   clientFields,
+  documentFields,
+  orderChanges,
   orderFields,
-  withSortOrder,
 } from './mcp-write-schemas';
 
 const READ_ONLY_INSTRUCTIONS =
   'Nothing can be changed: the user only allowed reading. To allow changes, they have to connect the assistant again.';
-const WRITE_INSTRUCTIONS = `Clients, cars, orders and articles can be created and changed, and offers created. Nothing can be deleted and no invoice created: the users do that in the web interface.
+const WRITE_INSTRUCTIONS = `Clients, cars, orders and articles can be created and changed, and offers and invoices created. Nothing can be deleted, except positions of an order: the users do that in the web interface.
 Only change what the user asked for. Before creating a client, car or article, search for it to avoid duplicates.`;
 
 const instructions = (
@@ -76,9 +83,11 @@ type ToolConfig<Input extends z.ZodObject> = {
   inputSchema: Input;
 };
 
+type OrderWithArticles = { positions: { articleId: string | null }[] };
+
 type WriteToolConfig<Input extends z.ZodObject> = ToolConfig<Input> & {
   /** What the tool saves, for the log */
-  record: 'client' | 'car' | 'article' | 'order' | 'offer';
+  record: 'client' | 'car' | 'article' | 'order' | 'offer' | 'invoice';
   /** Whether it replaces stored values, so assistants can ask the user first */
   overwrites: boolean;
 };
@@ -196,7 +205,7 @@ export class McpService implements OnModuleDestroy {
         title: 'Kunden suchen',
         description:
           'Lists clients, the newest first. Search by one name only (e.g. the last name), as first and last name are separate fields.',
-        inputSchema: z.object({
+        inputSchema: z.strictObject({
           search: search('the client number, first name, last name or company'),
           ...pagination,
         }),
@@ -208,7 +217,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: 'Kunde anzeigen',
         description: 'Returns all details of one client with their cars.',
-        inputSchema: z.object({ id: id('client') }),
+        inputSchema: z.strictObject({ id: id('client') }),
       },
       (input) => this.clients.findOne(input.id),
     );
@@ -217,7 +226,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: 'Autos suchen',
         description: 'Lists cars with their owner, the newest first.',
-        inputSchema: z.object({
+        inputSchema: z.strictObject({
           search: search(
             'the car number, license plate or the name or company of the owner',
           ),
@@ -232,7 +241,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: 'Auto anzeigen',
         description: 'Returns all details of one car with its owner.',
-        inputSchema: z.object({ id: id('car') }),
+        inputSchema: z.strictObject({ id: id('car') }),
       },
       (input) => this.cars.findOne(input.id),
     );
@@ -241,9 +250,11 @@ export class McpService implements OnModuleDestroy {
       {
         title: 'Aufträge suchen',
         description:
-          'Lists orders with their positions, car and client, the newest first. To find the orders of a client or car, look up its id first.',
-        inputSchema: z.object({
-          search: search('the order number or title'),
+          'Lists orders with their positions, car and client, the newest first. To find all orders of a client or car, look up its id first and filter by it, as several can have the same name.',
+        inputSchema: z.strictObject({
+          search: search(
+            'the order number, title, license plate or name or company of the client',
+          ),
           clientId: id('client').optional(),
           carId: id('car').optional(),
           ...pagination,
@@ -252,12 +263,12 @@ export class McpService implements OnModuleDestroy {
       (input) => this.orders.findAll(toQuery(OrdersListQueryDto, input)),
     );
     addTool(
-      'list_orders_without_invoice',
+      'report_orders_without_invoice',
       {
         title: 'Aufträge ohne Rechnung',
         description:
-          'Lists the orders without an invoice, except cancelled ones, by order date with the latest first.',
-        inputSchema: z.object({
+          'Report of the orders without an invoice, except cancelled ones, by order date with the latest first.',
+        inputSchema: z.strictObject({
           search: search(
             'the order number, title, license plate or name of the client',
           ),
@@ -279,7 +290,7 @@ export class McpService implements OnModuleDestroy {
         title: 'Auftrag anzeigen',
         description:
           'Returns one order with its positions, and the invoices and offers created from it.',
-        inputSchema: z.object({ id: id('order') }),
+        inputSchema: z.strictObject({ id: id('order') }),
       },
       async (input) => {
         const [order, documents] = await Promise.all([
@@ -295,7 +306,7 @@ export class McpService implements OnModuleDestroy {
         title: 'Rechnungen und Angebote suchen',
         description:
           'Lists invoices and offers without their positions, the newest first.',
-        inputSchema: z.object({
+        inputSchema: z.strictObject({
           search: search(
             'the document number, or the last name or company of the client',
           ),
@@ -310,7 +321,7 @@ export class McpService implements OnModuleDestroy {
       {
         title: 'Rechnung oder Angebot anzeigen',
         description: 'Returns one invoice or offer with its positions.',
-        inputSchema: z.object({ id: id('document') }),
+        inputSchema: z.strictObject({ id: id('document') }),
       },
       (input) => this.documents.findOne(input.id),
     );
@@ -320,7 +331,7 @@ export class McpService implements OnModuleDestroy {
         title: 'Artikel suchen',
         description:
           'Lists articles with their price and the amount in stock, the newest first.',
-        inputSchema: z.object({
+        inputSchema: z.strictObject({
           search: search('the article number or description'),
           ...pagination,
         }),
@@ -387,25 +398,45 @@ export class McpService implements OnModuleDestroy {
         record: 'order',
         overwrites: false,
       },
-      async (input) =>
-        this.orders.create(
-          await this.toDto(CreateOrderDto, withSortOrder(input)),
-        ),
+      async (input) => {
+        const positions = input.positions ?? [];
+        positions.forEach(checkPosition);
+        const order = await this.orders.create(
+          await this.toDto(CreateOrderDto, {
+            ...input,
+            positions: positions.map(withSortOrder),
+          }),
+        );
+        return this.withArticleWarning(order);
+      },
     );
     addWriteTool(
       'update_order',
       {
         title: 'Auftrag ändern',
-        description: `Changes an order. ${PARTIAL_UPDATE} The positions are replaced as a whole: to add or change one, read the order first and send all positions that should remain. The stock of the articles follows the positions. Existing invoices and offers do not change.`,
-        inputSchema: orderFields.partial().extend({ id: id('order') }),
+        description: `Changes an order. ${PARTIAL_UPDATE} To add, change, move or remove positions, read the order first and send all of its positions. The stock of the articles follows the positions. Existing invoices and offers do not change.`,
+        inputSchema: orderChanges.extend({ id: id('order') }),
         record: 'order',
         overwrites: true,
       },
-      async ({ id, ...changes }) =>
-        this.orders.update(
+      async ({ id, positions, removedPositionIds, ...changes }) => {
+        const stored = await this.orders.findOne(id);
+        const changesPositions = positions ?? removedPositionIds;
+        const order = await this.orders.update(
           id,
-          await this.toDto(UpdateOrderDto, withSortOrder(changes)),
-        ),
+          await this.toDto(UpdateOrderDto, {
+            ...changes,
+            ...(changesPositions && {
+              positions: mergePositions(
+                stored.positions,
+                positions,
+                removedPositionIds,
+              ).map(withSortOrder),
+            }),
+          }),
+        );
+        return this.withArticleWarning(order, stored);
+      },
     );
     addWriteTool(
       'create_article',
@@ -441,26 +472,70 @@ export class McpService implements OnModuleDestroy {
         title: 'Kostenvoranschlag erstellen',
         description:
           'Creates an offer from the current state of an order. It does not follow later changes of the order.',
-        inputSchema: z.strictObject({
-          orderId: id('order'),
-          documentDate: z.iso
-            .date()
-            .optional()
-            .describe('The date on the offer, today by default'),
-        }),
+        inputSchema: documentFields,
         record: 'offer',
         overwrites: false,
       },
-      async (input) =>
-        this.documents.create(
-          await this.toDto(CreateDocumentDto, {
-            ...input,
-            type: DOCUMENT_TYPE.OFFER,
-          }),
-        ),
+      (input) => this.createDocument(DOCUMENT_TYPE.OFFER, input),
+    );
+    addWriteTool(
+      'create_invoice',
+      {
+        title: 'Rechnung erstellen',
+        description:
+          'Creates the invoice from the current state of an order. It is a legal document that cannot be changed afterwards and does not follow later changes of the order: show the user the client, the positions and the total first, and only create it once they confirm. The order needs at least one item, and every item a price and an amount. Fails if the order already has an invoice.',
+        inputSchema: documentFields,
+        record: 'invoice',
+        overwrites: false,
+      },
+      async (input) => {
+        // assistants repeat calls, e.g. after a timeout, and an order rarely needs a second invoice
+        const documents = await this.documents.findByOrderId(input.orderId);
+        const invoice = documents.find(
+          ({ type }) => type === DOCUMENT_TYPE.INVOICE,
+        );
+        if (invoice) {
+          throw new ConflictException(
+            `The order already has the invoice ${invoice.documentNumber}. Only the user can create another one, in the web interface.`,
+          );
+        }
+        return this.createDocument(DOCUMENT_TYPE.INVOICE, input);
+      },
     );
 
     return server;
+  }
+
+  /** Free article numbers are allowed as in the web interface, but an assistant may have made them up */
+  private async withArticleWarning<Order extends OrderWithArticles>(
+    order: Order,
+    before?: OrderWithArticles,
+  ) {
+    const knownIds = before?.positions.map(({ articleId }) => articleId) ?? [];
+    const newIds = order.positions.flatMap(({ articleId }) =>
+      articleId && !knownIds.includes(articleId) ? articleId : [],
+    );
+    const unknownIds = await this.articles.findUnknownIds(newIds);
+    if (unknownIds.length === 0) return order;
+    return {
+      ...order,
+      warning: `Saved, but there are no articles with these ids, so no stock changed for them: ${JSON.stringify(unknownIds)}. Tell the user, or correct them if they are a mistake.`,
+    };
+  }
+
+  /** Like the web interface, it dates the document as the order unless told otherwise */
+  private async createDocument(
+    type: DocumentType,
+    { orderId, documentDate }: z.output<typeof documentFields>,
+  ) {
+    const { orderDate } = await this.orders.findOne(orderId);
+    return this.documents.create(
+      await this.toDto(CreateDocumentDto, {
+        orderId,
+        type,
+        documentDate: documentDate ?? orderDate,
+      }),
+    );
   }
 
   /** The same checks as for a request to the API */
@@ -490,6 +565,12 @@ export class McpService implements OnModuleDestroy {
     return 'Internal error';
   }
 }
+
+/** The API needs the positions numbered */
+const withSortOrder = <Position extends object>(
+  position: Position,
+  sortOrder: number,
+) => ({ ...position, sortOrder });
 
 /** The services expect an instance, whose getters they use; zod has checked the values already */
 function toQuery<Query extends object>(

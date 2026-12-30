@@ -83,8 +83,8 @@ const de = {
     accessWrite: 'Lesen und ändern',
     cannotChange: 'Darf nichts ändern oder löschen',
     canChange:
-      'Darf Kunden, Autos, Aufträge und Artikel anlegen und ändern sowie Kostenvoranschläge erstellen',
-    cannotDelete: 'Darf nichts löschen und keine Rechnungen erstellen',
+      'Darf Kunden, Autos, Aufträge und Artikel anlegen und ändern sowie Kostenvoranschläge und Rechnungen erstellen',
+    cannotDelete: 'Darf nichts löschen, außer Positionen in Aufträgen',
     recipient:
       'Die gelesenen Daten, auch die der Kunden, gehen an {{host}}. Erlauben Sie das nur, wenn Sie den Assistenten gerade selbst verbinden.',
     recipientLocal:
@@ -223,7 +223,7 @@ const de = {
   orders: {
     title: 'Aufträge',
     create: 'Auftrag erstellen',
-    search: 'Suche nach Auftrags-Nr oder Titel',
+    search: 'Suche nach Auftrags-Nr, Titel, Kennzeichen oder Kunde',
     orderNumber: 'Auftrags-Nr',
     orderTitle: 'Titel',
     orderDate: 'Auftragsdatum',

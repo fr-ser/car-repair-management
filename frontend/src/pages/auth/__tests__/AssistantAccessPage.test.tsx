@@ -92,7 +92,7 @@ describe('AssistantAccessPage', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Lesen und ändern' }));
     expect(screen.queryByText('Darf nichts ändern oder löschen')).toBeNull();
-    expect(screen.getByText(/^Darf nichts löschen/)).toBeVisible();
+    expect(screen.getByText(/Rechnungen erstellen$/)).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'Erlauben' }));
     await waitFor(() =>

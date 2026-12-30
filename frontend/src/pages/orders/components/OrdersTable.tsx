@@ -14,7 +14,7 @@ import useTableAction from '@/src/hooks/useTableAction';
 import useTableData from '@/src/hooks/useTableData';
 import * as apiClient from '@/src/services/backend-service';
 import { BackendOrderWithPositions } from '@/src/types/backend-contracts';
-import { clientDisplayName, clientOptionLabel } from '@/src/utils/clients';
+import { clientDisplayName, clientListLabel } from '@/src/utils/clients';
 import { columnFrom } from '@/src/utils/responsiveColumns';
 import { tableRowStyles } from '@/src/utils/tableStyles';
 
@@ -145,7 +145,7 @@ export default function OrdersTable({
         );
         const client = (
           <EntityLink href={`/clients/${order.clientId}`}>
-            {clientOptionLabel(order.client)}
+            {clientListLabel(order.client)}
           </EntityLink>
         );
         return (

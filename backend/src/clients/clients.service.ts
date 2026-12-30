@@ -6,6 +6,7 @@ import {
   PaginatedResponseDto,
   SearchPaginationQueryDto,
 } from '@/src/common/dto/pagination.dto';
+import { containsText } from '@/src/common/text-search';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import {
@@ -40,12 +41,10 @@ export class ClientsService {
 
     const where = search
       ? {
-          OR: [
-            { clientNumber: { contains: search } },
-            { firstName: { contains: search } },
-            { lastName: { contains: search } },
-            { company: { contains: search } },
-          ],
+          OR: containsText(
+            ['clientNumber', 'firstName', 'lastName', 'company'],
+            search,
+          ),
         }
       : {};
 
