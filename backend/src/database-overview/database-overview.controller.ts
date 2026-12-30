@@ -10,7 +10,7 @@ import {
   TableOverview,
 } from './database-overview.service';
 
-/** Developer-facing: how many rows the major tables have and when the newest one was created, shown on the debug page */
+/** Developer-facing: how many rows the major tables have and when one was last created or changed, shown on the debug page */
 @Controller('database-overview')
 @Roles(ADMINISTRATION_ROLE, READ_ONLY_ROLE)
 @AllowBasicAuth()

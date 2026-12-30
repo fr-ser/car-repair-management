@@ -393,8 +393,8 @@ export type TableOverview = {
   /** The name of the table in the database */
   table: 'Client' | 'Car' | 'Article' | 'Order' | 'Document';
   count: number;
-  /** ISO timestamp of the newest row, or null if the table is empty */
-  lastCreatedAt: string | null;
+  /** ISO timestamp of the latest creation or edit, or null if the table is empty */
+  lastUpdatedAt: string | null;
 };
 
 export function fetchDatabaseOverview() {

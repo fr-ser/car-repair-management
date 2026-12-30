@@ -382,7 +382,7 @@ const de = {
       data: 'Daten',
       table: 'Tabelle',
       count: 'Anzahl',
-      lastCreated: 'Zuletzt erstellt',
+      lastUpdated: 'Zuletzt geändert',
     },
     sql: {
       label: 'SQL (nur lesend)',

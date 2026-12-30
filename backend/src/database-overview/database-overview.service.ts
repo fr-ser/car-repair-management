@@ -16,8 +16,8 @@ export const OVERVIEW_TABLES = [
 export type TableOverview = {
   table: (typeof OVERVIEW_TABLES)[number];
   count: number;
-  /** When the newest row was created, or null if there is none */
-  lastCreatedAt: Date | null;
+  /** When a row was last created or changed, or null if there is none */
+  lastUpdatedAt: Date | null;
 };
 
 @Injectable()
@@ -25,7 +25,7 @@ export class DatabaseOverviewService {
   constructor(private prisma: PrismaService) {}
 
   async getOverview(): Promise<TableOverview[]> {
-    const query = { _count: true, _max: { createdAt: true } } as const;
+    const query = { _count: true, _max: { updatedAt: true } } as const;
     const [Client, Car, Article, Order, Document] = await Promise.all([
       this.prisma.client.aggregate(query),
       this.prisma.car.aggregate(query),
@@ -37,7 +37,7 @@ export class DatabaseOverviewService {
     return OVERVIEW_TABLES.map((table) => ({
       table,
       count: results[table]._count,
-      lastCreatedAt: results[table]._max.createdAt,
+      lastUpdatedAt: results[table]._max.updatedAt,
     }));
   }
 
