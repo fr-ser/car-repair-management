@@ -380,6 +380,89 @@ describe('MCP with OAuth e2e', () => {
       await client.close();
     });
 
+    it('finds orders and documents in spite of misheard license plates and names', async () => {
+      const [owner, other] = await Promise.all(
+        [
+          { firstName: 'Eugen', lastName: 'Kruschinski' },
+          { firstName: 'Anna', lastName: 'Fischer' },
+        ].map((data) => app.prisma.client.create({ data })),
+      );
+      const addOrder = async (
+        clientId: number,
+        licensePlate: string,
+        type: string,
+      ) => {
+        const car = await app.prisma.car.create({
+          data: { licensePlate, manufacturer: 'VW', model: 'Golf', clientId },
+        });
+        const order = await app.prisma.order.create({
+          data: {
+            title: 'Service',
+            orderDate: '2026-12-01',
+            status: 'in_progress',
+            carId: car.id,
+            clientId,
+          },
+        });
+        const document = await app.prisma.document.create({
+          data: {
+            type,
+            documentDate: '2026-12-01',
+            orderId: order.id,
+            carLicensePlate: licensePlate,
+            carManufacturer: 'VW',
+            carModel: 'Golf',
+          },
+        });
+        return { orderId: order.id, documentId: document.id };
+      };
+      const open = await addOrder(owner.id, 'B AM10', 'offer');
+      const invoiced = await addOrder(other.id, 'HH XY77', 'invoice');
+      const client = await connectClient();
+      const search = async (name: string, args: Record<string, unknown>) => {
+        const { data, similar } = parse(
+          await client.callTool({ name, arguments: args }),
+        ) as { data: { id: unknown }[]; similar?: { id: unknown }[] };
+        return [data.map(({ id }) => id), similar?.map(({ id }) => id)];
+      };
+
+      const report = 'report_orders_without_invoice';
+      const cases: [string, Record<string, unknown>, unknown[]][] = [
+        [report, { search: 'B-AM 10' }, [[open.orderId], undefined]],
+        [report, { search: 'B AN10' }, [[], [open.orderId]]],
+        [report, { search: 'Krushinski' }, [[], [open.orderId]]],
+        // the filters also hold for similar records
+        [report, { search: 'Krushinski', withoutOffer: true }, [[], undefined]],
+        [report, { search: 'HH XY78' }, [[], undefined]],
+        [report, { search: 'Weber' }, [[], undefined]],
+        ['search_orders', { search: 'B-AM 10' }, [[open.orderId], undefined]],
+        ['search_orders', { search: 'HH XZ77' }, [[], [invoiced.orderId]]],
+        [
+          'search_orders',
+          { search: 'Krushinski', clientId: other.id },
+          [[], undefined],
+        ],
+        [
+          'search_documents',
+          { search: 'HH-XY 77' },
+          [[invoiced.documentId], undefined],
+        ],
+        ['search_documents', { search: 'BAM 18' }, [[], [open.documentId]]],
+        [
+          'search_documents',
+          { search: 'Krushinski', type: 'invoice' },
+          [[], undefined],
+        ],
+      ];
+      for (const [name, args, expected] of cases) {
+        expect(
+          await search(name, args),
+          `${name} ${JSON.stringify(args)}`,
+        ).toEqual(expected);
+      }
+      await client.close();
+    });
+
     it('finds what the shop charged for before', async () => {
       const owner = await app.prisma.client.create({ data: {} });
       const [bmw, golf] = await Promise.all(

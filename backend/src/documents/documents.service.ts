@@ -4,7 +4,9 @@ import dayjs from 'dayjs';
 import { Prisma } from '@/src/generated/prisma/client';
 
 import { PaginatedResponseDto } from '@/src/common/dto/pagination.dto';
+import { licensePlateMatches } from '@/src/common/license-plate-search';
 import { containsText } from '@/src/common/text-search';
+import type { CarsAndClients } from '@/src/orders/orders.service';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { createDocumentPdf } from './document-pdf';
@@ -140,7 +142,7 @@ export class DocumentsService {
     });
   }
 
-  async findAll(query: DocumentsQueryDto) {
+  async findAll(query: DocumentsQueryDto, of?: CarsAndClients) {
     const { page, limit, search, type, orderId } = query;
 
     const where: Prisma.DocumentWhereInput = { type, orderId };
@@ -156,7 +158,20 @@ export class DocumentsService {
             ),
           })),
         },
+        { id: { in: await this.findIdsByLicensePlate(search) } },
       ];
+    }
+    if (of) {
+      const orders = await this.prisma.order.findMany({
+        where: {
+          OR: [
+            { carId: { in: of.carIds } },
+            { clientId: { in: of.clientIds } },
+          ],
+        },
+        select: { id: true },
+      });
+      where.AND = { orderId: { in: orders.map(({ id }) => id) } };
     }
 
     const [total, data] = await Promise.all([
@@ -170,6 +185,14 @@ export class DocumentsService {
     ]);
 
     return new PaginatedResponseDto(data, total, { page, limit });
+  }
+
+  private async findIdsByLicensePlate(search: string): Promise<number[]> {
+    const matches = licensePlateMatches(Prisma.sql`"carLicensePlate"`, search);
+    if (!matches) return [];
+    const documents = await this.prisma.$queryRaw<{ id: number }[]>`
+      SELECT "id" FROM "Document" WHERE ${matches}`;
+    return documents.map(({ id }) => id);
   }
 
   async findByOrderId(orderId: number) {

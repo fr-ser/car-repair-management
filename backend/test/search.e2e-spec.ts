@@ -74,6 +74,14 @@ describe('Search e2e', () => {
     ['documents', 'müller alex', 1],
     ['documents', 'müller peter', 0],
     ['documents', 'tü-a', 1],
+    // license plates with other spaces and hyphens
+    ['orders', 'TÜA1', 1],
+    ['orders', 'tü a-1', 1],
+    ['orders', 'TÜ-A 2', 0],
+    ['orders/overview/not-invoiced', 'tüa 1', 1],
+    ['orders/overview/not-invoiced', 'TÜ-A 2', 0],
+    ['documents', 'TÜ A1', 1],
+    ['documents', 'TÜ-A 2', 0],
   ])(
     'finds the names, also with umlauts in another case: %s "%s"',
     async (path, search, totalItems) => {
