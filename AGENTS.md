@@ -208,6 +208,11 @@ If we find a case where stored data needs to be correct but the write path lacks
   Without a direct request, do not start the `deploy` GitHub Actions workflow and do not run the `deploy-*` Makefile targets, the targets in `deployment-car-repair/Makefile`, `scp` or `rsync` transfers, or SSH commands targeting the production machine.
   A request covers only the deployment it asks for, not later ones.
 
+- **IMPORTANT: Never write to production without the user's explicit request and approval.**
+  This covers the data of the live app in every way to change it: the web interface in a browser, the API, the MCP tools, SQL and scripts.
+  Write access of a connection or login is not an approval.
+  An approval covers only the change it was given for, not later ones; reading (e.g. logs and read-only SQL) is fine.
+
 - Plans should not include manual testing steps.
   Verification sections should only reference automated tests (unit, e2e).
 
