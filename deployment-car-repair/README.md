@@ -310,14 +310,20 @@ The 10 newest copies are kept, so deploying several times in a row does not lose
 These copies are in addition to the nightly Dropbox backup (see [Scheduled tasks](#scheduled-tasks)).
 
 `make list-database-backups` lists them, newest first.
-To restore one, stop the app, copy it over the live database, and start the app again:
+To restore one, stop the app, move the live database away, copy the backup in its place, and start the app again:
 
 ```bash
-cd ~/apps/deployment-car-repair
 pm2 stop car-repair
-cp ~/apps/database-backups/<time>_<commit>.db ~/apps/data/car-repair/production.db
+cd ~/apps/data/car-repair
+replaced=replaced-$(date +%Y-%m-%dT%H-%M-%S)
+mkdir "$replaced" && mv production.db* "$replaced"/
+cp ~/apps/database-backups/<time>_<commit>.db production.db
 pm2 start car-repair
 ```
+
+Never copy a backup over the live database, and never move or delete a database without the `production.db-journal` that SQLite may keep next to it, which `production.db*` includes.
+That file belongs to an interrupted write, and SQLite would apply it to any other database at the same path, which can damage it.
+Delete the `replaced-...` folder once the restored database is fine.
 
 Make sure the restored database matches the schema of the running version: the commit in the file name tells which version it belongs to.
 
