@@ -23,6 +23,16 @@ export class CarsQueryDto extends SearchPaginationQueryDto {
   clientId?: number;
 }
 
+export class CarDuplicatesQueryDto {
+  @IsOptional()
+  @IsString()
+  licensePlate?: string;
+
+  @IsOptional()
+  @IsString()
+  vin?: string;
+}
+
 @ValidatorConstraint({ name: 'tireFormat', async: false })
 export class TireFormat implements ValidatorConstraintInterface {
   validate(text: string) {

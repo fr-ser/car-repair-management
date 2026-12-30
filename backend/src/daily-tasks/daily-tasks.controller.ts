@@ -18,12 +18,6 @@ export class DailyTasksController {
     await this.backup.run();
   }
 
-  @Post('trigger/birthday')
-  @HttpCode(204)
-  async triggerBirthday(): Promise<void> {
-    await this.notifications.sendBirthdayReminder();
-  }
-
   @Post('trigger/tuev')
   @HttpCode(204)
   async triggerTuev(): Promise<void> {

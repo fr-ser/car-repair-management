@@ -2,6 +2,11 @@
 
 Commands and the setup are described in [DEVELOPMENT.md](../DEVELOPMENT.md).
 
+## Lists
+
+The page, the rows per page and the search of a list are kept in the URL (`useTableData`), so they are still there after opening an entry and going back.
+Opening the list from the menu starts it anew.
+
 ## Drafts of new entries
 
 What the user enters for a new order, client or car is kept in the local storage of the browser until it is saved (`useNewEntityDraft`).
@@ -14,6 +19,12 @@ When the form for a new entry is opened again, a banner (`DraftBanner`) offers t
 - Drafts are ignored after 3 days and removed the next time the app is loaded.
 - Existing entries have no drafts, because they can be saved at any time.
 - Drafts stay in the browser and at the address where they were entered: other devices, and the same app opened by IP address instead of its domain, do not see them.
+
+## Duplicate warning
+
+When the user enters a new car or client, the form shows existing ones that are probably the same (`DuplicateWarning`): cars with the same license plate or VIN, and clients with the same full name or company.
+Upper and lower case, spaces and punctuation do not matter, and neither does the order of first and last name.
+It is only a hint and saving stays possible, because a plate can move to another car and two people can share a name.
 
 ## Translations
 

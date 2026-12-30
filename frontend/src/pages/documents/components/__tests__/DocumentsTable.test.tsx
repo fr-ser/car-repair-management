@@ -18,7 +18,8 @@ vi.mock('@/src/hooks/confirmation/useConfirmation', () => ({
 vi.mock('@/src/hooks/notification/useNotification', () => ({
   default: () => ({ showNotification: vi.fn() }),
 }));
-vi.mock('@/src/hooks/useTableData', () => ({
+vi.mock('@/src/hooks/useTableData', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/src/hooks/useTableData')>()),
   default: () => ({
     items: [
       {

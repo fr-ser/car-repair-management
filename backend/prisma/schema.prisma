@@ -29,7 +29,6 @@ model Client {
   email       String?
   landline    String?
   company     String?
-  birthday    String? // there is no "Date" type in SQLite
   comment     String?
   phoneNumber String?
   postalCode  String?

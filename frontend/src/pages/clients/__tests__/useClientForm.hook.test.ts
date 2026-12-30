@@ -12,20 +12,17 @@ describe('useClientForm', () => {
       lastName: 'Doe',
       email: 'doe@example.com',
       phoneNumber: '0123',
-      birthday: '1980-01-02',
     } as unknown as BackendClient;
     const { result } = renderHook(() => useClientForm(client));
 
     act(() => {
       result.current.onFormInputChange('email', '');
-      result.current.onFormInputChange('birthday', null);
     });
 
     expect(result.current.getPayload()).toMatchObject({
       lastName: 'Doe',
       phoneNumber: '0123',
       email: null,
-      birthday: null,
       comment: null,
     });
   });

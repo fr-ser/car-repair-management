@@ -6,8 +6,8 @@ import IconButton from '@mui/material/IconButton';
 import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import Tooltip from '@mui/material/Tooltip';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
 import DataTableCard from '@/src/components/DataTableCard';
 import EntityLink from '@/src/components/EntityLink';
@@ -23,7 +23,9 @@ import { columnFrom } from '@/src/utils/responsiveColumns';
 
 export function NotInvoicedOrdersTable() {
   const { t } = useTranslation();
-  const [withoutOffer, setWithoutOffer] = useState(false);
+  // in the URL like the page and the search, see useTableData
+  const [searchParams, setSearchParams] = useSearchParams();
+  const withoutOffer = searchParams.get('withoutOffer') === 'true';
   const {
     items: orders,
     refetch,
@@ -69,8 +71,16 @@ export function NotInvoicedOrdersTable() {
             <Checkbox
               checked={withoutOffer}
               onChange={(event) => {
-                setWithoutOffer(event.target.checked);
-                table.handlers.onPageChange(null, 0);
+                const { checked } = event.target;
+                setSearchParams(
+                  (params) => {
+                    if (checked) params.set('withoutOffer', 'true');
+                    else params.delete('withoutOffer');
+                    params.delete('page');
+                    return params;
+                  },
+                  { replace: true },
+                );
               }}
             />
           }

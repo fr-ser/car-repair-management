@@ -21,7 +21,6 @@ import { tableRowStyles } from '@/src/utils/tableStyles';
 type OrdersTableProps = {
   handleEditOrder: (orderId: number) => void;
   handleCreateOrder: () => void;
-  initialSearch?: string;
   clientId?: number;
   onClearClientFilter?: () => void;
   carId?: number;
@@ -31,7 +30,6 @@ type OrdersTableProps = {
 export default function OrdersTable({
   handleCreateOrder,
   handleEditOrder,
-  initialSearch,
   clientId,
   onClearClientFilter,
   carId,
@@ -43,9 +41,8 @@ export default function OrdersTable({
     refetch,
     ...table
   } = useTableData<BackendOrderWithPositions>(
-    'orders',
+    ['orders', clientId, carId],
     (p, l, s) => apiClient.fetchOrders(p, l, s, clientId, carId),
-    initialSearch,
   );
 
   const { data: clientData } = useQuery({

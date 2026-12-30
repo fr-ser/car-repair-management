@@ -1,7 +1,6 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
-import { IsIsoDate } from '@/src/common/class-validators';
 import { RequireOneOf } from '@/src/common/class-validators';
 
 // A client needs a name and a way to contact them; UpdateClientDto is checked in ClientsService.update
@@ -52,12 +51,22 @@ export class CreateClientDto {
   street?: string;
 
   @IsOptional()
-  @IsIsoDate()
-  birthday?: string;
+  @IsString()
+  comment?: string;
+}
+
+export class ClientDuplicatesQueryDto {
+  @IsOptional()
+  @IsString()
+  firstName?: string;
 
   @IsOptional()
   @IsString()
-  comment?: string;
+  lastName?: string;
+
+  @IsOptional()
+  @IsString()
+  company?: string;
 }
 
 export class UpdateClientDto extends PartialType(CreateClientDto) {}

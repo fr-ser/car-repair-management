@@ -9,7 +9,6 @@ import { EmailService } from './email.service';
 import { NotificationsService } from './notifications.service';
 
 const mockPrisma = {
-  client: { findMany: vi.fn() },
   car: { findMany: vi.fn() },
 };
 
@@ -26,93 +25,6 @@ function makeService() {
     mockConfigService as unknown as ConfigService,
   );
 }
-
-describe('NotificationsService.sendBirthdayReminder', () => {
-  it('sends email when a client has a birthday today', async () => {
-    const today = dayjs('2024-03-15');
-    mockPrisma.client.findMany.mockResolvedValue([
-      {
-        id: 1,
-        firstName: 'Max',
-        lastName: 'Smith',
-        company: null,
-        birthday: '1990-03-15',
-      },
-    ]);
-
-    await makeService().sendBirthdayReminder(today);
-
-    expect(mockEmailService.send).toHaveBeenCalledOnce();
-    const [options] = mockEmailService.send.mock.calls[0] as [
-      { subject: string },
-    ];
-    expect(options.subject).toContain('Geburtstag');
-  });
-
-  it('skips the email and logs an error when APP_MAIL_NOTIFICATION_TO is not set', async () => {
-    mockPrisma.client.findMany.mockResolvedValue([
-      { id: 1, firstName: 'Max', birthday: '1990-03-15' },
-    ]);
-    mockConfigService.get.mockReturnValueOnce(undefined);
-    const logError = vi.spyOn(Logger.prototype, 'error');
-
-    await makeService().sendBirthdayReminder(dayjs('2024-03-15'));
-
-    expect(mockEmailService.send).not.toHaveBeenCalled();
-    expect(logError).toHaveBeenCalledWith(
-      'Birthday reminder not sent: APP_MAIL_NOTIFICATION_TO is not set',
-    );
-  });
-
-  it('does not send email when no client has birthday today', async () => {
-    const today = dayjs('2024-03-15');
-    mockPrisma.client.findMany.mockResolvedValue([
-      {
-        id: 1,
-        firstName: 'Anna',
-        lastName: 'Jones',
-        company: null,
-        birthday: '1985-06-20',
-      },
-    ]);
-
-    await makeService().sendBirthdayReminder(today);
-
-    expect(mockEmailService.send).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['2025-02-28', true],
-    ['2024-02-28', false],
-    ['2024-02-29', true],
-    ['2025-03-01', false],
-  ])('reminds of a 29 February birthday on %s: %s', async (date, expected) => {
-    mockPrisma.client.findMany.mockResolvedValue([
-      { id: 1, firstName: 'Leap', lastName: null, birthday: '1996-02-29' },
-    ]);
-
-    await makeService().sendBirthdayReminder(dayjs(date));
-
-    expect(mockEmailService.send).toHaveBeenCalledTimes(expected ? 1 : 0);
-  });
-
-  it('matches birthday by day and month regardless of year', async () => {
-    const today = dayjs('2024-03-15');
-    mockPrisma.client.findMany.mockResolvedValue([
-      {
-        id: 1,
-        firstName: 'Old',
-        lastName: 'Timer',
-        company: null,
-        birthday: '1950-03-15',
-      },
-    ]);
-
-    await makeService().sendBirthdayReminder(today);
-
-    expect(mockEmailService.send).toHaveBeenCalledOnce();
-  });
-});
 
 describe('NotificationsService.sendTuevReminder', () => {
   it('sends email when cars have inspection due this month', async () => {
@@ -135,6 +47,21 @@ describe('NotificationsService.sendTuevReminder', () => {
       { subject: string },
     ];
     expect(options.subject).toContain('TÜV');
+  });
+
+  it('skips the email and logs an error when APP_MAIL_NOTIFICATION_TO is not set', async () => {
+    mockPrisma.car.findMany.mockResolvedValue([
+      { id: 1, licensePlate: 'B-AB 123', inspectionDate: '2024-03-20' },
+    ]);
+    mockConfigService.get.mockReturnValueOnce(undefined);
+    const logError = vi.spyOn(Logger.prototype, 'error');
+
+    await makeService().sendTuevReminder(dayjs('2024-03-10'));
+
+    expect(mockEmailService.send).not.toHaveBeenCalled();
+    expect(logError).toHaveBeenCalledWith(
+      'TÜV reminder not sent: APP_MAIL_NOTIFICATION_TO is not set',
+    );
   });
 
   it('does not send email when no cars have inspection due this month', async () => {

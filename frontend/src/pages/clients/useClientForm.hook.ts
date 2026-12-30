@@ -1,4 +1,3 @@
-import dayjs from 'dayjs';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -35,9 +34,6 @@ function getFormFromClient(data?: BackendClient): ClientForm {
     email: {
       value: data?.email ?? '',
     },
-    birthday: {
-      value: data?.birthday ? dayjs(data.birthday) : null,
-    },
     comment: {
       value: data?.comment ?? '',
     },
@@ -55,17 +51,10 @@ export function useClientForm(data?: BackendClient) {
   );
 
   const onFormInputChange = React.useCallback(
-    (field: keyof ClientForm, value: string | Date | null) => {
-      let formattedValue;
-      if (value instanceof Date) {
-        formattedValue = dayjs(value);
-      } else {
-        formattedValue = value;
-      }
-
+    (field: keyof ClientForm, value: string) => {
       setFormData((prev) => ({
         ...prev,
-        [field]: { ...prev[field], value: formattedValue },
+        [field]: { ...prev[field], value },
       }));
     },
     [setFormData],
@@ -102,14 +91,7 @@ export function useClientForm(data?: BackendClient) {
 
     // Empty fields are sent as null, so clearing a field also clears it on update
     Object.entries(formData).forEach(([key, field]) => {
-      const name = key as keyof CreateClientRequest;
-      if (!field.value) {
-        result[name] = null;
-      } else if (key === 'birthday') {
-        result[name] = field.value.format('YYYY-MM-DD');
-      } else {
-        result[name] = field.value;
-      }
+      result[key as keyof CreateClientRequest] = field.value || null;
     });
 
     return result;

@@ -120,6 +120,8 @@ const de = {
   cars: {
     title: 'Autos',
     create: 'Auto erstellen',
+    duplicates:
+      'Es gibt schon ein Auto mit diesem Kennzeichen oder dieser VIN:',
     search: 'Suche nach Autonummer, Kennzeichen oder Eigentümer',
     carNumber: 'Autonummer',
     licensePlate: 'Kennzeichen',
@@ -170,6 +172,8 @@ const de = {
   clients: {
     title: 'Kunden',
     create: 'Kunden erstellen',
+    duplicates:
+      'Es gibt schon einen Kunden mit diesem Namen oder dieser Firma:',
     search: 'Suche nach Kundennummer, Name oder Firma',
     clientNumber: 'Kundennummer',
     name: 'Name',
@@ -182,7 +186,6 @@ const de = {
     landline: 'Festnetz',
     phoneNumber: 'Mobil',
     email: 'E-Mail',
-    birthday: 'Geburtstag',
     comment: 'Kommentar',
     sections: {
       personal: 'Persönliche Daten',
@@ -309,7 +312,7 @@ const de = {
   documents: {
     title: 'Dokumente',
     document: 'Dokument',
-    search: 'Suche nach Dokumentennummer oder Kunde',
+    search: 'Suche nach Dokumentennummer, Kunde oder Kennzeichen',
     number: 'Nummer',
     typeLabel: 'Typ',
     type: {
