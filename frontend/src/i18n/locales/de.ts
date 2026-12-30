@@ -365,11 +365,12 @@ const de = {
       noMatches: 'Keine Treffer',
     },
     activity: {
-      users: 'Letzter Seitenaufruf je Benutzer',
+      users: 'Letzte Aktivität je Benutzer',
       database: 'Datenbank',
       noPageLoads: 'Noch kein Benutzer hat die App geöffnet.',
       user: 'Benutzer',
       lastPageLoad: 'Letzter Seitenaufruf',
+      lastAssistantUse: 'Letzte KI-Nutzung',
       device: 'Gerät',
       window: 'Fenster',
       screen: 'Bildschirm',

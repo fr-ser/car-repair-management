@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { LastPageLoad } from '@/src/generated/prisma/client';
+import { LastPageLoad, OAuthGrant } from '@/src/generated/prisma/client';
 
 import { PrismaService } from '@/src/prisma/prisma.service';
 
@@ -18,6 +18,11 @@ export type TableOverview = {
   count: number;
   /** When a row was last created or changed, or null if there is none */
   lastUpdatedAt: Date | null;
+};
+
+export type UserActivity = LastPageLoad & {
+  /** The latest use of an AI assistant that the user connected, or null without a connected one */
+  lastAssistantUse: Pick<OAuthGrant, 'clientName' | 'lastUsedAt'> | null;
 };
 
 @Injectable()
@@ -41,10 +46,25 @@ export class DatabaseOverviewService {
     }));
   }
 
-  /** The latest page load of each user, the most recent first */
-  getLastPageLoads(): Promise<LastPageLoad[]> {
-    return this.prisma.lastPageLoad.findMany({
-      orderBy: { updatedAt: 'desc' },
-    });
+  /** The latest page load of each user, the most recent first, with the latest use of their AI assistants */
+  async getLastPageLoads(): Promise<UserActivity[]> {
+    const [pageLoads, grants] = await Promise.all([
+      this.prisma.lastPageLoad.findMany({ orderBy: { updatedAt: 'desc' } }),
+      this.prisma.oAuthGrant.findMany({
+        select: { userName: true, clientName: true, lastUsedAt: true },
+        orderBy: { lastUsedAt: 'asc' },
+      }),
+    ]);
+    // a user can connect several assistants: the last used one replaces the others
+    const lastUses = new Map(
+      grants.map(({ userName, clientName, lastUsedAt }) => [
+        userName,
+        { clientName, lastUsedAt },
+      ]),
+    );
+    return pageLoads.map((pageLoad) => ({
+      ...pageLoad,
+      lastAssistantUse: lastUses.get(pageLoad.userName) ?? null,
+    }));
   }
 }

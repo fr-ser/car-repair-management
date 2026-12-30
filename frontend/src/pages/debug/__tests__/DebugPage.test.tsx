@@ -260,6 +260,7 @@ describe('DebugPage activity', () => {
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X)',
       createdAt: '2026-01-01T08:00:00Z',
       updatedAt: '2026-02-01T11:20:00Z',
+      lastAssistantUse: null,
     };
     vi.mocked(fetchLastPageLoads).mockResolvedValue([
       iPhone,
@@ -277,6 +278,10 @@ describe('DebugPage activity', () => {
         touchPoints: 0,
         userAgent: null,
         updatedAt: '2026-01-29T11:30:00Z',
+        lastAssistantUse: {
+          clientName: 'Claude',
+          lastUsedAt: '2026-02-01T09:30:00Z',
+        },
       },
     ]);
     await renderAs(administration);
@@ -284,15 +289,15 @@ describe('DebugPage activity', () => {
     const table = await screen.findByTestId('user-activity');
     const rows = within(table).getAllByRole('row');
     expect(rows[0]).toHaveTextContent(
-      'BenutzerLetzter SeitenaufrufGerätFensterBildschirm',
+      'BenutzerLetzter SeitenaufrufLetzte KI-NutzungGerätFensterBildschirm',
     );
     // in German local time, and how long before loading it was
     expect(rows[1]).toHaveTextContent(
-      'workshop01.02.2026, 12:20 (vor 10 Minuten)Handy, iOS 26.0, Safari 26.0Fenster: 375×548Bildschirm: 375×667, 2x',
+      'workshop01.02.2026, 12:20 (vor 10 Minuten)Letzte KI-Nutzung: –Handy, iOS 26.0, Safari 26.0Fenster: 375×548Bildschirm: 375×667, 2x',
     );
     // what the user agent did not tell is left out
     expect(rows[2]).toHaveTextContent(
-      'admin29.01.2026, 12:30 (vor 3 Tagen)UnbekanntFenster: 1903×959Bildschirm: 1920×1080, 1,1x',
+      'admin29.01.2026, 12:30 (vor 3 Tagen)Letzte KI-Nutzung: 01.02.2026, 10:30 (vor 2 Stunden), ClaudeUnbekanntFenster: 1903×959Bildschirm: 1920×1080, 1,1x',
     );
     // the full user agent is in the tooltip of the device
     expect(within(rows[1]).getByTitle(iPhone.userAgent)).toHaveTextContent(

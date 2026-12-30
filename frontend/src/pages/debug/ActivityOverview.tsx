@@ -8,7 +8,7 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import type { Theme } from '@mui/material/styles';
+import type { Breakpoint, Theme } from '@mui/material/styles';
 import { useQuery } from '@tanstack/react-query';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -42,14 +42,19 @@ const DEVICE_TYPE_KEYS = {
 const headerSx = { fontWeight: 'bold', whiteSpace: 'nowrap' } as const;
 
 /**
- * On small screens each row gets a few lines instead of its columns.
+ * On screens below the breakpoint each row gets a few lines instead of its columns.
  * The hidden header stays for screen readers.
  */
 const stackedTableSx =
-  (gridTemplateColumns: string, fullWidthCells: string) => (theme: Theme) => ({
+  (
+    breakpoint: Breakpoint,
+    gridTemplateColumns: string,
+    fullWidthCells: string,
+  ) =>
+  (theme: Theme) => ({
     mt: 1,
     width: 'auto',
-    [theme.breakpoints.down('sm')]: {
+    [theme.breakpoints.down(breakpoint)]: {
       // the hidden header below is placed relative to the table; otherwise it is placed relative to the page,
       // outside the app's scroll container, and makes the page taller than the screen
       position: 'relative',
@@ -78,21 +83,31 @@ const stackedTableSx =
 
 // database: label, table name and count, then the time of the latest change
 const databaseTableSx = stackedTableSx(
+  'sm',
   'auto minmax(0, 1fr) auto',
   '& tbody td.updated',
 );
-// users: the user and the time, then the device, then the sizes
+// users: the user and the time, then the assistant, the device and the sizes
+// its columns need more space than those of the database
+const USERS_BREAKPOINT = 'md';
 const usersTableSx = stackedTableSx(
+  USERS_BREAKPOINT,
   'auto minmax(0, 1fr)',
-  '& tbody td.device, & tbody td.size',
+  '& tbody td.assistant, & tbody td.device, & tbody td.size',
 );
 
 /** A label in front of the value on small screens, where the header is hidden */
-function SmallScreenLabel({ children }: { children: ReactNode }) {
+function SmallScreenLabel({
+  breakpoint = 'sm',
+  children,
+}: {
+  breakpoint?: Breakpoint;
+  children: ReactNode;
+}) {
   return (
     <Box
       component="span"
-      sx={{ display: { sm: 'none' }, color: 'text.secondary' }}
+      sx={{ display: { [breakpoint]: 'none' }, color: 'text.secondary' }}
     >
       {children}:{' '}
     </Box>
@@ -118,8 +133,8 @@ function Timestamp({
 }
 
 /**
- * The latest page load of each user with its device, and how many rows the major tables have
- * and when one was last created or changed
+ * The latest page load of each user with its device and the latest use of their AI assistants,
+ * and how many rows the major tables have and when one was last created or changed
  */
 export default function ActivityOverview() {
   const { t } = useTranslation();
@@ -217,6 +232,9 @@ function UserActivity({
           <TableCell sx={headerSx}>
             {t('debug.activity.lastPageLoad')}
           </TableCell>
+          <TableCell sx={headerSx}>
+            {t('debug.activity.lastAssistantUse')}
+          </TableCell>
           <TableCell sx={headerSx}>{t('debug.activity.device')}</TableCell>
           <TableCell sx={headerSx}>{t('debug.activity.window')}</TableCell>
           <TableCell sx={headerSx}>{t('debug.activity.screen')}</TableCell>
@@ -225,16 +243,42 @@ function UserActivity({
       <TableBody>
         {pageLoads.map((pageLoad) => (
           <TableRow key={pageLoad.userName}>
-            <TableCell sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
+            <TableCell
+              sx={{
+                fontWeight: 500,
+                // in a column of its own, only a name that is too long breaks within a word
+                overflowWrap: {
+                  xs: 'anywhere',
+                  [USERS_BREAKPOINT]: 'break-word',
+                },
+              }}
+            >
               {pageLoad.userName}
             </TableCell>
             <TableCell
               sx={{
-                whiteSpace: { sm: 'nowrap' },
-                textAlign: { xs: 'right', sm: 'left' },
+                textAlign: { xs: 'right', [USERS_BREAKPOINT]: 'left' },
               }}
             >
               <Timestamp timestamp={pageLoad.updatedAt} loadedAt={loadedAt} />
+            </TableCell>
+            <TableCell className="assistant" sx={{ overflowWrap: 'anywhere' }}>
+              <SmallScreenLabel breakpoint={USERS_BREAKPOINT}>
+                {t('debug.activity.lastAssistantUse')}
+              </SmallScreenLabel>
+              {pageLoad.lastAssistantUse === null ? (
+                <Box component="span" sx={{ color: 'text.disabled' }}>
+                  –
+                </Box>
+              ) : (
+                <>
+                  <Timestamp
+                    timestamp={pageLoad.lastAssistantUse.lastUsedAt}
+                    loadedAt={loadedAt}
+                  />
+                  , {pageLoad.lastAssistantUse.clientName}
+                </>
+              )}
             </TableCell>
             {/* the full user agent tells more, e.g. the model of some Android phones */}
             <TableCell
@@ -244,11 +288,15 @@ function UserActivity({
               {describeDevice(pageLoad)}
             </TableCell>
             <TableCell className="size" sx={{ whiteSpace: 'nowrap' }}>
-              <SmallScreenLabel>{t('debug.activity.window')}</SmallScreenLabel>
+              <SmallScreenLabel breakpoint={USERS_BREAKPOINT}>
+                {t('debug.activity.window')}
+              </SmallScreenLabel>
               {`${pageLoad.windowWidth}×${pageLoad.windowHeight}`}
             </TableCell>
             <TableCell className="size" sx={{ whiteSpace: 'nowrap' }}>
-              <SmallScreenLabel>{t('debug.activity.screen')}</SmallScreenLabel>
+              <SmallScreenLabel breakpoint={USERS_BREAKPOINT}>
+                {t('debug.activity.screen')}
+              </SmallScreenLabel>
               {formatScreen(pageLoad)}
             </TableCell>
           </TableRow>

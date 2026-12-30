@@ -359,11 +359,12 @@ const en: typeof de = {
       noMatches: 'No matches',
     },
     activity: {
-      users: 'Latest page load per user',
+      users: 'Latest activity per user',
       database: 'Database',
       noPageLoads: 'No user has opened the app yet.',
       user: 'User',
       lastPageLoad: 'Latest page load',
+      lastAssistantUse: 'Latest AI use',
       device: 'Device',
       window: 'Window',
       screen: 'Screen',

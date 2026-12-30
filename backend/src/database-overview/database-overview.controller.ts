@@ -1,13 +1,12 @@
 import { Controller, Get, Header } from '@nestjs/common';
 
-import { LastPageLoad } from '@/src/generated/prisma/client';
-
 import { AllowBasicAuth, Roles } from '@/src/auth/auth.decorator';
 import { ADMINISTRATION_ROLE, READ_ONLY_ROLE } from '@/src/auth/auth.dto';
 
 import {
   DatabaseOverviewService,
   TableOverview,
+  UserActivity,
 } from './database-overview.service';
 
 /** Developer-facing: how many rows the major tables have and when one was last created or changed, shown on the debug page */
@@ -23,10 +22,10 @@ export class DatabaseOverviewController {
     return this.databaseOverviewService.getOverview();
   }
 
-  /** The device of the latest page load of each user, the most recent first */
+  /** The device of the latest page load of each user, the most recent first, with the latest use of their AI assistants */
   @Get('last-page-loads')
   @Header('Cache-Control', 'no-store')
-  getLastPageLoads(): Promise<LastPageLoad[]> {
+  getLastPageLoads(): Promise<UserActivity[]> {
     return this.databaseOverviewService.getLastPageLoads();
   }
 }

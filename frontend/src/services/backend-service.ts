@@ -439,9 +439,15 @@ export type LastPageLoad = {
   createdAt: string;
   /** ISO timestamp of the latest page load */
   updatedAt: string;
+  /** The latest use of an AI assistant that the user connected, or null without a connected one */
+  lastAssistantUse: {
+    clientName: string;
+    /** ISO timestamp, to the minute */
+    lastUsedAt: string;
+  } | null;
 };
 
-/** The latest page load of each user, the most recent first */
+/** The latest page load of each user, the most recent first, with the latest use of their AI assistants */
 export function fetchLastPageLoads() {
   return apiFetch<LastPageLoad[]>('/api/database-overview/last-page-loads');
 }
