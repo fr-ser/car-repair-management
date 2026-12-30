@@ -304,6 +304,7 @@ They use the uploaded migrations and the Node.js-only migration script, as the s
 ## Database Backups on the Server
 
 Every upgrade (with or without migrations) copies the database to `~/apps/database-backups/` while production is stopped.
+If stopping the app interrupted a write, the backup first undoes it, as the app would on its next start.
 The copies are named `<time>_<commit>.db`, where the commit is the version that used the database until then.
 The 10 newest copies are kept, so deploying several times in a row does not lose the copy from before a migration.
 These copies are in addition to the nightly Dropbox backup (see [Scheduled tasks](#scheduled-tasks)).
