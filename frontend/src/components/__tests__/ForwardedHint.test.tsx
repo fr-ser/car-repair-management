@@ -1,7 +1,7 @@
 /**
  * @vitest-environment-options {"url": "https://example.com/orders"}
  */
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -56,7 +56,7 @@ describe('ForwardedHint', () => {
     async (referrer) => {
       renderAt('/orders', referrer);
 
-      await vi.waitFor(() => expect(fetchCurrentUser).toHaveBeenCalled());
+      await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalled());
       expect(screen.queryByRole('alert')).toBeNull();
     },
   );

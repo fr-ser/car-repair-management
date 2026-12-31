@@ -33,6 +33,7 @@ When you notice a difference between the current configurations and the summary 
   Do not call `vi.clearAllMocks()`, `mockRestore()`, `vi.restoreAllMocks()` or `vi.unstubAllGlobals()` yourself, and do not wrap spies in `try`/`finally`.
   Implementations set with `mockResolvedValue` etc. on `vi.fn()` mocks are kept, so set the defaults a test relies on in `beforeEach`.
   Spies created in `beforeAll` or at module level are restored before the first test; create them in `beforeEach` or in the test.
+- `execArgv` hides the `ExperimentalWarning` of `node:sqlite` in Node.js 22
 - Env stubs (`vi.stubEnv`) are not undone automatically.
 - The Nest logger prints nothing in tests (`src/test-setup.ts`); spy on `Logger.prototype` only to assert on log calls.
 - Test file pattern: `**/*.{spec,e2e-spec}.[jt]s`
@@ -47,6 +48,7 @@ When you notice a difference between the current configurations and the summary 
 - **`globals: true`**, but the type check in `npm run build` (`tsc -b`) does not know the globals → always import `describe`, `it`, `expect`, `vi`, `beforeEach` etc. from `'vitest'`, like the existing tests
 - **`clearMocks: true`, `restoreMocks: true`, `unstubGlobals: true`** → same as the backend: no manual `vi.clearAllMocks()`, `vi.restoreAllMocks()` or `vi.unstubAllGlobals()`
 - `setupFiles: './test/vitest.setup.ts'` auto-imports `@testing-library/jest-dom/vitest` matchers; do not import them again in test files
+- Wait with `waitFor` / `findBy...` of `@testing-library/react`, not with `vi.waitFor`, which makes React warn about updates outside of `act(...)`
 - Test file pattern: `src/**/*.test.{ts,tsx}`
 
 ### Playwright — `playwright.config.ts`

@@ -25,7 +25,12 @@ describe('useCarForm', () => {
       result.current.onFormInputChange('inspectionDate', null);
     });
 
-    expect(result.current.getPayload()).toMatchObject({
+    let payload;
+    // it also updates the errors of the fields
+    act(() => {
+      payload = result.current.getPayload();
+    });
+    expect(payload).toMatchObject({
       licensePlate: 'B-AB 123',
       comment: null,
       oilChangeKm: null,

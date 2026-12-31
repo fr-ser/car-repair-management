@@ -100,7 +100,7 @@ describe('useTableData', () => {
     expect(result.current.searchTerm).toBe('');
     expect(result.current.page).toBe(0);
     // the text typed before does not come back
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
     expect(result.current.location.search).toBe('');
   });
 

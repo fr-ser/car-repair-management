@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -51,7 +51,7 @@ async function renderAs(user: CurrentUser) {
     </MemoryRouter>,
   );
   await screen.findByText(/Debug/);
-  await vi.waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
 }
 
 beforeEach(() => {
@@ -148,7 +148,7 @@ describe('DebugPage', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
-    await vi.waitFor(() => expect(fetchLogs).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchLogs).toHaveBeenCalledTimes(2));
     expect(fetchLogs).toHaveBeenLastCalledWith(
       expect.objectContaining({ level: '' }),
     );
@@ -311,7 +311,7 @@ describe('DebugPage activity', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Aktualisieren' }));
 
-    await vi.waitFor(() => expect(fetchLastPageLoads).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchLastPageLoads).toHaveBeenCalledTimes(2));
     expect(fetchDatabaseOverview).toHaveBeenCalledTimes(2);
   });
 });

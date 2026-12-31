@@ -1,7 +1,7 @@
 /**
  * @vitest-environment-options {"url": "http://192.168.178.20:8080/orders?search=a"}
  */
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -57,7 +57,7 @@ describe('PublicUrlHint on access by IP address', () => {
       vi.mocked(fetchAppInfo).mockResolvedValue({ publicUrl, mcpUrl: null });
       renderAt('/orders');
 
-      await vi.waitFor(() => expect(rememberedPublicUrl()).toBe(remembered));
+      await waitFor(() => expect(rememberedPublicUrl()).toBe(remembered));
     },
   );
 
@@ -79,7 +79,7 @@ describe('PublicUrlHint on access by IP address', () => {
     });
     renderAt('/orders');
 
-    await vi.waitFor(() => expect(fetchAppInfo).toHaveBeenCalled());
+    await waitFor(() => expect(fetchAppInfo).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
