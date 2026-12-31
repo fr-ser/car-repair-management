@@ -23,8 +23,7 @@ banaction = %(banaction_allports)s
 [car-repair]
 enabled  = true
 filter   = car-repair
-# Never shorten, copy back or replace this file: fail2ban then counts all its old failures again
-# (see "fail2ban" in deployment-car-repair/README.md)
+# Never shorten, copy back or replace this file (see "Rules for the log file" in deployment-car-repair/README.md)
 logpath  = /home/pi/apps/data/car-repair/logs/app.log
 # set explicitly, because some packages default to systemd, which ignores logpath
 backend  = polling
