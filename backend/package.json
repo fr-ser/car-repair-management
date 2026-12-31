@@ -44,10 +44,8 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pdfkit": "0.12.3",
-    "prisma": "^7.10.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "tsx": "^4.23.18",
     "zod": "^4.6.7"
   },
   "_comment_overrides": {
@@ -80,8 +78,10 @@
     "globals": "^17.15.1",
     "pactum": "^3.9.1",
     "prettier": "^3.10.3",
+    "prisma": "^7.10.1",
     "supertest": "^7.3.2",
     "ts-loader": "^9.6.2",
+    "tsx": "^4.23.18",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0",
     "unplugin-swc": "^2.0.0",

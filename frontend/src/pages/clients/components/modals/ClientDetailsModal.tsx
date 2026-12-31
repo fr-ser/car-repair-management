@@ -16,13 +16,13 @@ import Divider from '@mui/material/Divider';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DraftBanner from '@/src/components/DraftBanner';
 import DuplicateWarning from '@/src/components/DuplicateWarning';
+import FormTextField from '@/src/components/FormTextField';
 import SectionTitle from '@/src/components/SectionTitle';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
@@ -192,39 +192,30 @@ export default function ClientDetailsModal({
                       </SectionTitle>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 4 }}>
-                          <TextField
-                            fullWidth
+                          <FormTextField
                             label={t('clients.firstName')}
-                            value={formData.firstName.value}
-                            onChange={(e) =>
-                              onFormInputChange('firstName', e.target.value)
+                            field={formData.firstName}
+                            onChange={(value) =>
+                              onFormInputChange('firstName', value)
                             }
-                            error={!!formData.firstName.errorMessage}
-                            helperText={formData.firstName.errorMessage}
                           />
                         </Grid>
                         <Grid size={{ xs: 12, md: 4 }}>
-                          <TextField
-                            fullWidth
+                          <FormTextField
                             label={t('clients.lastName')}
-                            value={formData.lastName.value}
-                            onChange={(e) =>
-                              onFormInputChange('lastName', e.target.value)
+                            field={formData.lastName}
+                            onChange={(value) =>
+                              onFormInputChange('lastName', value)
                             }
-                            error={!!formData.lastName.errorMessage}
-                            helperText={formData.lastName.errorMessage}
                           />
                         </Grid>
                         <Grid size={{ xs: 12, md: 4 }}>
-                          <TextField
-                            fullWidth
+                          <FormTextField
                             label={t('clients.company')}
-                            value={formData.company.value}
-                            onChange={(e) =>
-                              onFormInputChange('company', e.target.value)
+                            field={formData.company}
+                            onChange={(value) =>
+                              onFormInputChange('company', value)
                             }
-                            error={!!formData.company.errorMessage}
-                            helperText={formData.company.errorMessage}
                           />
                         </Grid>
                       </Grid>
@@ -239,39 +230,30 @@ export default function ClientDetailsModal({
                       </SectionTitle>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 4 }}>
-                          <TextField
-                            fullWidth
+                          <FormTextField
                             label={t('clients.street')}
-                            value={formData.street.value}
-                            onChange={(e) =>
-                              onFormInputChange('street', e.target.value)
+                            field={formData.street}
+                            onChange={(value) =>
+                              onFormInputChange('street', value)
                             }
-                            error={!!formData.street.errorMessage}
-                            helperText={formData.street.errorMessage}
                           />
                         </Grid>
                         <Grid size={{ xs: 12, md: 4 }}>
-                          <TextField
-                            fullWidth
+                          <FormTextField
                             label={t('clients.postalCode')}
-                            value={formData.postalCode.value}
-                            onChange={(e) =>
-                              onFormInputChange('postalCode', e.target.value)
+                            field={formData.postalCode}
+                            onChange={(value) =>
+                              onFormInputChange('postalCode', value)
                             }
-                            error={!!formData.postalCode.errorMessage}
-                            helperText={formData.postalCode.errorMessage}
                           />
                         </Grid>
                         <Grid size={{ xs: 12, md: 4 }}>
-                          <TextField
-                            fullWidth
+                          <FormTextField
                             label={t('clients.city')}
-                            value={formData.city.value}
-                            onChange={(e) =>
-                              onFormInputChange('city', e.target.value)
+                            field={formData.city}
+                            onChange={(value) =>
+                              onFormInputChange('city', value)
                             }
-                            error={!!formData.city.errorMessage}
-                            helperText={formData.city.errorMessage}
                           />
                         </Grid>
                       </Grid>
@@ -286,40 +268,31 @@ export default function ClientDetailsModal({
                       </SectionTitle>
                       <Grid container spacing={3}>
                         <Grid size={{ xs: 12, md: 4 }}>
-                          <TextField
-                            fullWidth
+                          <FormTextField
                             label={t('clients.landline')}
-                            value={formData.landline.value}
-                            onChange={(e) =>
-                              onFormInputChange('landline', e.target.value)
+                            field={formData.landline}
+                            onChange={(value) =>
+                              onFormInputChange('landline', value)
                             }
-                            error={!!formData.landline.errorMessage}
-                            helperText={formData.landline.errorMessage}
                           />
                         </Grid>
                         <Grid size={{ xs: 12, md: 4 }}>
-                          <TextField
-                            fullWidth
+                          <FormTextField
                             label={t('clients.phoneNumber')}
-                            value={formData.phoneNumber.value}
-                            onChange={(e) =>
-                              onFormInputChange('phoneNumber', e.target.value)
+                            field={formData.phoneNumber}
+                            onChange={(value) =>
+                              onFormInputChange('phoneNumber', value)
                             }
-                            error={!!formData.phoneNumber.errorMessage}
-                            helperText={formData.phoneNumber.errorMessage}
                           />
                         </Grid>
                         <Grid size={{ xs: 12, md: 4 }}>
-                          <TextField
-                            fullWidth
+                          <FormTextField
                             label={t('clients.email')}
                             type="email"
-                            value={formData.email.value}
-                            onChange={(e) =>
-                              onFormInputChange('email', e.target.value)
+                            field={formData.email}
+                            onChange={(value) =>
+                              onFormInputChange('email', value)
                             }
-                            error={!!formData.email.errorMessage}
-                            helperText={formData.email.errorMessage}
                           />
                         </Grid>
                       </Grid>
@@ -334,17 +307,14 @@ export default function ClientDetailsModal({
                       </SectionTitle>
                       <Grid container spacing={3}>
                         <Grid size={12}>
-                          <TextField
-                            fullWidth={true}
+                          <FormTextField
                             label={t('clients.comment')}
                             multiline
                             rows={3}
-                            value={formData.comment.value}
-                            onChange={(e) =>
-                              onFormInputChange('comment', e.target.value)
+                            field={formData.comment}
+                            onChange={(value) =>
+                              onFormInputChange('comment', value)
                             }
-                            error={!!formData.comment.errorMessage}
-                            helperText={formData.comment.errorMessage}
                           />
                         </Grid>
                       </Grid>

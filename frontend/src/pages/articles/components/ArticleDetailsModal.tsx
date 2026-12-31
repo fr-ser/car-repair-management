@@ -14,12 +14,12 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
-import TextField from '@mui/material/TextField';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
+import FormTextField from '@/src/components/FormTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
@@ -148,28 +148,22 @@ export default function ArticleDetailsModal({
               <CardContent>
                 <Grid container spacing={3}>
                   <Grid size={{ xs: 12, sm: 6 }}>
-                    <TextField
-                      fullWidth
+                    <FormTextField
                       label={t('articles.id')}
                       required
                       disabled={selectedArticle !== undefined}
-                      value={formData.id.value}
-                      onChange={(e) => onFormInputChange('id', e.target.value)}
-                      error={!!formData.id.errorMessage}
-                      helperText={formData.id.errorMessage}
+                      field={formData.id}
+                      onChange={(value) => onFormInputChange('id', value)}
                     />
                   </Grid>
                   <Grid size={{ xs: 12, sm: 6 }}>
-                    <TextField
-                      fullWidth
+                    <FormTextField
                       label={t('articles.description')}
                       required
-                      value={formData.description.value}
-                      onChange={(e) =>
-                        onFormInputChange('description', e.target.value)
+                      field={formData.description}
+                      onChange={(value) =>
+                        onFormInputChange('description', value)
                       }
-                      error={!!formData.description.errorMessage}
-                      helperText={formData.description.errorMessage}
                     />
                   </Grid>
                   <Grid size={{ xs: 12, sm: 6 }}>

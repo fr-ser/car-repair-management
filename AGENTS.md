@@ -78,11 +78,11 @@ The versions are in each `package.json`.
 - Roles are defined in `backend/src/auth/auth.dto.ts`.
   Limit endpoints with the decorators in `backend/src/auth/auth.decorator.ts` (`@Public()`, `@Roles(...)`, `@AllowReadOnly()`, `@AllowBasicAuth()`), enforced by global guards; do not check roles inside handlers.
 - AI assistants use `/api/mcp` with OAuth tokens instead of the cookie (`backend/src/oauth/`, `backend/src/mcp/`).
-  Every MCP request is a `POST`, so the guards cannot tell reading from writing: register a tool that changes data with `addWriteTool`, which only offers it to connections with write access and logs what it saved, and check its input with the DTO of the API.
+  Every MCP request is a `POST`, so the guards cannot tell reading from writing: put a tool that changes data into `mcp-write-tools.ts`, which only connections with write access get and which logs what was saved, and check its input with the DTO of the API.
   MCP tools must not delete anything, except positions of an order that the assistant names (ADR-010).
   Use `z.strictObject` for the input of every tool: an assistant that uses an unknown field must get an error, not an unfiltered list.
   An assistant knows the business only from the instructions and the tool descriptions, never from the READMEs.
-  When a business rule, status, default or calculation changes, check whether these texts (`mcp.service.ts`, `mcp-write-schemas.ts`) still match and update them in the same change.
+  When a business rule, status, default or calculation changes, check whether these texts (`mcp-instructions.ts`, `mcp-read-tools.ts`, `mcp-write-tools.ts`, `mcp-write-schemas.ts`) still match and update them in the same change.
 
 ### Backend (`backend/src/`)
 
@@ -93,7 +93,7 @@ The versions are in each `package.json`.
 - Log through a Nest `Logger`, never `console`, so every line gets the level prefix of `common/app-logger.ts`; filtering the log by level relies on it.
 - fail2ban on the production machine parses the request log lines.
   A change of the request line, its tags or the logger's prefix needs a change of `deployment-car-repair/fail2ban/filter.d/car-repair.conf`; `test/fail2ban-filter.e2e-spec.ts` checks them against each other.
-- Never shorten the production log to a part of its content, copy it back or replace it: fail2ban then counts all its old failures again and bans users (see "Rules for the log file" in `deployment-car-repair/README.md`).
+- Never shorten the production log to a part of its content, copy it back or replace it (see "Rules for the log file" in `deployment-car-repair/README.md`).
 
 ### Frontend (`frontend/src/`)
 

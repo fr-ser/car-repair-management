@@ -1,3 +1,5 @@
+import { FormField } from './forms';
+
 export type CreateArticleRequest = {
   id: string;
   description: string;
@@ -6,8 +8,6 @@ export type CreateArticleRequest = {
 };
 
 export type UpdateArticleRequest = Partial<CreateArticleRequest>;
-
-type FormField = { value: string; errorMessage?: string };
 
 export type ArticleForm = {
   id: FormField;

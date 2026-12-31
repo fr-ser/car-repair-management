@@ -14,3 +14,14 @@ export function serializeForm(form: unknown): string {
       : value;
   });
 }
+
+/** The form with these validation messages and no others */
+export function withErrors<
+  Form extends Record<keyof Form, { errorMessage?: string }>,
+>(form: Form, errors: Partial<Record<keyof Form, string>>): Form {
+  const result = { ...form };
+  for (const name of Object.keys(form) as (keyof Form)[]) {
+    result[name] = { ...form[name], errorMessage: errors[name] };
+  }
+  return result;
+}

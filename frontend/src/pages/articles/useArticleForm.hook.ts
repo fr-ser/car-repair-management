@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import useFormState from '@/src/hooks/useFormState';
 import { ArticleForm, CreateArticleRequest } from '@/src/types/articles';
 import { BackendArticle } from '@/src/types/backend-contracts';
+import { withErrors } from '@/src/utils/forms';
 import { formatNumber, parseNumber } from '@/src/utils/numbers';
 
 function getFormFromArticle(data?: BackendArticle): ArticleForm {
@@ -39,39 +40,14 @@ export function useArticleForm(data?: BackendArticle) {
     [setFormData],
   );
 
+  /** Shows the errors in the form and returns whether there are none */
   const validate = React.useCallback((): boolean => {
-    let isValid = true;
-    const updated = { ...formData };
-
-    if (!updated.id.value) {
-      updated.id = { ...updated.id, errorMessage: t('common.requiredField') };
-      isValid = false;
-    } else {
-      updated.id = { ...updated.id, errorMessage: undefined };
+    const errors: Partial<Record<keyof ArticleForm, string>> = {};
+    for (const name of ['id', 'description', 'price'] as const) {
+      if (!formData[name].value) errors[name] = t('common.requiredField');
     }
-
-    if (!updated.description.value) {
-      updated.description = {
-        ...updated.description,
-        errorMessage: t('common.requiredField'),
-      };
-      isValid = false;
-    } else {
-      updated.description = { ...updated.description, errorMessage: undefined };
-    }
-
-    if (!updated.price.value) {
-      updated.price = {
-        ...updated.price,
-        errorMessage: t('common.requiredField'),
-      };
-      isValid = false;
-    } else {
-      updated.price = { ...updated.price, errorMessage: undefined };
-    }
-
-    setFormData(updated);
-    return isValid;
+    setFormData(withErrors(formData, errors));
+    return Object.keys(errors).length === 0;
   }, [formData, setFormData, t]);
 
   const getPayload = React.useCallback((): CreateArticleRequest => {

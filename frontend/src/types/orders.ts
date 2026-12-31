@@ -1,5 +1,7 @@
 import dayjs from 'dayjs';
 
+import { FormField } from './forms';
+
 export const ORDER_STATUS = {
   IN_PROGRESS: 'in_progress',
   DONE: 'done',
@@ -41,19 +43,17 @@ export type CreateOrderRequest = {
 
 export type UpdateOrderRequest = Partial<CreateOrderRequest>;
 
-type OrderFormField<V = string> = { value: V; errorMessage?: string };
-
 export type PositionFormRow = {
   id: string;
   type: PositionType;
   // heading
-  text: OrderFormField;
+  text: FormField;
   // item
-  articleId: OrderFormField;
-  description: OrderFormField;
-  pricePerUnit: OrderFormField;
-  amount: OrderFormField;
-  discount: OrderFormField;
+  articleId: FormField;
+  description: FormField;
+  pricePerUnit: FormField;
+  amount: FormField;
+  discount: FormField;
   netSum?: number; // computed, not sent to backend
 };
 
@@ -64,14 +64,14 @@ export type PositionField = Exclude<
 >;
 
 export type OrderForm = {
-  title: OrderFormField;
-  description: OrderFormField;
-  orderDate: OrderFormField<dayjs.Dayjs | null>;
-  kmStand: OrderFormField;
-  status: OrderFormField<OrderStatus | ''>;
-  paymentMethod: OrderFormField<PaymentMethod | ''>;
-  paymentDueDate: OrderFormField<dayjs.Dayjs | null>;
-  carId: OrderFormField<number | null>;
-  clientId: OrderFormField<number | null>;
+  title: FormField;
+  description: FormField;
+  orderDate: FormField<dayjs.Dayjs | null>;
+  kmStand: FormField;
+  status: FormField<OrderStatus | ''>;
+  paymentMethod: FormField<PaymentMethod | ''>;
+  paymentDueDate: FormField<dayjs.Dayjs | null>;
+  carId: FormField<number | null>;
+  clientId: FormField<number | null>;
   positions: PositionFormRow[];
 };

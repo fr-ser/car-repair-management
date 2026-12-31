@@ -1,3 +1,5 @@
+import { FormField } from './forms';
+
 export interface CreateClientRequest {
   firstName?: string | null;
   lastName?: string | null;
@@ -11,20 +13,15 @@ export interface CreateClientRequest {
   comment?: string | null;
 }
 
-type ClientFormField = {
-  value: string;
-  errorMessage?: string;
-};
-
 export interface ClientForm {
-  firstName: ClientFormField;
-  lastName: ClientFormField;
-  company: ClientFormField;
-  street: ClientFormField;
-  postalCode: ClientFormField;
-  city: ClientFormField;
-  landline: ClientFormField;
-  phoneNumber: ClientFormField;
-  email: ClientFormField;
-  comment: ClientFormField;
+  firstName: FormField;
+  lastName: FormField;
+  company: FormField;
+  street: FormField;
+  postalCode: FormField;
+  city: FormField;
+  landline: FormField;
+  phoneNumber: FormField;
+  email: FormField;
+  comment: FormField;
 }
