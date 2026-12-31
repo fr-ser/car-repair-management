@@ -7,8 +7,8 @@ import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
 import {
   ADMINISTRATION_ROLE,
+  DIAGNOSTICS_ROLE,
   LoginDto,
-  READ_ONLY_ROLE,
   Role,
   USER_ROLE,
 } from './auth.dto';
@@ -48,9 +48,9 @@ export class AuthService {
         role: ADMINISTRATION_ROLE,
       },
       {
-        userName: this.config.get<string>('READONLY_USERNAME'),
-        password: this.config.get<string>('READONLY_PASSWORD'),
-        role: READ_ONLY_ROLE,
+        userName: this.config.get<string>('DIAGNOSTICS_USERNAME'),
+        password: this.config.get<string>('DIAGNOSTICS_PASSWORD'),
+        role: DIAGNOSTICS_ROLE,
       },
     ];
     return users.filter((user): user is ConfiguredUser =>

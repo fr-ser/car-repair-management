@@ -10,7 +10,6 @@ import { LogsModule } from './app-logs/logs.module';
 import { ArticlesModule } from './articles/articles.module';
 import { JwtAuthGuard } from './auth/auth.guard';
 import { AuthModule } from './auth/auth.module';
-import { ReadOnlyGuard } from './auth/read-only.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { CarsModule } from './cars/cars.module';
 import { ClientsModule } from './clients/clients.module';
@@ -64,11 +63,7 @@ import { SqlQueryModule } from './sql-query/sql-query.module';
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
-    // must come after JwtAuthGuard, which sets the user they check
-    {
-      provide: APP_GUARD,
-      useClass: ReadOnlyGuard,
-    },
+    // must come after JwtAuthGuard, which sets the user it checks
     {
       provide: APP_GUARD,
       useClass: RolesGuard,

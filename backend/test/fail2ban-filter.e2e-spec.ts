@@ -200,7 +200,7 @@ describe('fail2ban filter', () => {
 
   it('matches wrong Basic auth on the debug endpoints', async () => {
     const line = await getRequestLogLine('/api/logs', {
-      headers: { Authorization: basic(env('READONLY_USERNAME'), 'wrong') },
+      headers: { Authorization: basic(env('DIAGNOSTICS_USERNAME'), 'wrong') },
     });
 
     expect(line).toContain('status:401');
@@ -230,12 +230,12 @@ describe('fail2ban filter', () => {
     expect(getBannedHost(line)).toBeUndefined();
   });
 
-  it('ignores the right read-only Basic auth on a route without Basic auth', async () => {
+  it('ignores the right Basic auth of the diagnostics user on a route without Basic auth', async () => {
     const line = await getRequestLogLine('/api/clients', {
       headers: {
         Authorization: basic(
-          env('READONLY_USERNAME'),
-          env('READONLY_PASSWORD'),
+          env('DIAGNOSTICS_USERNAME'),
+          env('DIAGNOSTICS_PASSWORD'),
         ),
       },
     });
@@ -305,7 +305,7 @@ describe('fail2ban filter', () => {
     });
 
     it('ignores the failed logins of a non-browser, which the login mode counts', async () => {
-      // the browser check lets through only the Basic auth of the diagnostics login, so a failed sign-in
+      // the browser check lets through only the Basic auth of the diagnostics user, so a failed sign-in
       // of a non-browser only reaches the app if it does not block non-browsers
       const line = await signIn('wrong');
 
@@ -328,13 +328,13 @@ describe('fail2ban filter', () => {
       expect(getBannedHost(browser, 'non-browser')).toBeUndefined();
     });
 
-    it('ignores the read-only user, whose Basic auth lets it through', async () => {
+    it('ignores the diagnostics user, whose Basic auth lets it through', async () => {
       const line = await blockingNonBrowsers(() =>
         getRequestLogLine('/api/logs', {
           headers: {
             Authorization: basic(
-              env('READONLY_USERNAME'),
-              env('READONLY_PASSWORD'),
+              env('DIAGNOSTICS_USERNAME'),
+              env('DIAGNOSTICS_PASSWORD'),
             ),
           },
         }),

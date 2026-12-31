@@ -82,8 +82,8 @@ Variables that are self-explanatory and required (e.g. `PORT`) are left out.
 | `JWT_SECRET`                                                                            | yes      |                                    | Signs the login cookies and the tokens of AI assistants; changing it signs everyone out and disconnects the assistants                                                                                                                                                           |
 | `USERNAME`, `PASSWORD`                                                                  | yes      |                                    | Login of the workshop (see "User roles" in the root `README.md`)                                                                                                                                                                                                                 |
 | `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD`                                    | no       | none                               | Login of the administration, the only one with the debug page; set both or neither                                                                                                                                                                                               |
-| `READONLY_USERNAME`, `READONLY_PASSWORD`                                                | no       | none                               | [Diagnostics login](#diagnostics-login); set both or neither                                                                                                                                                                                                                     |
-| `BLOCK_NON_BROWSERS`                                                                    | no       | `false`                            | `true` answers `401` to requests without the headers of a browser (`Sec-Fetch-Dest` or `Accept-Language`), except those with the Basic auth of the diagnostics login and those of [AI assistants over MCP](#ai-assistants-over-mcp); they are logged as `non-browser` either way |
+| `DIAGNOSTICS_USERNAME`, `DIAGNOSTICS_PASSWORD`                                          | no       | none                               | [Diagnostics user](#diagnostics-user); set both or neither                                                                                                                                                                                                                     |
+| `BLOCK_NON_BROWSERS`                                                                    | no       | `false`                            | `true` answers `401` to requests without the headers of a browser (`Sec-Fetch-Dest` or `Accept-Language`), except those with the Basic auth of the diagnostics user and those of [AI assistants over MCP](#ai-assistants-over-mcp); they are logged as `non-browser` either way |
 | `APP_MAIL_HOST`, `APP_MAIL_PORT`, `APP_MAIL_USER`, `APP_MAIL_PASSWORD`, `APP_MAIL_FROM` | yes      |                                    | SMTP server and sender address of the emails of the daily tasks                                                                                                                                                                                                                  |
 | `APP_MAIL_NOTIFICATION_TO`                                                              | no       | none                               | Recipient of the TÜV reminders; without it they are not sent and an `ERROR` is logged                                                                                                                                                                                            |
 | `APP_MAIL_ADMIN_TO`                                                                     | no       | none                               | Recipient of the email about a failed backup; without it the email is not sent and an `ERROR` is logged                                                                                                                                                                          |
@@ -354,7 +354,7 @@ Backup and notification jobs run inside the NestJS process via `@nestjs/schedule
 ## Reading logs without SSH
 
 The application log can be read through `GET /api/logs`, or on the "Debug" page (`/debug`) of the app, which shows and downloads it with the options below.
-Both need the administration login; the endpoint also accepts the [diagnostics login](#diagnostics-login).
+Both need the administration login; the endpoint also accepts the [diagnostics user](#diagnostics-user).
 
 The log is `logs/app.log` in the [data folder](#data-folder).
 At 4:00 every night the app moves its content to `app.log.1` if it is larger than 1 MB (see [Rules for the log file](#rules-for-the-log-file)).
@@ -468,11 +468,13 @@ The default user `pi` may use `sudo` without a password; for a user that may not
 <user> ALL=(root) NOPASSWD: /usr/bin/fail2ban-client status, /usr/bin/fail2ban-client status *, /usr/bin/fail2ban-client get * banip --with-time, /usr/bin/fail2ban-client -t, /usr/bin/systemctl reload-or-restart fail2ban
 ```
 
-## Diagnostics login
+## Diagnostics user
 
-Setting `READONLY_USERNAME` and `READONLY_PASSWORD` in the remote `.env` and restarting the app adds a technical login for investigating problems, for developers and coding assistants with a shell, such as Claude Code.
+Setting `DIAGNOSTICS_USERNAME` and `DIAGNOSTICS_PASSWORD` in the remote `.env` and restarting the app adds a technical login for investigating problems, for developers and coding assistants with a shell, such as Claude Code.
 It is not meant for the [AI assistants over MCP](#ai-assistants-over-mcp), which use the login of the user who connects them.
-It may read all data and use the debug endpoints below, and gets `403` for anything that creates, changes or deletes data.
+It gets only what the assistants do not get over MCP: the debug endpoints below.
+Everything else answers `403`, both reading clients, cars, orders, articles and documents and any change, so the web interface shows no data with it.
+SQL queries can still read every table, so its password gives access to all data.
 
 The login works like the normal one: sign in once, then send the returned cookie with every request.
 Because production rejects requests that do not look like a browser, `curl` needs an `Accept-Language` header:
@@ -480,9 +482,8 @@ Because production rejects requests that do not look like a browser, `curl` need
 ```bash
 BASE=https://<domain>  # or http://<ip-address>:<port> in the local network
 curl -c cookies.txt -H 'Accept-Language: de' -H 'Content-Type: application/json' \
-  -d '{"userName": "<READONLY_USERNAME>", "password": "<READONLY_PASSWORD>"}' \
+  -d '{"userName": "<DIAGNOSTICS_USERNAME>", "password": "<DIAGNOSTICS_PASSWORD>"}' \
   "$BASE/api/auth/sign-in"
-curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/clients?search=Meyer"
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?level=error"
 ```
 
@@ -490,7 +491,7 @@ The debug endpoints `POST /api/sql`, `GET /api/logs`, `GET /api/database-overvie
 All other endpoints and logins reject Basic auth with `401`.
 
 ```bash
-curl -u '<READONLY_USERNAME>:<READONLY_PASSWORD>' -H 'Content-Type: application/json' \
+curl -u '<DIAGNOSTICS_USERNAME>:<DIAGNOSTICS_PASSWORD>' -H 'Content-Type: application/json' \
   -d '{"sql": "SELECT COUNT(*) FROM \"Order\""}' "$BASE/api/sql"
 ```
 
@@ -502,6 +503,9 @@ The proxy only adds network secrets to HTTPS requests, so this needs the app rea
 Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app, to search and read its data.
 If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers and invoices, but only one invoice for each order.
 It can never delete anything, except positions of an order.
+It can also give the user a link that downloads an invoice or offer as PDF.
+The link works for an hour without a login, so that it also opens on a phone where the user is not signed in: whoever has it can download the file.
+It stops working earlier when the assistant is disconnected.
 Everything it reads goes to the provider of the assistant, including the personal data of the clients.
 
 To turn it on, set `MCP_PUBLIC_URL=https://<domain>` in the remote `.env` and restart the app.
@@ -515,7 +519,7 @@ Without the variable, all endpoints for assistants answer `404`.
 - Other assistants: add a remote MCP server with the same address and OAuth as the login; they need to support dynamic client registration.
 
 The assistant opens the app in the browser, where the user signs in with their normal login and chooses "Nur lesen" (the default) or "Lesen und ändern", which is needed to create invoices.
-Every login of the app can connect assistants, and all of them can read the same; the diagnostics login cannot allow changes.
+The workshop and the administration can connect assistants, and all of them can read the same; the diagnostics user cannot connect any.
 To change the access later, connect the assistant again and disconnect the earlier connection.
 Assistants that were connected before this choice existed can only read.
 

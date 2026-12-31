@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 
-import { getBasicCredentials, isReadOnlyUser } from '@/src/auth/basic-auth';
+import { getBasicCredentials, isDiagnosticsUser } from '@/src/auth/basic-auth';
 import { getConfig } from '@/src/config';
 
 function isBrowserRequest(req: Request): boolean {
@@ -11,19 +11,20 @@ function isBrowserRequest(req: Request): boolean {
   return false;
 }
 
-/** Tools that send the diagnostics login's Basic auth are let through; the auth guard decides which routes accept it */
-function hasReadOnlyBasicAuth(req: Request): boolean {
-  const { READONLY_USERNAME, READONLY_PASSWORD } = getConfig();
-  return isReadOnlyUser(
+/** Tools that send the diagnostics user's Basic auth are let through; the auth guard decides which routes accept it */
+function hasDiagnosticsBasicAuth(req: Request): boolean {
+  const { DIAGNOSTICS_USERNAME, DIAGNOSTICS_PASSWORD } = getConfig();
+  return isDiagnosticsUser(
     getBasicCredentials(req),
-    READONLY_USERNAME,
-    READONLY_PASSWORD,
+    DIAGNOSTICS_USERNAME,
+    DIAGNOSTICS_PASSWORD,
   );
 }
 
-// what the servers of AI assistants call; the OAuth login itself is a page in the user's browser
+// what the servers of AI assistants call; the OAuth login itself is a page in the user's browser.
+// The link to a PDF is for the user, but an assistant may download the file itself
 const ASSISTANT_PATHS =
-  /^\/(\.well-known\/oauth-[a-z-]+(\/api\/mcp)?|api\/mcp|api\/oauth\/(register|token))\/?$/;
+  /^\/(\.well-known\/oauth-[a-z-]+(\/api\/mcp)?|api\/mcp(\/document-pdf)?|api\/oauth\/(register|token))\/?$/;
 
 /** AI assistants send no browser headers; their endpoints check the access themselves */
 function isAssistantRequest(req: Request): boolean {
@@ -41,7 +42,7 @@ export function blockNonBrowserMiddleware(
 ) {
   if (
     !isBrowserRequest(req) &&
-    !hasReadOnlyBasicAuth(req) &&
+    !hasDiagnosticsBasicAuth(req) &&
     !isAssistantRequest(req)
   ) {
     res.locals['requestType'] = 'non-browser';

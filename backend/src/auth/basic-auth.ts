@@ -16,16 +16,23 @@ export function getBasicCredentials(req: Request): Credentials | undefined {
   };
 }
 
-/** True if the credentials match the diagnostics login; always false if no diagnostics login is configured */
-export function isReadOnlyUser(
+/** True if the credentials match the diagnostics user; always false if no diagnostics user is configured */
+export function isDiagnosticsUser(
   credentials: Credentials | undefined,
-  readOnlyUserName: string | undefined,
-  readOnlyPassword: string | undefined,
+  diagnosticsUserName: string | undefined,
+  diagnosticsPassword: string | undefined,
 ): boolean {
-  if (!credentials || !readOnlyUserName || !readOnlyPassword) return false;
+  if (!credentials || !diagnosticsUserName || !diagnosticsPassword)
+    return false;
   // evaluate both, so the time taken does not reveal which one was wrong
-  const userNameMatches = safeCompare(credentials.userName, readOnlyUserName);
-  const passwordMatches = safeCompare(credentials.password, readOnlyPassword);
+  const userNameMatches = safeCompare(
+    credentials.userName,
+    diagnosticsUserName,
+  );
+  const passwordMatches = safeCompare(
+    credentials.password,
+    diagnosticsPassword,
+  );
   return userNameMatches && passwordMatches;
 }
 

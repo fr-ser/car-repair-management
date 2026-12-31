@@ -9,7 +9,11 @@ import { containsText } from '@/src/common/text-search';
 import type { CarsAndClients } from '@/src/orders/orders.service';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
-import { createDocumentPdf } from './document-pdf';
+import {
+  PdfFile,
+  createDocumentPdf,
+  documentPdfFilename,
+} from './document-pdf';
 import {
   CreateDocumentDto,
   DOCUMENT_TYPE,
@@ -213,8 +217,12 @@ export class DocumentsService {
     return this.prisma.document.delete({ where: { id } });
   }
 
-  async getPdf(id: number): Promise<Buffer> {
-    return createDocumentPdf(await this.findOne(id));
+  async getPdf(id: number): Promise<PdfFile> {
+    const document = await this.findOne(id);
+    return {
+      filename: documentPdfFilename(document),
+      content: await createDocumentPdf(document),
+    };
   }
 
   async getBulkPdf(ids: number[]): Promise<Buffer> {

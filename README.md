@@ -35,12 +35,11 @@ There is no user table: every login is a username and password in the backend's 
 | -------------- | ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
 | User           | `USERNAME`, `PASSWORD` (required)                    | the workshop                        | use the whole app, except the debug tools                      |
 | Administration | `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD` | whoever maintains the app           | everything the user may, plus the debug page and its endpoints |
-| Diagnostics    | `READONLY_USERNAME`, `READONLY_PASSWORD`             | investigating problems, via the API | read all data and use the debug endpoints, but change nothing  |
+| Diagnostics    | `DIAGNOSTICS_USERNAME`, `DIAGNOSTICS_PASSWORD`       | investigating problems, via the API | use only the debug endpoints, and change nothing               |
 
-The administration and diagnostics logins are optional; each needs both of its variables, and all usernames must differ.
-The variables of the diagnostics login are named `READONLY_*`, after what it may do.
+The administration and diagnostics users are optional; each needs both of its variables, and all usernames must differ.
 It is meant for developers and coding assistants with a shell, such as Claude Code, not for the [AI assistants over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp), which use the login of the user who connects them.
-See [deployment-car-repair/README.md](deployment-car-repair/README.md#diagnostics-login) for how to use the API with it.
+See [deployment-car-repair/README.md](deployment-car-repair/README.md#diagnostics-user) for how to use the API with it.
 
 ## Documentation
 

@@ -8,8 +8,8 @@ const BASIC = (userName: string, password: string) =>
 
 const config = vi.hoisted(() => ({
   BLOCK_NON_BROWSERS: true,
-  READONLY_USERNAME: 'reader',
-  READONLY_PASSWORD: 'secret:with-colon',
+  DIAGNOSTICS_USERNAME: 'diagnostics',
+  DIAGNOSTICS_PASSWORD: 'secret:with-colon',
   MCP_PUBLIC_URL: undefined as string | undefined,
 }));
 vi.mock('@/src/config', () => ({ getConfig: () => config }));
@@ -40,13 +40,13 @@ describe('blockNonBrowserMiddleware', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('lets requests with Basic auth of the read-only user through', () => {
-    run({ authorization: BASIC('reader', 'secret:with-colon') });
+  it('lets requests with Basic auth of the diagnostics user through', () => {
+    run({ authorization: BASIC('diagnostics', 'secret:with-colon') });
     expect(next).toHaveBeenCalled();
   });
 
   it('blocks requests with a wrong password', () => {
-    run({ authorization: BASIC('reader', 'wrong') });
+    run({ authorization: BASIC('diagnostics', 'wrong') });
     expect(status).toHaveBeenCalledWith(401);
     expect(next).not.toHaveBeenCalled();
   });
@@ -58,6 +58,7 @@ describe('blockNonBrowserMiddleware', () => {
     '/api/oauth/register',
     '/api/oauth/token',
     '/api/mcp',
+    '/api/mcp/document-pdf',
   ];
 
   it.each(assistantPaths)('lets AI assistants through to %s', (path) => {

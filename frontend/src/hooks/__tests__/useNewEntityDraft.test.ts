@@ -156,8 +156,8 @@ describe('useNewEntityDraft', () => {
     expect(storedTitle()).toBeUndefined();
   });
 
-  it('stores nothing for the read-only user', () => {
-    signIn('readonly');
+  it('stores nothing for the diagnostics user', () => {
+    signIn('diagnostics');
     const { result } = renderDraft();
     act(() => result.current.setFormData(form('Brakes')));
     expect(localStorage).toHaveLength(0);

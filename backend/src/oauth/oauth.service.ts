@@ -1,19 +1,14 @@
-import {
-  ForbiddenException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, createHmac, randomBytes } from 'crypto';
 
 import { OAuthGrant } from '@/src/generated/prisma/client';
 
-import { AuthenticatedUser, READ_ONLY_ROLE, Role } from '@/src/auth/auth.dto';
+import { AuthenticatedUser, DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { safeCompare } from '@/src/auth/basic-auth';
-import { isLoopbackUrl } from '@/src/config';
+import { GLOBAL_API_PREFIX, isLoopbackUrl } from '@/src/config';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { OAuthError } from './oauth-error';
@@ -21,9 +16,11 @@ import {
   ACCESS_TOKEN_LIFETIME_S,
   ALL_SCOPES,
   AUTHORIZATION_CODE_LIFETIME_MS,
+  DOCUMENT_PDF_PATH,
   GRANT_LIFETIME_MS,
   LAST_USE_INTERVAL_MS,
   MCP_URL_PATH,
+  PDF_LINK_LIFETIME_S,
   READ_SCOPE,
   REFRESH_RETRY_MS,
 } from './oauth.constants';
@@ -52,8 +49,6 @@ type AuthorizationCode = {
 
 const sha256 = (value: string) => createHash('sha256').update(value);
 const shortId = (id: string) => id.slice(0, 8);
-/** The diagnostics login cannot give an assistant more access than they have */
-const mayAllowWrite = ({ role }: { role: Role }) => role !== READ_ONLY_ROLE;
 const randomToken = () => randomBytes(32).toString('base64url');
 
 /**
@@ -129,7 +124,6 @@ export class OAuthService {
       redirectHost: new URL(dto.redirect_uri).hostname,
       userName: user.userName,
       cancelUrl: this.redirectUrl(dto, { error: 'access_denied' }),
-      canAllowWrite: mayAllowWrite(user),
     };
   }
 
@@ -139,10 +133,6 @@ export class OAuthService {
     user: AuthenticatedUser,
   ): Promise<string> {
     await this.checkRequest(dto);
-    const canWrite = dto.allowWrite ?? false;
-    if (canWrite && !mayAllowWrite(user)) {
-      throw new ForbiddenException('Read-only user may not allow changes');
-    }
 
     const now = Date.now();
     for (const [code, { expiresAt }] of this.codes) {
@@ -154,7 +144,7 @@ export class OAuthService {
       redirectUri: dto.redirect_uri,
       codeChallenge: dto.code_challenge,
       userName: user.userName,
-      canWrite,
+      canWrite: dto.allowWrite ?? false,
       expiresAt: now + AUTHORIZATION_CODE_LIFETIME_MS,
     });
     return this.redirectUrl(dto, { code });
@@ -178,11 +168,9 @@ export class OAuthService {
     } catch {
       return undefined;
     }
-    const grant = await this.prisma.oAuthGrant.findUnique({
-      where: { id: payload.grantId },
-    });
-    const user = grant && this.activeUser(grant);
-    if (!user) return undefined;
+    const access = await this.findActiveGrant(payload.grantId);
+    if (!access) return undefined;
+    const { grant, user } = access;
     return {
       user: {
         sub: 0,
@@ -192,8 +180,42 @@ export class OAuthService {
         exp: payload.exp,
       },
       connection: { id: grant.id, clientName: grant.clientName },
-      canWrite: this.canWrite(grant),
+      canWrite: grant.canWrite,
     };
+  }
+
+  /** The address of the PDF of this document, which works without a login until the link expires */
+  async getPdfUrl(connection: Connection, documentId: number): Promise<string> {
+    const token = await this.jwt.signAsync(
+      { grantId: connection.id, documentId },
+      { secret: this.key('pdf'), expiresIn: PDF_LINK_LIFETIME_S },
+    );
+    const url = new URL(
+      `/${GLOBAL_API_PREFIX}/${DOCUMENT_PDF_PATH}`,
+      this.baseUrl,
+    );
+    url.searchParams.set('token', token);
+    return url.toString();
+  }
+
+  /**
+   * The document of the link and the name of the user who got it, or undefined if the link is not valid (any more).
+   * It also ends with the connection of the assistant.
+   */
+  async verifyPdfToken(token: string) {
+    let payload: { grantId: string; documentId: number };
+    try {
+      payload = await this.jwt.verifyAsync(token, { secret: this.key('pdf') });
+    } catch {
+      return undefined;
+    }
+    const access = await this.findActiveGrant(payload.grantId);
+    return (
+      access && {
+        documentId: payload.documentId,
+        userName: access.user.userName,
+      }
+    );
   }
 
   /** The assistants that still have access, of all users, the last used first */
@@ -208,7 +230,7 @@ export class OAuthService {
         shortId: shortId(grant.id),
         clientName: grant.clientName,
         userName: grant.userName,
-        canWrite: this.canWrite(grant),
+        canWrite: grant.canWrite,
         createdAt: grant.createdAt,
         lastUsedAt: grant.lastUsedAt,
       }));
@@ -343,23 +365,24 @@ export class OAuthService {
       token_type: 'Bearer',
       expires_in: ACCESS_TOKEN_LIFETIME_S,
       refresh_token: refreshToken,
-      scope: (this.canWrite(grant) ? ALL_SCOPES : [READ_SCOPE]).join(' '),
+      scope: (grant.canWrite ? ALL_SCOPES : [READ_SCOPE]).join(' '),
     };
   }
 
-  /** The role counts as well, as the username may have become that of the diagnostics login since */
-  private canWrite(grant: OAuthGrant): boolean {
-    const user = this.authService.findUser(grant.userName);
-    return grant.canWrite && user !== undefined && mayAllowWrite(user);
+  private async findActiveGrant(id: string) {
+    const grant = await this.prisma.oAuthGrant.findUnique({ where: { id } });
+    const user = grant && this.activeUser(grant);
+    return user ? { grant, user } : undefined;
   }
 
-  /** The user of the grant, unless it expired or their password changed since */
+  /** The user of the grant, unless it expired, their password changed since, or it is the diagnostics user, who may not use MCP */
   private activeUser(grant: OAuthGrant) {
     if (grant.expiresAt < new Date()) return undefined;
     if (this.credentialsHash(grant.userName) !== grant.credentialsHash) {
       return undefined;
     }
-    return this.authService.findUser(grant.userName);
+    const user = this.authService.findUser(grant.userName);
+    return user?.role === DIAGNOSTICS_ROLE ? undefined : user;
   }
 
   private credentialsHash(userName: string): string | undefined {
@@ -424,7 +447,7 @@ export class OAuthService {
   }
 
   /** A key per purpose, so that no token works in place of another one, such as the login cookie */
-  private key(purpose: 'client' | 'access' | 'credentials'): string {
+  private key(purpose: 'client' | 'access' | 'credentials' | 'pdf'): string {
     return createHmac('sha256', this.config.getOrThrow<string>('JWT_SECRET'))
       .update(`oauth-${purpose}`)
       .digest('hex');

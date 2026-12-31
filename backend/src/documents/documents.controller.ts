@@ -11,12 +11,10 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 
-import { AllowReadOnly } from '@/src/auth/auth.decorator';
-
+import { sendPdf } from './document-pdf';
 import {
   BulkPdfDto,
   CreateDocumentDto,
-  DOCUMENT_TYPE,
   DocumentsQueryDto,
 } from './document.dto';
 import { DocumentsService } from './documents.service';
@@ -31,15 +29,9 @@ export class DocumentsController {
   }
 
   @Post('bulk-pdf')
-  @AllowReadOnly() // POST only to send the list of ids; it changes nothing
   async getBulkPdf(@Body() dto: BulkPdfDto, @Res() res: Response) {
-    const buffer = await this.documentsService.getBulkPdf(dto.ids);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': 'attachment; filename="Dokumente.pdf"',
-      'Content-Length': buffer.length,
-    });
-    res.end(buffer);
+    const content = await this.documentsService.getBulkPdf(dto.ids);
+    sendPdf(res, { filename: 'Dokumente.pdf', content });
   }
 
   @Get()
@@ -54,19 +46,7 @@ export class DocumentsController {
 
   @Get(':id/pdf')
   async getPdf(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
-    const document = await this.documentsService.findOne(id);
-    const buffer = await this.documentsService.getPdf(id);
-    // Offers can lack a document number; invoice generation requires one.
-    const filename =
-      document.type === DOCUMENT_TYPE.INVOICE
-        ? `${document.documentNumber ?? id}_ZUGFeRD.pdf`
-        : `${document.documentNumber ?? id}.pdf`;
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-      'Content-Length': buffer.length,
-    });
-    res.end(buffer);
+    sendPdf(res, await this.documentsService.getPdf(id));
   }
 
   @Get(':id')

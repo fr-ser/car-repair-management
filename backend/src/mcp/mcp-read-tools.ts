@@ -10,8 +10,10 @@ import {
   PaginatedResponseDto,
   SearchPaginationQueryDto,
 } from '@/src/common/dto/pagination.dto';
+import { documentPdfFilename } from '@/src/documents/document-pdf';
 import { DOCUMENT_TYPE, DocumentsQueryDto } from '@/src/documents/document.dto';
 import { DocumentsService } from '@/src/documents/documents.service';
+import { PDF_LINK_LIFETIME_S } from '@/src/oauth/oauth.constants';
 import { OAuthService } from '@/src/oauth/oauth.service';
 import {
   NotInvoicedOrdersQueryDto,
@@ -211,6 +213,24 @@ export class McpReadTools {
       async (input) => {
         const document = await this.documents.findOne(input.id);
         return describeDocument(document, this.oauthService.baseUrl);
+      },
+    );
+    addTool(
+      'get_document_pdf',
+      {
+        title: 'Rechnung oder Angebot als PDF herunterladen',
+        description: `Returns a link that downloads one invoice or offer as the PDF file that the client receives; an invoice contains its e-invoice (ZUGFeRD). Give the link to the user as it is. It works for ${PDF_LINK_LIFETIME_S / 60} minutes and without a login, so it is only for the user, not for the client: the user sends the file itself. If it has expired, call the tool again.`,
+        inputSchema: z.strictObject({ id: id('document') }),
+      },
+      // A link, as assistants limit the size of an answer and most cannot turn encoded text into a file for the user.
+      // It also spares the server to render a PDF that nobody opens.
+      async (input, connection) => {
+        const document = await this.documents.findOne(input.id);
+        return {
+          filename: documentPdfFilename(document),
+          downloadUrl: await this.oauthService.getPdfUrl(connection, input.id),
+          validMinutes: PDF_LINK_LIFETIME_S / 60,
+        };
       },
     );
     addTool(

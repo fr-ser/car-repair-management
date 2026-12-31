@@ -18,12 +18,11 @@ The deployment script only runs `npm ci` when the lockfile has changed; code-onl
 
 **Date:** 2026-12-16
 
-**Decision:** Keep the logins in the backend's environment and give each a fixed role: `user` (the workshop), `administration` (maintaining the app, with the debug tools) and `readonly` (the diagnostics login, for investigating problems through the API).
+**Decision:** Keep the logins in the backend's environment and give each a fixed role: `user` (the workshop), `administration` (maintaining the app, with the debug tools) and `diagnostics` (the diagnostics user, for investigating problems through the API).
 
 **Context:** The app has a handful of known users, so a user table with an administration UI would add more than it helps.
 
 **Consequences:** A new person or tool needs a new environment variable pair and a restart, not a database change.
-The `READONLY_*` variables keep their names, after what the login may do; "diagnostics login" is its purpose.
 
 ## ADR-003: fail2ban instead of a login limit in the app
 
@@ -127,13 +126,29 @@ The log names the changed record and fields, but not the values, because these a
 
 **Decision:** There are two accesses for AI, each for its own use:
 
-- The diagnostics login (`READONLY_*`) is for coding assistants with a shell, such as Claude Code, and for developers.
-  They investigate problems of the app with it: it reads all data, the logs and the database through the API, and changes nothing.
+- The diagnostics user (`DIAGNOSTICS_*`) is for coding assistants with a shell, such as Claude Code, and for developers.
+  They investigate problems of the app with it: it reads the logs and the database through the API, and changes nothing (see ADR-012).
 - MCP (see ADR-009 and ADR-010) is for the users of the app, who work with an assistant in a chat, such as the Claude app.
   It offers tools for the daily work, acts with the login of the user, and can also change data if the user allows it.
 
 **Context:** A coding assistant can send any request with `curl` and needs the logs and SQL queries to find a problem.
 A chat has no shell, so it needs ready-made tools, and its users need neither logs nor SQL.
 
-**Consequences:** Debug tools are added to the API for the diagnostics login, not as MCP tools; tools for the daily work are added to MCP.
+**Consequences:** Debug tools are added to the API for the diagnostics user, not as MCP tools; tools for the daily work are added to MCP.
 The separation is about the intended use: Claude Code can connect over MCP too, e.g. to try out the tools.
+
+## ADR-012: The diagnostics user gets only what MCP does not offer
+
+**Date:** 2026-12-31
+
+**Decision:** The diagnostics user may only call the endpoints that name its role: the debug endpoints, which MCP does not offer.
+All other endpoints are closed to it, and it can no longer connect AI assistants.
+It was called "read-only user" before, its role `readonly` and its variables `READONLY_*`; they are now named after its purpose, `diagnostics` and `DIAGNOSTICS_*`.
+
+**Context:** The login could read all data of the shop through the API, which assistants now get over MCP, with the access of the user who connected them.
+Two ways to the same data are harder to control, and an endpoint was open to the login unless someone remembered to close it.
+
+**Consequences:** A new endpoint is closed to the diagnostics user until it names the role.
+SQL queries can still read every table, because problems of the data cannot be found without them, so this is no protection of the data from someone who knows the password.
+The old variables are ignored: the app starts with them, but without the diagnostics user.
+Login cookies with the old role are rejected.

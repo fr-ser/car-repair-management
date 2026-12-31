@@ -2,7 +2,7 @@ import { Controller, Get, Header, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 
 import { AllowBasicAuth, Roles } from '@/src/auth/auth.decorator';
-import { ADMINISTRATION_ROLE, READ_ONLY_ROLE } from '@/src/auth/auth.dto';
+import { ADMINISTRATION_ROLE, DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
 
 import { LogsQueryDto } from './logs.dto';
 import { LogsService } from './logs.service';
@@ -12,7 +12,7 @@ import { LogsService } from './logs.service';
  * Open e.g. `/api/logs?grep=error&ignoreCase=true&context=5` in a browser logged in as the administration user.
  */
 @Controller('logs')
-@Roles(ADMINISTRATION_ROLE, READ_ONLY_ROLE)
+@Roles(ADMINISTRATION_ROLE, DIAGNOSTICS_ROLE)
 @AllowBasicAuth()
 export class LogsController {
   constructor(private logsService: LogsService) {}

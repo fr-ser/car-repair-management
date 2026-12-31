@@ -47,7 +47,7 @@ describe('MenuBar debug item', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/debug');
   });
 
-  it.each(['user', 'readonly'] as const)(
+  it.each(['user', 'diagnostics'] as const)(
     'hides the debug navigation item from the role %s',
     async (role) => {
       mockRole(role);

@@ -30,7 +30,6 @@ describe('AssistantAccessPage', () => {
       redirectHost: 'claude.ai',
       userName: 'workshop',
       cancelUrl: CANCEL_URL,
-      canAllowWrite: true,
     });
   });
 
@@ -56,7 +55,6 @@ describe('AssistantAccessPage', () => {
       redirectHost: 'localhost',
       userName: 'workshop',
       cancelUrl: 'http://localhost:3118/callback',
-      canAllowWrite: true,
     });
     renderPage();
 
@@ -103,22 +101,6 @@ describe('AssistantAccessPage', () => {
     await waitFor(() =>
       expect(allowAssistantAccess).toHaveBeenCalledWith(SEARCH, true),
     );
-  });
-
-  it('offers no changes to a login that may only read', async () => {
-    vi.mocked(fetchAssistantAccessRequest).mockResolvedValue({
-      clientName: 'Claude',
-      redirectHost: 'claude.ai',
-      userName: 'workshop',
-      cancelUrl: CANCEL_URL,
-      canAllowWrite: false,
-    });
-    renderPage();
-
-    expect(
-      await screen.findByText('Darf nichts ändern oder löschen'),
-    ).toBeVisible();
-    expect(screen.queryByRole('radio')).toBeNull();
   });
 
   it('explains that the access for assistants is turned off', async () => {

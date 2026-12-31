@@ -57,11 +57,15 @@ export const USER_ROLE = 'user';
 // The optional login of whoever maintains the app (ADMINISTRATION_USERNAME/ADMINISTRATION_PASSWORD):
 // everything the user may do, plus the debug endpoints and the debug page
 export const ADMINISTRATION_ROLE = 'administration';
-// The optional diagnostics login, for investigating problems through the API (READONLY_USERNAME/READONLY_PASSWORD):
-// may only call endpoints that read data (GET and HEAD, plus those marked with @AllowReadOnly()), including the debug endpoints
-export const READ_ONLY_ROLE = 'readonly';
-export type Role =
-  typeof USER_ROLE | typeof ADMINISTRATION_ROLE | typeof READ_ONLY_ROLE;
+// The optional diagnostics user, for investigating problems through the API (DIAGNOSTICS_USERNAME/DIAGNOSTICS_PASSWORD):
+// may only call the endpoints that name it in @Roles(), which change nothing and offer what MCP does not, e.g. the debug endpoints
+export const DIAGNOSTICS_ROLE = 'diagnostics';
+export const ALL_ROLES = [
+  USER_ROLE,
+  ADMINISTRATION_ROLE,
+  DIAGNOSTICS_ROLE,
+] as const;
+export type Role = (typeof ALL_ROLES)[number];
 
 export class TokenDto {
   declare sub: number; // userId

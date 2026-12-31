@@ -39,10 +39,10 @@ describe('useReportDevice', () => {
     await vi.waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
   });
 
-  it('does not report the device of the read-only user, which may not store it', async () => {
+  it('does not report the device of the diagnostics user, which may not store it', async () => {
     vi.mocked(fetchCurrentUser).mockResolvedValue({
-      userName: 'reader',
-      role: 'readonly',
+      userName: 'diagnostics',
+      role: 'diagnostics',
     });
     setup('/documents');
     await vi.waitFor(() => expect(fetchCurrentUser).toHaveBeenCalledOnce());

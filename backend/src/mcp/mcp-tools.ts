@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { positionTotals } from '@/src/common/invoice-calculations';
 import { DocumentsService } from '@/src/documents/documents.service';
+import { Connection } from '@/src/oauth/oauth.dto';
 import { OrdersService } from '@/src/orders/orders.service';
 
 // What the reading and the writing tools have in common
@@ -27,7 +28,11 @@ export type WriteToolConfig<Input extends z.ZodObject> = ToolConfig<Input> & {
 export type AddTool = <Input extends z.ZodObject>(
   name: string,
   config: ToolConfig<Input>,
-  read: (input: z.output<Input>) => Promise<unknown>,
+  read: (
+    input: z.output<Input>,
+    /** The connection of the assistant that calls the tool */
+    connection: Connection,
+  ) => Promise<unknown>,
 ) => void;
 
 /** Registers a tool that changes data */

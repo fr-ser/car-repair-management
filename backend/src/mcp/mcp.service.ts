@@ -117,7 +117,7 @@ export class McpService implements OnModuleDestroy {
         name,
         config,
         { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
-        read,
+        (input) => read(input, connection),
       );
 
     const addWriteTool: AddWriteTool = (name, config, write) => {

@@ -110,8 +110,6 @@ export type AuthorizationRequestInfo = {
   userName: string;
   /** Leads back to the assistant without access */
   cancelUrl: string;
-  /** Whether this user may let the assistant change data */
-  canAllowWrite: boolean;
 };
 
 /** An assistant that a user connected; the id is that of its OAuthGrant */

@@ -426,7 +426,7 @@ describe('DebugPage fail2ban', () => {
 });
 
 describe('DebugPage access', () => {
-  it.each(['user', 'readonly'] as const)(
+  it.each(['user', 'diagnostics'] as const)(
     'shows nothing of the debug tools to the role %s',
     async (role) => {
       await renderAs({ userName: 'someone', role });

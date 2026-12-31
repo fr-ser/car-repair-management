@@ -27,9 +27,9 @@ describe('SQL query e2e', () => {
       .expectStatus(403);
   });
 
-  it('is available to the read-only user', async () => {
+  it('is available to the diagnostics user', async () => {
     await app
-      .asReadOnly()
+      .asDiagnostics()
       .post('/api/sql')
       .withBody({ sql: 'SELECT 1 AS one' })
       .expectStatus(200)
