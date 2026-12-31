@@ -85,12 +85,13 @@ prepare-next: delete-outdated
 	@# -P keeps symlinks (e.g. node_modules/.bin) as symlinks; plain -rl would hardlink their targets instead.
 	cp -rlP ~/apps/car-repair/node_modules ~/apps/next-car-repair
 	@# Only run npm install when the lockfile changed; skips the slow linking step on code-only deploys.
+	@# Without optional packages: npm counts the Prisma CLI as one, which takes half of node_modules and is not needed here.
 	@# node_modules/.bin is removed first so npm recreates every command link; install scripts such as
 	@# better-sqlite3's run prebuild-install from there and fall back to a very slow compile if it is broken.
 	if ! diff -q ~/apps/car-repair/package-lock.json ~/apps/next-car-repair/package-lock.json > /dev/null 2>&1; then \
 		echo "package-lock.json changed — running npm install"; \
 		rm -rf ~/apps/next-car-repair/node_modules/.bin; \
-		cd ~/apps/next-car-repair && npm install --omit=dev --no-audit; \
+		cd ~/apps/next-car-repair && npm install --omit=dev --omit=optional --no-audit; \
 	else \
 		echo "package-lock.json unchanged — skipping npm install"; \
 	fi
