@@ -1,5 +1,6 @@
 import {
   Client,
+  type ClientOptions,
   type OAuthClientProvider,
   type StoredOAuthClientInformation,
   type StoredOAuthTokens,
@@ -119,7 +120,10 @@ describe('MCP with OAuth e2e', () => {
 
   describe('with the official MCP client', () => {
     /** Goes through the whole login the way an assistant does: discovery, registration, consent and tokens */
-    async function connectClient({ allowWrite = false } = {}) {
+    async function connectClient({
+      allowWrite = false,
+      clientOptions,
+    }: { allowWrite?: boolean; clientOptions?: ClientOptions } = {}) {
       let clientInformation: StoredOAuthClientInformation | undefined;
       let tokens: StoredOAuthTokens | undefined;
       let codeVerifier = '';
@@ -146,7 +150,8 @@ describe('MCP with OAuth e2e', () => {
         },
         codeVerifier: () => codeVerifier,
       };
-      const newClient = () => new Client({ name: 'test', version: '1.0.0' });
+      const newClient = () =>
+        new Client({ name: 'test', version: '1.0.0' }, clientOptions);
       const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
         authProvider,
       });
@@ -178,6 +183,16 @@ describe('MCP with OAuth e2e', () => {
       if (content.type !== 'text') throw new Error('expected a text');
       return result.isError ? content.text : JSON.parse(content.text);
     }
+
+    it('ends the requests that wait for new tools, as they would delay every stop of the app', async () => {
+      const client = await connectClient({
+        clientOptions: { versionNegotiation: { mode: 'auto' } },
+      });
+
+      const subscription = await client.listen({ toolsListChanged: true });
+
+      expect(await subscription.closed).toBe('graceful');
+    });
 
     it('logs in and offers only tools that read by default', async () => {
       const client = await connectClient();

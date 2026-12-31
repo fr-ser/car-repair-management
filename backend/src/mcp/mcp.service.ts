@@ -188,7 +188,12 @@ export class McpService implements OnModuleDestroy {
   private createServer({ user, connection, canWrite }: McpAccess): McpServer {
     const server = new McpServer(
       { name: 'car-repair-management', title: 'Werkstatt', version: '1.0.0' },
-      { instructions: instructions(canWrite) },
+      {
+        instructions: instructions(canWrite),
+        // The tools never change while the app runs. Otherwise assistants keep a request open to hear about new
+        // tools, which delays every stop of the app until SHUTDOWN_TIMEOUT.
+        capabilities: { tools: { listChanged: false } },
+      },
     );
 
     const caller = `${user.userName} via ${describeConnection(connection)}`;
