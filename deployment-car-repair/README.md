@@ -46,7 +46,7 @@ The first version is therefore put in place by hand.
 
    ```bash
    mv ~/apps/next-car-repair ~/apps/car-repair
-   cd ~/apps/car-repair && npm install --omit=dev --no-audit
+   cd ~/apps/car-repair && npm install --omit=dev --omit=optional --no-audit
    cd ~/apps/deployment-car-repair && make migrate check-database start-production ensure-boot-startup
    ```
 
@@ -89,7 +89,7 @@ Variables that are self-explanatory and required (e.g. `PORT`) are left out.
 | `APP_MAIL_ADMIN_TO`                                                                     | no       | none                               | Recipient of the email about a failed backup; without it the email is not sent and an `ERROR` is logged                                                                                                                                                                          |
 | `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET`, `DROPBOX_REFRESH_TOKEN`                   | yes      |                                    | Dropbox app of the backups (see "Dropbox" in `backend/README.md`)                                                                                                                                                                                                                |
 | `DROPBOX_PATH_PREFIX`                                                                   | no       | empty                              | Put in front of every Dropbox path (e.g. `/test` makes the backups go to `/test/backups/...`), to keep the backups of another installation apart                                                                                                                                 |
-| `USE_HTTPS`, `HTTPS_PORT`, `HTTPS_PUBLIC_PORT`, `HTTPS_KEY_PATH`, `HTTPS_CERT_PATH`     | no       | `USE_HTTPS=false`                  | See [HTTPS](#https)                                                                                                                                                                                                                                                              |
+| `USE_HTTPS`, `HTTPS_*`                                                                  | no       | `false`                            | See [HTTPS](#https)                                                                                                                                                                                                                                                              |
 | `PUBLIC_URL`                                                                            | no       | none                               | See [Forwarding to the domain](#forwarding-to-the-domain)                                                                                                                                                                                                                        |
 | `MCP_PUBLIC_URL`                                                                        | no       | none                               | Turns on the access for [AI assistants over MCP](#ai-assistants-over-mcp); the `https` address of the app, without a path                                                                                                                                                        |
 | `MCP_REDIRECT_HOSTS`                                                                    | no       | `claude.ai,claude.com,chatgpt.com` | Hosts of the assistants that users may connect, see [AI assistants over MCP](#ai-assistants-over-mcp)                                                                                                                                                                            |
@@ -111,7 +111,7 @@ Everything that must survive a deployment is in `~/apps/data/car-repair/` on the
 | `reverted-production.db` | The database that the last revert replaced, with the data entered between the upgrade and the revert |
 | `logs/`                  | The [log](#reading-logs-without-ssh) with its older parts                                            |
 
-`pm2.config.js` passes these paths to the app, and `backend/test/production-data.e2e-spec.ts` checks that all scripts agree on them and runs upgrades and reverts in a temporary folder.
+`pm2.config.js` passes these paths to the app.
 The certificates (`~/apps/certificates`) and the [database backups](#database-backups-on-the-server) are in folders of their own, which deployments do not swap either.
 
 ## Node.js version
@@ -121,8 +121,7 @@ Node.js 22 is the last release line with official `linux-armv7l` builds; Node.js
 So the application stays on Node.js 22, both on the server and in CI, and replacing the Pi is not an option.
 `.tool-versions` holds the exact version for development and CI.
 It may be newer than the one on the server (see the paths in `Makefile` and `pm2.config.js`), because development tools can require a newer Node.js 22 release than the server needs.
-`engine-strict` makes npm check the `engines` of every dependency too, so a new dependency version can require raising `.tool-versions` within Node.js 22.
-Production dependencies must keep working with the Node.js version on the server; the server has no `.npmrc` and only warns about mismatches.
+Production dependencies must keep working with the Node.js version on the server, where npm only warns about mismatches.
 
 Node.js 22 receives security fixes until 30 April 2027.
 Updating to a newer major version would need the community builds of `unofficial-builds.nodejs.org`, if they publish one for ARMv7, and these changes:
@@ -139,8 +138,6 @@ Plain HTTP always stays on, so the app can still be opened by IP address in the 
 
 - Requests over plain HTTP for a host name (the domain) are redirected to HTTPS, so the login is never sent unencrypted over the internet.
 - Requests over plain HTTP for an IP address are not redirected, because the certificate does not cover the IP address; the login page can [forward to the domain](#forwarding-to-the-domain) instead.
-- Requests over plain HTTP without a `Host` header, which only scanners send, are not redirected either, as there is no host to redirect to; the browser check and the scanner check handle them like any other request.
-- The login cookie is marked `Secure` when it is set over HTTPS.
 - `/.well-known/acme-challenge/` is served from `STATIC_FILE_ROOT` over plain HTTP, without login and without the browser check, so Let's Encrypt can validate the domain.
 
 The remote `.env` settings (all except `USE_HTTPS` only needed with `USE_HTTPS=true`):
@@ -166,9 +163,7 @@ The remote `.env` settings (all except `USE_HTTPS` only needed with `USE_HTTPS=t
 
 4. Add the variables above to `~/apps/data/car-repair/.env`, with `USE_HTTPS=true`, and restart the app with `pm2 restart car-repair`.
 
-Certbot stores the webroot and the hook in `/etc/letsencrypt/renewal/<domain>.conf`, and the certbot package renews the certificate automatically (systemd timer or cron).
-The app reads the certificate only at startup, so the hook restarts it after every renewal; it only runs when a certificate was actually renewed.
-The hook script is part of this folder, which every upload of a new version copies to `~/apps/deployment-car-repair` on the server.
+The certbot package renews the certificate automatically (systemd timer or cron), with the webroot and the hook of the first request.
 
 To check the setup:
 
@@ -185,16 +180,12 @@ To turn HTTPS off, set `USE_HTTPS=false` and restart the app; plain HTTP then wo
 
 ### Forwarding to the domain
 
-With `PUBLIC_URL` in the remote `.env` (e.g. `PUBLIC_URL=http://example.com`), users who open the app by IP address see a hint with a link to the same page on the domain, after they logged in.
-They can close it; it shows again after reloading the page.
-The login cookie belongs to the address it was set on, so the domain needs its own login.
+With `PUBLIC_URL` in the remote `.env` (e.g. `PUBLIC_URL=http://example.com`, which works with and without HTTPS), users who open the app by IP address see a hint with a link to the same page on the domain, after they logged in.
+The domain needs its own login, as the login cookie belongs to the address it was set on.
 
-A plain HTTP address works with and without HTTPS, because the server redirects it to HTTPS if that is on.
-
-The browser also remembers the domain, and from then on the login page forwards from the IP address to it over HTTPS, so old bookmarks keep working.
-After the forwarding, a notice on the domain asks the user to replace the old bookmark; it is shown once the user is signed in and comes back whenever the old bookmark is used again.
-Before that, it loads the icon of the app from the domain over HTTPS: if that fails or takes longer than 3 seconds (e.g. because HTTPS is off, or the domain or the certificate does not work), or if the user already started to sign in, the page stays on the IP address.
-The login page never forwards in a browser that has not signed in by IP address before, because the app only tells signed-in users its domain, not scanners that open the IP address.
+The browser remembers the domain, and from then on the login page forwards from the IP address to it over HTTPS, so old bookmarks keep working; a notice then asks the user to replace the bookmark.
+The page stays on the IP address if the domain does not answer over HTTPS within 3 seconds.
+Browsers that never signed in by IP address are not forwarded, so that scanners do not learn the domain.
 Restart the app after changing `PUBLIC_URL`.
 
 ### Dynamic DNS
@@ -207,16 +198,9 @@ DYNDNS_API_KEY=<DNSExit API key>
 DYNDNS_HOST=<host name, e.g. example.run.place>
 ```
 
-At startup and every 12 minutes the app reads its public IP address from `https://api.ipify.org`.
-Only if it differs from the address the host points to does it send an update, the same as `curl https://api.dnsexit.com/dns/ud/?apikey=<key> -d host=<host> -d ip=<ip>`.
-The IP address is sent explicitly, because DNSExit would otherwise take the address of the request, which could be an IPv6 address.
-DNSExit asks for more than 4 minutes between updates.
-After a restart, the first run compares with the host's current DNS entry, so a restart sends no update.
-
-- The log shows every update (`Dynamic DNS: <host> updated from <old> to <new>`) and a failure once until it works again (`/api/logs?grep=Dynamic%20DNS`)
-- A JSON answer with a `code` other than 0 (success) or 1 (IP unchanged) counts as a failure, as does an error status; the next run retries (see the [DNSExit API documentation](https://dnsexit.com/dns/dns-api/))
-- The API key is never logged
-- `make task-dyndns` in `backend/` triggers an update on a local dev server
+At startup and every 12 minutes the app compares its public IP address with the one the host points to, and sends an update only if they differ.
+The log shows every update, and a failure once until it works again (`/api/logs?grep=Dynamic%20DNS`).
+`make task-dyndns` in `backend/` triggers an update on a local dev server.
 
 ## Release via CI
 
@@ -280,16 +264,10 @@ On the production machine, the file is `~/apps/car-repair/dist/build-info.txt` (
 ## Database Migrations
 
 Migrations never run on application startup, but every upgrade runs the pending ones, so there is no separate release variant for them.
-`make deploy-upload` uploads `backend/prisma/migrations/` next to the build.
-An upgrade stops production, backs up the database (see below), and copies it to `next-production.db` in the [data folder](#data-folder).
-Before it stops, the app finishes the running requests (for at most 10 seconds) and closes the database, so the stop does not interrupt what a user is saving.
-It then runs the pending migrations on that copy with `scripts/1970-01-01-migrate.js`.
-Without pending migrations it deletes the copy, and the live database stays as it is.
-Otherwise it checks the copy with SQLite's integrity and foreign key checks, and puts it in place of the live database, which becomes `backup-production.db`.
-Only if the migrations and checks succeed does it activate the new version and start the app again.
-The version from before the previous upgrade is moved to `~/apps/outdated-car-repair` and deleted once the app is running, because deleting it takes the Raspberry Pi about 20 seconds.
+An upgrade stops production, [backs up the database](#database-backups-on-the-server) and runs the pending migrations on a copy.
+Only if the migrations and the checks of the copy succeed does it activate the new version, with the copy as the live database.
 
-If any step after stopping production fails, the new version is not activated: the previous version is started again with its untouched database, and the deployment reports the failure.
+If a step fails, the previous version is started again with its untouched database, and the deployment reports the failure.
 The uploaded version stays in `~/apps/next-car-repair` for investigation.
 
 The migration script refuses to run when:
@@ -305,10 +283,8 @@ They use the uploaded migrations and the Node.js-only migration script, as the s
 ## Database Backups on the Server
 
 Every upgrade (with or without migrations) copies the database to `~/apps/database-backups/` while production is stopped.
-If stopping the app interrupted a write, the backup first undoes it, as the app would on its next start.
 The copies are named `<time>_<commit>.db`, where the commit is the version that used the database until then.
-The 10 newest copies are kept, so deploying several times in a row does not lose the copy from before a migration.
-These copies are in addition to the nightly Dropbox backup (see [Scheduled tasks](#scheduled-tasks)).
+The 10 newest copies are kept, in addition to the nightly Dropbox backup.
 
 `make list-database-backups` lists them, newest first.
 To restore one, stop the app, move the live database away, copy the backup in its place, and start the app again:
@@ -344,9 +320,7 @@ Only one step back is possible: after a revert, there is no previous version unt
 
 pm2 restarts the app when it crashes.
 After a reboot of the server, the systemd unit `pm2-pi` created by `pm2 startup` starts pm2 again, which restores the processes stored by `pm2 save` (every upgrade and revert runs it).
-The unit holds the absolute path of pm2 under nvm, so it breaks silently when the Node.js version changes.
-
-Every upgrade and revert therefore runs `make ensure-boot-startup`, which checks that the unit is enabled and uses the pm2 of the Node.js version in `Makefile`, and rewrites it with `pm2 startup` otherwise.
+The unit holds the path of the Node.js version, so every upgrade and revert checks it with `make ensure-boot-startup` and rewrites it if needed.
 Rewriting needs `sudo` without a password; if that fails, the deployment fails after the app is running again and prints the command to run by hand on the server.
 
 To check it after a reboot:
@@ -384,7 +358,7 @@ Both need the administration login; the endpoint also accepts the [diagnostics l
 
 The log is `logs/app.log` in the [data folder](#data-folder).
 At 4:00 every night the app moves its content to `app.log.1` if it is larger than 1 MB (see [Rules for the log file](#rules-for-the-log-file)).
-Before that, it adds the `ERROR` and `FATAL` lines of the older `app.log.1` to `app.log.errors`, which keeps the newest 1 MB of them, so errors stay available much longer than the other lines.
+The `ERROR` and `FATAL` lines of the older `app.log.1` move to `app.log.errors`, which keeps the newest 1 MB, so errors stay available much longer than the other lines.
 The endpoint returns the three files, the oldest lines first.
 
 Every line has a level (`LOG`, `WARN`, `ERROR` or `FATAL`), including each line of a stack trace.
@@ -415,8 +389,7 @@ Examples (URL-encode special characters such as `|` as `%7C`):
 ## Querying the database without SSH
 
 The "SQL" tab of the debug page runs one SQL statement against the live database through `POST /api/sql` (body `{"sql": "SELECT ..."}`).
-The connection is read-only, so anything that would change the database fails.
-The response holds the column names and at most 1000 rows; `truncated` is `true` if more were dropped.
+The connection is read-only, and the response has at most 1000 rows; `truncated` is `true` if there were more.
 
 The "Aktivität" tab shows two tables, also available as JSON with UTC timestamps:
 
@@ -434,21 +407,15 @@ The app itself does not limit failed logins.
 - `car-repair-scanner` jail: 3 requests within an hour for paths of known attacks (e.g. `/.env`, `/wp-login.php`, request lines tagged `[scanner]`) block the IP address on the ports of the app.
   No user of the app requests such paths, from a browser or not.
 - `car-repair-non-browser` jail: 30 requests within an hour without browser headers that the app rejects without credentials (request lines tagged `[non-browser]` with the user `-`, only with `BLOCK_NON_BROWSERS`) block the IP address on the ports of the app.
-  It is more lenient than the others, so a script or a `curl` call without the diagnostics login does not lead to a ban right away.
-  The diagnostics login with Basic auth never counts, as the app lets it through.
 - A ban lasts an hour, and every further ban of the same address lasts twice as long as the one before, up to a week.
 - The Pi itself and the local network (`192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`) are never banned, so the workshop cannot lock itself out.
-  This relies on the router passing on the public address of requests from the internet, as the request log shows; if they all came from the router's address, the app jail would block nobody.
+  This relies on the router passing on the public address of requests from the internet.
 
 The configuration is in [`fail2ban/`](./fail2ban), laid out like `/etc/fail2ban`, which links to these files.
-Every deployment copies them to `~/apps/deployment-car-repair/fail2ban/`, and `make update` (the `deploy-upgrade` step) applies them with `make fail2ban-reload`, which checks the configuration first; a revert and a failed upgrade reload it too.
-All jails of the app read `app.log` with the same filter, `filter.d/car-repair.conf`, whose parameter `mode` selects the lines.
-`fail2ban.local` lowers fail2ban's own log (`/var/log/fail2ban.log`) to bans, unbans and errors, because at the default level it logs every failed attempt, thousands of lines a day on the SD card.
-The ports of the app are not in the public repository: they are set only on the production machine, in `/etc/fail2ban/jail.d/car-repair-ports.local`.
-The other jails of the app take their ports from the `car-repair` jail, so this file covers them too.
-Without it the jails of the app block every port.
-The jail blocks the ports the app listens on (`PORT` and `HTTPS_PORT` in `.env`), not the external ones of the router.
-List `HTTPS_PORT` even while `USE_HTTPS` is off, so that the jail covers HTTPS as soon as it is turned on, and change the file whenever one of the ports changes.
+Every upgrade and revert applies it with `make fail2ban-reload`.
+Only the ports of the app are not in the public repository: they are set on the production machine, in `/etc/fail2ban/jail.d/car-repair-ports.local`, for all jails of the app.
+Without that file they block every port.
+List the ports the app listens on (`PORT` and `HTTPS_PORT` in `.env`, also while `USE_HTTPS` is off), not the external ones of the router, and change the file whenever one of them changes.
 
 To set it up on the production machine, after a deployment or `make deploy-upload` has copied the `deployment-car-repair` folder there and created the log:
 
@@ -473,10 +440,8 @@ sudo fail2ban-client unban <ip>                   # in every jail
 sudo tail -n 50 /var/log/fail2ban.log             # bans and unbans
 ```
 
-The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH: for each jail the output of `fail2ban-client` and the settings.
+The "fail2ban" tab of the debug page and `GET /api/fail2ban/status` show the same without SSH, with the settings of the files in `/etc/fail2ban`, even before `make fail2ban-reload` applied them.
 A jail with more than 5 banned addresses lists only the addresses; `sudo fail2ban-client get <jail> banip --with-time` prints when their bans end.
-The settings are the lines of `jail.local` and `jail.d/*.local` in `/etc/fail2ban`: `[DEFAULT]` applies to all jails, the section of the jail overrides it, and the last of several lines for the same setting counts.
-A change of these files shows up there before `make fail2ban-reload` applies it.
 
 ### Rules for the log file
 
@@ -491,7 +456,6 @@ These are the signs of such a change:
 - Many bans start within the same few seconds.
 - An address is banned with fewer recent failures in the log than the `maxretry` of the jail.
 
-The path of the log is set in `pm2.config.js`, `prepare-data.sh`, `fail2ban/jail.local` and the `Makefile` in the root of the repository; `backend/test/production-data.e2e-spec.ts` checks that they agree.
 Reading the same lines from another path also counts them again: when the path changes, start with an empty log and make the old one `app.log.1`.
 
 ### Permissions
@@ -535,11 +499,9 @@ The proxy only adds network secrets to HTTPS requests, so this needs the app rea
 
 ## AI assistants over MCP
 
-Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app.
-The assistant can then search and read clients, cars, orders, documents and articles.
+Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app, to search and read its data.
 If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers and invoices, but only one invoice for each order.
 It can never delete anything, except positions of an order.
-Users can also dictate, e.g. an invoice from the workshop: the searches find misspelled and misheard names, license plates and parts, and the assistant answers in the language of the user but writes the orders and invoices in German.
 Everything it reads goes to the provider of the assistant, including the personal data of the clients.
 
 To turn it on, set `MCP_PUBLIC_URL=https://<domain>` in the remote `.env` and restart the app.
@@ -552,8 +514,7 @@ Without the variable, all endpoints for assistants answer `404`.
 - Claude Code: `claude mcp add --transport http car-repair https://<domain>/api/mcp`, then log in with `/mcp`.
 - Other assistants: add a remote MCP server with the same address and OAuth as the login; they need to support dynamic client registration.
 
-The assistant opens the app in the browser, where the user signs in with their normal login, checks on the page which login the assistant would use, chooses "Nur lesen" (the default) or "Lesen und ändern", and allows the access.
-For creating invoices the user has to choose "Lesen und ändern", which is not the default.
+The assistant opens the app in the browser, where the user signs in with their normal login and chooses "Nur lesen" (the default) or "Lesen und ändern", which is needed to create invoices.
 Every login of the app can connect assistants, and all of them can read the same; the diagnostics login cannot allow changes.
 To change the access later, connect the assistant again and disconnect the earlier connection.
 Assistants that were connected before this choice existed can only read.
@@ -573,12 +534,10 @@ Programs on the user's own computer (`http://localhost`) are always allowed.
 
 ### Assistants in the log
 
-One login can connect several assistants, so the log names each one with the start of its connection id, which the tab "KI-Assistenten" shows too:
+The log names each assistant with the start of its connection id, which the tab "KI-Assistenten" shows too, but never what was searched for or saved:
 
-- `/api/logs?grep=McpService` lists each use of a tool, e.g. `Tool search_clients for <login> via "Claude" (3f2a91c4)`, but not what was searched for.
-- `/api/logs?grep=Saved` lists what assistants created or changed, e.g. `Saved client 12 (city, email) for <login> via "Claude" (3f2a91c4)`, with the names of the fields but not their values.
-- `/api/logs?grep=rejected:` lists the calls that the app refused, with the reason, e.g. `Tool get_order for <login> via "Claude" (3f2a91c4) rejected: Record not found`.
+- `/api/logs?grep=McpService` lists each use of a tool, e.g. `Tool search_clients for <login> via "Claude" (3f2a91c4)`.
+- `/api/logs?grep=Saved` lists what assistants created or changed, e.g. `Saved client 12 (city, email) for <login> via "Claude" (3f2a91c4)`.
+- `/api/logs?grep=rejected:` lists the calls that the app refused, with the reason.
 - `/api/logs?grep=OAuthService` lists when an assistant was connected, got new tokens or was disconnected.
 - `/api/logs?grep=3f2a91c4` lists everything about one assistant.
-
-The request lines of `/api/mcp` only show the login.

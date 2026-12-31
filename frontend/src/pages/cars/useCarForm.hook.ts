@@ -5,16 +5,10 @@ import { useTranslation } from 'react-i18next';
 import useFormState from '@/src/hooks/useFormState';
 import { BackendCar } from '@/src/types/backend-contracts';
 import { CarForm, CreateCarRequest } from '@/src/types/cars';
+import { withErrors } from '@/src/utils/forms';
 import { formatNumber, parseNumber } from '@/src/utils/numbers';
 
-const dateFields = [
-  'firstRegistration',
-  'oilChangeDate',
-  'inspectionDate',
-  'timingBeltDate',
-];
-
-const numberFields = ['timingBeltKm', 'oilChangeKm'];
+const TIRES_FORMAT = /^\d{3}\/\d{2} R\d{2}C? \d{2,3}[A-Z]( RF)?$/;
 
 function getFormFromCar(data?: BackendCar, initialClientId?: number): CarForm {
   return {
@@ -82,6 +76,10 @@ function getFormFromCar(data?: BackendCar, initialClientId?: number): CarForm {
   };
 }
 
+function toApiDate(date: dayjs.Dayjs | null): string | null {
+  return date?.format('YYYY-MM-DD') ?? null;
+}
+
 export function useCarForm(data?: BackendCar) {
   const { t } = useTranslation();
   const { formData, setFormData, resetForm, hasChanges, markAsSaved } =
@@ -96,84 +94,56 @@ export function useCarForm(data?: BackendCar) {
   );
 
   const onFormInputChange = React.useCallback(
-    (field: keyof CarForm, value: string | number | Date | null) => {
-      let formattedValue;
-      if (value instanceof Date) {
-        formattedValue = dayjs(value);
-      } else {
-        formattedValue = value;
-      }
-
+    (field: keyof CarForm, value: string | number | dayjs.Dayjs | null) => {
       setFormData((prev) => ({
         ...prev,
-        [field]: { ...prev[field], value: formattedValue },
+        [field]: { ...prev[field], value, errorMessage: undefined },
       }));
     },
     [setFormData],
   );
 
+  /** Shows the errors in the form and returns whether there are none */
   const validate = React.useCallback((): boolean => {
-    let isValid = true;
-    Object.entries(formData).forEach(([fieldName, field]) => {
-      field.errorMessage = undefined;
-      switch (fieldName) {
-        case 'tires':
-          if (field.value) {
-            const tirePattern = /^\d{3}\/\d{2} R\d{2}C? \d{2,3}[A-Z]( RF)?$/;
-            if (!tirePattern.test(field.value)) {
-              field.errorMessage = t('cars.invalidTires', {
-                example: '195/60 R16 93H',
-              });
-              isValid = false;
-            }
-          }
-          break;
-        default:
-          if (field.required && (field.value === '' || field.value === null)) {
-            field.errorMessage = t('common.fieldRequired');
-            isValid = false;
-          }
-          break;
-      }
-    });
-    return isValid;
-  }, [formData, t]);
+    const errors: Partial<Record<keyof CarForm, string>> = {};
+    for (const name of ['licensePlate', 'manufacturer', 'model'] as const) {
+      if (!formData[name].value) errors[name] = t('common.fieldRequired');
+    }
+    const tires = formData.tires.value;
+    if (tires && !TIRES_FORMAT.test(tires)) {
+      errors.tires = t('cars.invalidTires', { example: '195/60 R16 93H' });
+    }
+    setFormData(withErrors(formData, errors));
+    return Object.keys(errors).length === 0;
+  }, [formData, setFormData, t]);
 
   const getPayload = React.useCallback((): CreateCarRequest => {
-    const isValid = validate();
-    if (!isValid) {
+    if (!validate()) {
       throw new Error(t('common.invalidForm'));
     }
 
-    const result: CreateCarRequest = {
-      licensePlate: formData.licensePlate.value as string,
-      model: formData.model.value as string,
-      manufacturer: formData.manufacturer.value as string,
-    };
-
     // Empty fields are sent as null, so clearing a field also clears it on update
-    Object.entries(formData).forEach(([key, field]) => {
-      if (key === 'clientId') {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (result as any)[key] = field.value as number | null;
-        return;
-      }
-      if (!field.value) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (result as any)[key] = null;
-      } else if (dateFields.includes(key)) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (result as any)[key] = field.value.format('YYYY-MM-DD');
-      } else if (numberFields.includes(key)) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (result as any)[key] = parseNumber(field.value);
-      } else {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (result as any)[key] = field.value;
-      }
-    });
-
-    return result;
+    return {
+      licensePlate: formData.licensePlate.value,
+      model: formData.model.value,
+      manufacturer: formData.manufacturer.value,
+      firstRegistration: toApiDate(formData.firstRegistration.value),
+      color: formData.color.value || null,
+      engineCapacity: formData.engineCapacity.value || null,
+      comment: formData.comment.value || null,
+      fuelType: formData.fuelType.value || null,
+      enginePower: formData.enginePower.value || null,
+      oilChangeDate: toApiDate(formData.oilChangeDate.value),
+      oilChangeKm: parseNumber(formData.oilChangeKm.value),
+      tires: formData.tires.value || null,
+      inspectionDate: toApiDate(formData.inspectionDate.value),
+      vin: formData.vin.value || null,
+      timingBeltKm: parseNumber(formData.timingBeltKm.value),
+      timingBeltDate: toApiDate(formData.timingBeltDate.value),
+      documentField2: formData.documentField2.value || null,
+      documentField3: formData.documentField3.value || null,
+      clientId: formData.clientId.value,
+    };
   }, [formData, validate, t]);
 
   return {

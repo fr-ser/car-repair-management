@@ -17,7 +17,6 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +24,8 @@ import { useNavigate } from 'react-router-dom';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
 import DraftBanner from '@/src/components/DraftBanner';
+import FormDatePicker from '@/src/components/FormDatePicker';
+import FormTextField from '@/src/components/FormTextField';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
@@ -34,7 +35,6 @@ import { useOrderForm } from '@/src/pages/orders/useOrderForm.hook';
 import * as apiService from '@/src/services/backend-service';
 import { DOCUMENT_TYPE } from '@/src/types/documents';
 import { ORDER_STATUS, OrderForm, PAYMENT_METHOD } from '@/src/types/orders';
-import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
 import { getVatRate, invoiceTotals } from '@/src/utils/helpers';
 import { formatNumber } from '@/src/utils/numbers';
 
@@ -259,14 +259,11 @@ export default function OrderDetailsModal({
             <SectionCard title={t('orders.sections.data')}>
               <Grid container spacing={3}>
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <TextField
-                    fullWidth
+                  <FormTextField
                     label={t('orders.orderTitle')}
                     required
-                    value={formData.title.value}
-                    onChange={(e) => onFormInputChange('title', e.target.value)}
-                    error={!!formData.title.errorMessage}
-                    helperText={formData.title.errorMessage}
+                    field={formData.title}
+                    onChange={(value) => onFormInputChange('title', value)}
                   />
                 </Grid>
                 {selectedOrderId != undefined && (
@@ -280,22 +277,11 @@ export default function OrderDetailsModal({
                   </Grid>
                 )}
                 <Grid size={{ xs: 12, md: 3 }}>
-                  <DatePicker
-                    minDate={MIN_DATE}
-                    maxDate={MAX_DATE}
+                  <FormDatePicker
                     label={t('orders.orderDate')}
-                    value={formData.orderDate.value}
-                    onChange={(newValue) =>
-                      onFormInputChange('orderDate', newValue)
-                    }
-                    slotProps={{
-                      textField: {
-                        fullWidth: true,
-                        required: true,
-                        error: !!formData.orderDate.errorMessage,
-                        helperText: formData.orderDate.errorMessage,
-                      },
-                    }}
+                    required
+                    field={formData.orderDate}
+                    onChange={(value) => onFormInputChange('orderDate', value)}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, md: 3 }}>
@@ -348,15 +334,12 @@ export default function OrderDetailsModal({
                   </TextField>
                 </Grid>
                 <Grid size={{ xs: 12, md: 4 }}>
-                  <DatePicker
-                    minDate={MIN_DATE}
-                    maxDate={MAX_DATE}
+                  <FormDatePicker
                     label={t('orders.paymentDueDate')}
-                    value={formData.paymentDueDate.value}
-                    onChange={(newValue) =>
-                      onFormInputChange('paymentDueDate', newValue)
+                    field={formData.paymentDueDate}
+                    onChange={(value) =>
+                      onFormInputChange('paymentDueDate', value)
                     }
-                    slotProps={{ textField: { fullWidth: true } }}
                   />
                 </Grid>
               </Grid>
