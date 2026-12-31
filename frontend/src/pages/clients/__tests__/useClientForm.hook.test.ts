@@ -19,7 +19,12 @@ describe('useClientForm', () => {
       result.current.onFormInputChange('email', '');
     });
 
-    expect(result.current.getPayload()).toMatchObject({
+    let payload;
+    // it also updates the errors of the fields
+    act(() => {
+      payload = result.current.getPayload();
+    });
+    expect(payload).toMatchObject({
       lastName: 'Doe',
       phoneNumber: '0123',
       email: null,

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,7 +36,7 @@ describe('useReportDevice', () => {
   it('reports the device once the user is known', async () => {
     setup('/documents');
 
-    await vi.waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
+    await waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
   });
 
   it('does not report the device of the diagnostics user, which may not store it', async () => {
@@ -45,15 +45,15 @@ describe('useReportDevice', () => {
       role: 'diagnostics',
     });
     setup('/documents');
-    await vi.waitFor(() => expect(fetchCurrentUser).toHaveBeenCalledOnce());
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalledOnce());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
     expect(reportDevice).not.toHaveBeenCalled();
   });
 
   it('does not report the device on the login page', async () => {
     setup('/login');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
     expect(fetchCurrentUser).not.toHaveBeenCalled();
     expect(reportDevice).not.toHaveBeenCalled();
@@ -61,7 +61,7 @@ describe('useReportDevice', () => {
 
   it('reports the device only once, even when the user is loaded again', async () => {
     const { queryClient } = setup('/documents');
-    await vi.waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
+    await waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
 
     await queryClient.refetchQueries({ queryKey: ['current-user'] });
 
@@ -84,7 +84,7 @@ describe('useReportDevice', () => {
       { wrapper },
     );
 
-    await vi.waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
+    await waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
     expect(fetchCurrentUser).toHaveBeenCalledOnce();
   });
 
@@ -93,7 +93,7 @@ describe('useReportDevice', () => {
 
     setup('/documents');
     // Vitest fails the run on an unhandled rejection
-    await vi.waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   });
 });

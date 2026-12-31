@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -53,7 +53,7 @@ describe('MenuBar debug item', () => {
       mockRole(role);
       renderMenuBar();
 
-      await vi.waitFor(() => expect(fetchCurrentUser).toHaveBeenCalled());
+      await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalled());
       // let the request resolve before checking that nothing appeared
       await screen.findByRole('button', { name: 'Kunden' });
       await new Promise((resolve) => setTimeout(resolve, 0));

@@ -2,6 +2,7 @@ import {
   Client,
   type ClientOptions,
   type OAuthClientProvider,
+  type OAuthDiscoveryState,
   type StoredOAuthClientInformation,
   type StoredOAuthTokens,
   StreamableHTTPClientTransport,
@@ -127,6 +128,7 @@ describe('MCP with OAuth e2e', () => {
       let clientInformation: StoredOAuthClientInformation | undefined;
       let tokens: StoredOAuthTokens | undefined;
       let codeVerifier = '';
+      let discoveryState: OAuthDiscoveryState | undefined;
       let authorizationUrl: URL | undefined;
       const authProvider: OAuthClientProvider = {
         redirectUrl: 'http://localhost:3118/callback',
@@ -149,6 +151,10 @@ describe('MCP with OAuth e2e', () => {
           codeVerifier = newVerifier;
         },
         codeVerifier: () => codeVerifier,
+        saveDiscoveryState: (state) => {
+          discoveryState = state;
+        },
+        discoveryState: () => discoveryState,
       };
       const newClient = () =>
         new Client({ name: 'test', version: '1.0.0' }, clientOptions);

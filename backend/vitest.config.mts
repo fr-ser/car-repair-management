@@ -9,6 +9,8 @@ export default defineConfig({
     setupFiles: ['src/test-setup.ts'],
     include: ['**/*.{spec,e2e-spec}.[jt]s'],
     environment: 'node',
+    // node:sqlite prints an ExperimentalWarning in Node.js 22, which the app stays on
+    execArgv: ['--disable-warning=ExperimentalWarning'],
     // clear mock calls, restore vi.spyOn spies and undo vi.stubGlobal before each test
     clearMocks: true,
     restoreMocks: true,
