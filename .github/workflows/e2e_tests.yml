@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 60
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v7.0.1
       - name: Install dependencies
         uses: ./.github/actions/install-dependencies
       # Browsers are deliberately not cached: the download takes only a few seconds,
@@ -24,7 +24,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run Playwright tests
         run: make test-e2e
-      - uses: actions/upload-artifact@v7.0.0
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: playwright-report
