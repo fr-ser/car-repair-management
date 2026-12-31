@@ -8,7 +8,7 @@ import { OAuthGrant } from '@/src/generated/prisma/client';
 import { AuthenticatedUser, DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { safeCompare } from '@/src/auth/basic-auth';
-import { isLoopbackUrl } from '@/src/config';
+import { GLOBAL_API_PREFIX, isLoopbackUrl } from '@/src/config';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
 import { OAuthError } from './oauth-error';
@@ -16,9 +16,11 @@ import {
   ACCESS_TOKEN_LIFETIME_S,
   ALL_SCOPES,
   AUTHORIZATION_CODE_LIFETIME_MS,
+  DOCUMENT_PDF_PATH,
   GRANT_LIFETIME_MS,
   LAST_USE_INTERVAL_MS,
   MCP_URL_PATH,
+  PDF_LINK_LIFETIME_S,
   READ_SCOPE,
   REFRESH_RETRY_MS,
 } from './oauth.constants';
@@ -166,11 +168,9 @@ export class OAuthService {
     } catch {
       return undefined;
     }
-    const grant = await this.prisma.oAuthGrant.findUnique({
-      where: { id: payload.grantId },
-    });
-    const user = grant && this.activeUser(grant);
-    if (!user) return undefined;
+    const access = await this.findActiveGrant(payload.grantId);
+    if (!access) return undefined;
+    const { grant, user } = access;
     return {
       user: {
         sub: 0,
@@ -182,6 +182,40 @@ export class OAuthService {
       connection: { id: grant.id, clientName: grant.clientName },
       canWrite: grant.canWrite,
     };
+  }
+
+  /** The address of the PDF of this document, which works without a login until the link expires */
+  async getPdfUrl(connection: Connection, documentId: number): Promise<string> {
+    const token = await this.jwt.signAsync(
+      { grantId: connection.id, documentId },
+      { secret: this.key('pdf'), expiresIn: PDF_LINK_LIFETIME_S },
+    );
+    const url = new URL(
+      `/${GLOBAL_API_PREFIX}/${DOCUMENT_PDF_PATH}`,
+      this.baseUrl,
+    );
+    url.searchParams.set('token', token);
+    return url.toString();
+  }
+
+  /**
+   * The document of the link and the name of the user who got it, or undefined if the link is not valid (any more).
+   * It also ends with the connection of the assistant.
+   */
+  async verifyPdfToken(token: string) {
+    let payload: { grantId: string; documentId: number };
+    try {
+      payload = await this.jwt.verifyAsync(token, { secret: this.key('pdf') });
+    } catch {
+      return undefined;
+    }
+    const access = await this.findActiveGrant(payload.grantId);
+    return (
+      access && {
+        documentId: payload.documentId,
+        userName: access.user.userName,
+      }
+    );
   }
 
   /** The assistants that still have access, of all users, the last used first */
@@ -335,6 +369,12 @@ export class OAuthService {
     };
   }
 
+  private async findActiveGrant(id: string) {
+    const grant = await this.prisma.oAuthGrant.findUnique({ where: { id } });
+    const user = grant && this.activeUser(grant);
+    return user ? { grant, user } : undefined;
+  }
+
   /** The user of the grant, unless it expired, their password changed since, or it is the diagnostics user, who may not use MCP */
   private activeUser(grant: OAuthGrant) {
     if (grant.expiresAt < new Date()) return undefined;
@@ -407,7 +447,7 @@ export class OAuthService {
   }
 
   /** A key per purpose, so that no token works in place of another one, such as the login cookie */
-  private key(purpose: 'client' | 'access' | 'credentials'): string {
+  private key(purpose: 'client' | 'access' | 'credentials' | 'pdf'): string {
     return createHmac('sha256', this.config.getOrThrow<string>('JWT_SECRET'))
       .update(`oauth-${purpose}`)
       .digest('hex');

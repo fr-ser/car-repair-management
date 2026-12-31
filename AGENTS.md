@@ -154,7 +154,7 @@ See `backend/README.md` for the workflow.
   Frontend forms therefore send an emptied optional field as `null`, never leave it out.
 - Article ids are user-defined (part numbers may contain `/`), so encode them with `encodeURIComponent` in URLs; they cannot change after creation, because order positions refer to them by value.
 - The diagnostics user (role `diagnostics`) may only call the endpoints that name the role in `@Roles(...)`; all others, also those without `@Roles`, are closed to it.
-  Add the role only to an endpoint that changes nothing and whose data no MCP tool offers, such as the logs, SQL and files (ADR-012), and remove it when a new MCP tool offers the same.
+  Add the role only to an endpoint that changes nothing and whose data no MCP tool offers, such as the logs and SQL (ADR-012), and remove it when a new MCP tool offers the same.
 - Never let a `GET` endpoint change data.
 
 ### CI (GitHub Actions)

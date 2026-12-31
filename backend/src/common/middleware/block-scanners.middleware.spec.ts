@@ -58,6 +58,7 @@ describe('blockNonBrowserMiddleware', () => {
     '/api/oauth/register',
     '/api/oauth/token',
     '/api/mcp',
+    '/api/mcp/document-pdf',
   ];
 
   it.each(assistantPaths)('lets AI assistants through to %s', (path) => {

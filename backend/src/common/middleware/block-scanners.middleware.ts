@@ -21,9 +21,10 @@ function hasDiagnosticsBasicAuth(req: Request): boolean {
   );
 }
 
-// what the servers of AI assistants call; the OAuth login itself is a page in the user's browser
+// what the servers of AI assistants call; the OAuth login itself is a page in the user's browser.
+// The link to a PDF is for the user, but an assistant may download the file itself
 const ASSISTANT_PATHS =
-  /^\/(\.well-known\/oauth-[a-z-]+(\/api\/mcp)?|api\/mcp|api\/oauth\/(register|token))\/?$/;
+  /^\/(\.well-known\/oauth-[a-z-]+(\/api\/mcp)?|api\/mcp(\/document-pdf)?|api\/oauth\/(register|token))\/?$/;
 
 /** AI assistants send no browser headers; their endpoints check the access themselves */
 function isAssistantRequest(req: Request): boolean {

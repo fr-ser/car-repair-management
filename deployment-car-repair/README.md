@@ -472,7 +472,7 @@ The default user `pi` may use `sudo` without a password; for a user that may not
 
 Setting `DIAGNOSTICS_USERNAME` and `DIAGNOSTICS_PASSWORD` in the remote `.env` and restarting the app adds a technical login for investigating problems, for developers and coding assistants with a shell, such as Claude Code.
 It is not meant for the [AI assistants over MCP](#ai-assistants-over-mcp), which use the login of the user who connects them.
-It gets only what the assistants do not get over MCP: the debug endpoints below and the PDF files of documents (`GET /api/documents/<id>/pdf`, `POST /api/documents/bulk-pdf`).
+It gets only what the assistants do not get over MCP: the debug endpoints below.
 Everything else answers `403`, both reading clients, cars, orders, articles and documents and any change, so the web interface shows no data with it.
 SQL queries can still read every table, so its password gives access to all data.
 
@@ -484,7 +484,6 @@ BASE=https://<domain>  # or http://<ip-address>:<port> in the local network
 curl -c cookies.txt -H 'Accept-Language: de' -H 'Content-Type: application/json' \
   -d '{"userName": "<DIAGNOSTICS_USERNAME>", "password": "<DIAGNOSTICS_PASSWORD>"}' \
   "$BASE/api/auth/sign-in"
-curl -b cookies.txt -H 'Accept-Language: de' -o document.pdf "$BASE/api/documents/<id>/pdf"
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?level=error"
 ```
 
@@ -504,6 +503,9 @@ The proxy only adds network secrets to HTTPS requests, so this needs the app rea
 Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app, to search and read its data.
 If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers and invoices, but only one invoice for each order.
 It can never delete anything, except positions of an order.
+It can also give the user a link that downloads an invoice or offer as PDF.
+The link works for an hour without a login, so that it also opens on a phone where the user is not signed in: whoever has it can download the file.
+It stops working earlier when the assistant is disconnected.
 Everything it reads goes to the provider of the assistant, including the personal data of the clients.
 
 To turn it on, set `MCP_PUBLIC_URL=https://<domain>` in the remote `.env` and restart the app.

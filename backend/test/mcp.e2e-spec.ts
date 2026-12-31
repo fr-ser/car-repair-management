@@ -11,7 +11,7 @@ import { Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'crypto';
 import pactum from 'pactum';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
@@ -203,6 +203,7 @@ describe('MCP with OAuth e2e', () => {
         'get_car',
         'get_client',
         'get_document',
+        'get_document_pdf',
         'get_order',
         'report_orders_without_invoice',
         'search_articles',
@@ -343,6 +344,142 @@ describe('MCP with OAuth e2e', () => {
         meta: { totalItems: 1, page: 2 },
       });
       await client.close();
+    });
+
+    describe('PDF files', () => {
+      let documentId: number;
+
+      beforeEach(async () => {
+        const order = await app.prisma.order.create({
+          data: {
+            orderNumber: 'Auf1',
+            title: 'Change tires',
+            orderDate: '2026-12-01',
+            status: 'in_progress',
+            car: {
+              create: {
+                licensePlate: 'B-AM 1',
+                manufacturer: 'VW',
+                model: 'Golf',
+              },
+            },
+            client: { create: { clientNumber: 'K1', lastName: 'Miller' } },
+          },
+        });
+        const document = await app.prisma.document.create({
+          data: {
+            documentNumber: '26-12-001-K',
+            type: 'offer',
+            documentDate: '2026-12-01',
+            orderId: order.id,
+            clientLastName: 'Miller',
+            carLicensePlate: 'B-AM 1',
+            carManufacturer: 'VW',
+            carModel: 'Golf',
+            positions: {
+              create: {
+                type: 'item',
+                sortOrder: 0,
+                pricePerUnit: 80,
+                amount: 4,
+              },
+            },
+          },
+        });
+        documentId = document.id;
+      });
+
+      async function getLink() {
+        const client = await connectClient();
+        const link = parse(
+          await client.callTool({
+            name: 'get_document_pdf',
+            arguments: { id: documentId },
+          }),
+        );
+        await client.close();
+        return link as { filename: string; downloadUrl: string };
+      }
+
+      it('are downloaded with a link that needs no login', async () => {
+        const link = await getLink();
+        expect(link).toMatchObject({
+          filename: '26-12-001-K.pdf',
+          validMinutes: 60,
+        });
+        expect(link.downloadUrl).toContain(
+          `${BASE_URL}/api/mcp/document-pdf?token=`,
+        );
+
+        const response = await fetch(link.downloadUrl);
+
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toBe('application/pdf');
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(response.headers.get('content-disposition')).toBe(
+          'attachment; filename="26-12-001-K.pdf"',
+        );
+        expect((await response.text()).slice(0, 5)).toBe('%PDF-');
+      });
+
+      it('are refused once the link has expired', async () => {
+        const { downloadUrl } = await getLink();
+        const now = Date.now();
+        const setClock = (minutes: number) =>
+          vi.useFakeTimers({ toFake: ['Date'], now: now + minutes * 60_000 });
+
+        setClock(59);
+        expect((await fetch(downloadUrl)).status).toBe(200);
+        setClock(61);
+        const response = await fetch(downloadUrl);
+
+        expect(response.status).toBe(404);
+        expect(await response.text()).toContain('nicht mehr gültig');
+      });
+
+      it('are refused once the assistant is disconnected', async () => {
+        const { downloadUrl } = await getLink();
+        await app.prisma.oAuthGrant.deleteMany();
+
+        expect((await fetch(downloadUrl)).status).toBe(404);
+      });
+
+      it('are refused with a changed link or another token', async () => {
+        const { downloadUrl } = await getLink();
+        const [header, content, signature] = new URL(downloadUrl).searchParams
+          .get('token')!
+          .split('.');
+        const changed = Buffer.from(
+          JSON.stringify({
+            ...(JSON.parse(
+              Buffer.from(content, 'base64url').toString(),
+            ) as object),
+            documentId: documentId + 1,
+          }),
+        ).toString('base64url');
+        const { tokens } = await connect();
+
+        for (const query of [
+          '',
+          '?token=',
+          '?token=a&token=b',
+          `?token=${header}.${changed}.${signature}`,
+          `?token=${tokens.access_token}`,
+        ]) {
+          const response = await fetch(
+            `${BASE_URL}/api/mcp/document-pdf${query}`,
+          );
+          expect(response.status, query).toBe(404);
+        }
+      });
+
+      it('are no access to MCP', async () => {
+        const { downloadUrl } = await getLink();
+
+        await listTools(
+          new URL(downloadUrl).searchParams.get('token')!,
+        ).expectStatus(401);
+      });
     });
 
     it('finds clients, cars and articles in spite of misheard names', async () => {
@@ -661,7 +798,7 @@ describe('MCP with OAuth e2e', () => {
           // no change of stored data, but a legal document
           ['create_invoice', true, false],
         ]);
-        expect(tools).toHaveLength(11 + writeTools.length);
+        expect(tools).toHaveLength(12 + writeTools.length);
         await client.close();
       });
 

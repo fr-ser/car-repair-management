@@ -73,11 +73,17 @@ describe('Diagnostics user e2e', () => {
       '/api/articles',
       '/api/documents',
       '/api/documents/1',
+      '/api/documents/1/pdf',
       '/api/documents/by-order/1',
     ]) {
       await app.asDiagnostics().get(path).expectStatus(403);
       await app.asDiagnostics().head(path).expectStatus(403);
     }
+    await app
+      .asDiagnostics()
+      .post('/api/documents/bulk-pdf')
+      .withBody({ ids: [1] })
+      .expectStatus(403);
   });
 
   it('may not create, change or delete data', async () => {
@@ -106,16 +112,6 @@ describe('Diagnostics user e2e', () => {
 
     const unchanged = await app.prisma.client.findMany();
     expect(unchanged).toEqual([client]);
-  });
-
-  it('gets the PDF files, which MCP does not offer', async () => {
-    // validation runs after the guards, so a 400 or 404 proves the role was accepted
-    await app
-      .asDiagnostics()
-      .post('/api/documents/bulk-pdf')
-      .withBody({ ids: ['not-a-number'] })
-      .expectStatus(400);
-    await app.asDiagnostics().get('/api/documents/1/pdf').expectStatus(404);
   });
 
   it('rejects a login cookie with the earlier name of the role', async () => {

@@ -141,7 +141,7 @@ The separation is about the intended use: Claude Code can connect over MCP too, 
 
 **Date:** 2026-12-31
 
-**Decision:** The diagnostics user may only call the endpoints that name its role: the debug endpoints, and the PDF files, which MCP does not offer.
+**Decision:** The diagnostics user may only call the endpoints that name its role: the debug endpoints, which MCP does not offer.
 All other endpoints are closed to it, and it can no longer connect AI assistants.
 It was called "read-only user" before, its role `readonly` and its variables `READONLY_*`; they are now named after its purpose, `diagnostics` and `DIAGNOSTICS_*`.
 
