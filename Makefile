@@ -27,7 +27,7 @@ start-fe: ## start FE locally
 # this command is used by playwright to start all services for testing
 start-playwright-services:
 	@$(MAKE) --directory backend setup-clean-test-database
-	cd backend && npx dotenv -e .env.test tsx prisma/seed/playwright.ts
+	cd backend && npx dotenv-cli -e .env.test tsx prisma/seed/playwright.ts
 	cd backend && DISABLE_REQUEST_LOGGING=false CONFIG_PATH=.env.test node dist/main
 
 lint-all: ## run linting across root, backend, and frontend
@@ -47,7 +47,7 @@ test-all: ## run all tests across all levels
 	@$(MAKE) test-e2e
 
 test-e2e: ## run playwright e2e tests
-	cd backend && npx dotenv -e .env.test prisma generate
+	cd backend && npx dotenv-cli -e .env.test prisma generate
 	cd frontend && npm run build -- --mode test
 	cd backend && npm run build
 	npm run test:e2e
@@ -61,7 +61,7 @@ test-e2e-dev: ## run playwright UI tests against the running development instanc
 build-all: ## build backend and frontend for production
 	@# Vite bakes the VITE_* values of frontend/.env.production into the bundle at build time.
 	@test -f frontend/.env.production || (echo "frontend/.env.production not found!" && exit 1)
-	cd backend && npx dotenv -e .env.test prisma generate
+	cd backend && npx dotenv-cli -e .env.test prisma generate
 	cd backend && npm run build
 	cd frontend && npm run build
 	mkdir -p backend/dist/static

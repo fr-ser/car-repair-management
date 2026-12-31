@@ -37,7 +37,7 @@ When you notice a difference between the current configurations and the summary 
 - The Nest logger prints nothing in tests (`src/test-setup.ts`); spy on `Logger.prototype` only to assert on log calls.
 - Test file pattern: `**/*.{spec,e2e-spec}.[jt]s`
 - E2e tests require `--no-file-parallelism` flag
-- `.env.test` is loaded by the npm scripts (`dotenv -e .env.test`), not by the Vitest config: run tests through `npm run test:unit` / `npm run test:e2e` or prefix `npx dotenv -e .env.test --` (see below).
+- `.env.test` is loaded by the npm scripts (`dotenv-cli -e .env.test`), not by the Vitest config: run tests through `npm run test:unit` / `npm run test:e2e` or prefix `npx dotenv-cli -e .env.test --` (see below).
 - **Backend e2e tests** (`test/*.e2e-spec.ts`) call `setupTestApp()` from `test/helpers.ts` once inside their `describe`.
   It starts the app, points pactum at it, empties the database before each test (`{ resetDb: false }` skips that) and closes the app afterwards.
   Use `app.asUser()` / `app.asAdministration()` / `app.asReadOnly()` for a pactum request with the login cookie of that role, `pactum.spec()` for an anonymous one, and `app.prisma`, `app.env(name)` and `app.get(Service)` for everything else.
@@ -65,10 +65,10 @@ When you notice a difference between the current configurations and the summary 
 
 ```bash
 # Backend unit (single file)
-cd backend && npx dotenv -e .env.test -- vitest run src/path/to/file.spec.ts
+cd backend && npx dotenv-cli -e .env.test -- vitest run src/path/to/file.spec.ts
 
 # Backend e2e (single file; needs a migrated test DB: make setup-clean-test-database)
-cd backend && npx dotenv -e .env.test -- vitest run test/auth.e2e-spec.ts --no-file-parallelism
+cd backend && npx dotenv-cli -e .env.test -- vitest run test/auth.e2e-spec.ts --no-file-parallelism
 
 # Backend all tests (lint, type check, unit, e2e)
 cd backend && make test
