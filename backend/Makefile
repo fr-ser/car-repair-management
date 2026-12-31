@@ -16,10 +16,10 @@ start: ## starts the BE server (output is also appended to the dev log file)
 
 setup-clean-test-database: ## (re)create a clean test database
 	rm -f test.db
-	npx dotenv -e .env.test prisma migrate dev
+	npx dotenv-cli -e .env.test prisma migrate dev
 
 test: ## runs all tests
-	npx dotenv -e .env.test prisma generate
+	npx dotenv-cli -e .env.test prisma generate
 	npm run test:unit
 	npm run lint
 	npx tsc --noEmit
@@ -27,10 +27,10 @@ test: ## runs all tests
 	npm run test:e2e
 
 run-prisma-studio: ## start prisma studio
-	npx dotenv -e .env.development prisma studio
+	npx dotenv-cli -e .env.development prisma studio
 
 db-create-migration: ## create prisma client and migrate DB
-	npx dotenv -e $${CONFIG_PATH:-.env.development} prisma migrate dev
+	npx dotenv-cli -e $${CONFIG_PATH:-.env.development} prisma migrate dev
 
 # Login cookie of the trigger commands (ignored by git)
 SESSION_COOKIE_FILE := car-repair-session.txt
@@ -58,8 +58,8 @@ task-dyndns: _login ## manually trigger the dynamic DNS update (requires running
 
 db-init: ## initialise a new dev database
 	rm -f ./dev.db
-	npx dotenv -e .env.development prisma migrate dev
-	npx dotenv -e .env.development tsx prisma/seed/dev.ts
+	npx dotenv-cli -e .env.development prisma migrate dev
+	npx dotenv-cli -e .env.development tsx prisma/seed/dev.ts
 
 generate-pdf-snapshots: ## generate PDF snapshot files for tests
-	npx dotenv -e .env.test tsx src/documents/generate-snapshot-pdfs.ts
+	npx dotenv-cli -e .env.test tsx src/documents/generate-snapshot-pdfs.ts
