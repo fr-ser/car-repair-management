@@ -282,6 +282,7 @@ On the production machine, the file is `~/apps/car-repair/dist/build-info.txt` (
 Migrations never run on application startup, but every upgrade runs the pending ones, so there is no separate release variant for them.
 `make deploy-upload` uploads `backend/prisma/migrations/` next to the build.
 An upgrade stops production, backs up the database (see below), and copies it to `next-production.db` in the [data folder](#data-folder).
+Before it stops, the app finishes the running requests (for at most 10 seconds) and closes the database, so the stop does not interrupt what a user is saving.
 It then runs the pending migrations on that copy with `scripts/1970-01-01-migrate.js`.
 Without pending migrations it deletes the copy, and the live database stays as it is.
 Otherwise it checks the copy with SQLite's integrity and foreign key checks, and puts it in place of the live database, which becomes `backup-production.db`.

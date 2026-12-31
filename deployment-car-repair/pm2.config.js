@@ -10,6 +10,8 @@ module.exports = {
       name: 'car-repair',
       script: './dist/main.js',
       cwd: '../car-repair/',
+      // longer than SHUTDOWN_TIMEOUT in backend/src/common/shutdown.ts, in which the app finishes its requests
+      kill_timeout: 15_000,
       error_file: logFile,
       out_file: logFile,
       // these take precedence over the .env file
