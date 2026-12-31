@@ -33,4 +33,21 @@ describe('useCarForm', () => {
       clientId: 4,
     });
   });
+
+  it('shows missing and invalid fields until they are changed', () => {
+    const { result } = renderHook(() => useCarForm());
+    act(() => {
+      result.current.onFormInputChange('model', 'Golf');
+      result.current.onFormInputChange('tires', '195');
+    });
+
+    act(() => expect(() => result.current.getPayload()).toThrow());
+    const { licensePlate, model, tires } = result.current.formData;
+    expect(licensePlate.errorMessage).toBeDefined();
+    expect(model.errorMessage).toBeUndefined();
+    expect(tires.errorMessage).toContain('195/60 R16 93H');
+
+    act(() => result.current.onFormInputChange('tires', '195/60 R16 93H'));
+    expect(result.current.formData.tires.errorMessage).toBeUndefined();
+  });
 });

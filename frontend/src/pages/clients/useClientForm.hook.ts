@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import useFormState from '@/src/hooks/useFormState';
 import { BackendClient } from '@/src/types/backend-contracts';
 import { ClientForm, CreateClientRequest } from '@/src/types/clients';
+import { withErrors } from '@/src/utils/forms';
+
+const EMAIL_FORMAT = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
 
 function getFormFromClient(data?: BackendClient): ClientForm {
   return {
@@ -54,32 +57,22 @@ export function useClientForm(data?: BackendClient) {
     (field: keyof ClientForm, value: string) => {
       setFormData((prev) => ({
         ...prev,
-        [field]: { ...prev[field], value },
+        [field]: { ...prev[field], value, errorMessage: undefined },
       }));
     },
     [setFormData],
   );
 
+  /** Shows the errors in the form and returns whether there are none */
   const validate = React.useCallback((): boolean => {
-    let isValid = true;
-    Object.entries(formData).forEach(([fieldName, field]) => {
-      field.errorMessage = undefined;
-      switch (fieldName) {
-        case 'email':
-          if (
-            field.value &&
-            !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(field.value)
-          ) {
-            field.errorMessage = t('clients.invalidEmail');
-            isValid = false;
-          }
-          break;
-        default:
-          break;
-      }
-    });
-    return isValid;
-  }, [formData, t]);
+    const errors: Partial<Record<keyof ClientForm, string>> = {};
+    const email = formData.email.value;
+    if (email && !EMAIL_FORMAT.test(email)) {
+      errors.email = t('clients.invalidEmail');
+    }
+    setFormData(withErrors(formData, errors));
+    return Object.keys(errors).length === 0;
+  }, [formData, setFormData, t]);
 
   const getPayload = React.useCallback((): CreateClientRequest => {
     const isValid = validate();

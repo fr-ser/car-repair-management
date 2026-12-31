@@ -16,8 +16,6 @@ import Divider from '@mui/material/Divider';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +23,8 @@ import { useTranslation } from 'react-i18next';
 import DecimalInput from '@/src/components/DecimalTextField';
 import DraftBanner from '@/src/components/DraftBanner';
 import DuplicateWarning from '@/src/components/DuplicateWarning';
+import FormDatePicker from '@/src/components/FormDatePicker';
+import FormTextField from '@/src/components/FormTextField';
 import SectionTitle from '@/src/components/SectionTitle';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
@@ -36,7 +36,6 @@ import { useCarForm } from '@/src/pages/cars/useCarForm.hook';
 import OrdersCard from '@/src/pages/clients/components/OrdersCard';
 import * as apiService from '@/src/services/backend-service';
 import { clientListLabel } from '@/src/utils/clients';
-import { MAX_DATE, MIN_DATE } from '@/src/utils/dates';
 
 import OwnerCard from './OwnerCard';
 
@@ -190,57 +189,39 @@ export default function CarDetailsModal({
                     <SectionTitle>{t('cars.sections.general')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 3 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.licensePlate')}
-                          required={!!formData.licensePlate.required}
-                          value={formData.licensePlate.value}
-                          onChange={(e) =>
-                            onFormInputChange('licensePlate', e.target.value)
+                          field={formData.licensePlate}
+                          onChange={(value) =>
+                            onFormInputChange('licensePlate', value)
                           }
-                          error={!!formData.licensePlate.errorMessage}
-                          helperText={formData.licensePlate.errorMessage}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 3 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.manufacturer')}
-                          required={!!formData.manufacturer.required}
-                          value={formData.manufacturer.value}
-                          onChange={(e) =>
-                            onFormInputChange('manufacturer', e.target.value)
+                          field={formData.manufacturer}
+                          onChange={(value) =>
+                            onFormInputChange('manufacturer', value)
                           }
-                          error={!!formData.manufacturer.errorMessage}
-                          helperText={formData.manufacturer.errorMessage}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 3 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.model')}
-                          required={!!formData.model.required}
-                          value={formData.model.value}
-                          onChange={(e) =>
-                            onFormInputChange('model', e.target.value)
+                          field={formData.model}
+                          onChange={(value) =>
+                            onFormInputChange('model', value)
                           }
-                          error={!!formData.model.errorMessage}
-                          helperText={formData.model.errorMessage}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 3 }}>
-                        <DatePicker
-                          minDate={MIN_DATE}
-                          maxDate={MAX_DATE}
+                        <FormDatePicker
                           label={t('cars.firstRegistration')}
-                          value={formData.firstRegistration.value}
-                          onChange={(newValue) =>
-                            onFormInputChange(
-                              'firstRegistration',
-                              newValue?.toDate() || null,
-                            )
+                          field={formData.firstRegistration}
+                          onChange={(value) =>
+                            onFormInputChange('firstRegistration', value)
                           }
-                          slotProps={{ textField: { fullWidth: true } }}
                         />
                       </Grid>
                     </Grid>
@@ -250,56 +231,41 @@ export default function CarDetailsModal({
                     <SectionTitle>{t('cars.sections.technical')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 4 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.engineCapacity')}
-                          required={!!formData.engineCapacity.required}
-                          value={formData.engineCapacity.value}
-                          onChange={(e) =>
-                            onFormInputChange('engineCapacity', e.target.value)
+                          field={formData.engineCapacity}
+                          onChange={(value) =>
+                            onFormInputChange('engineCapacity', value)
                           }
-                          error={!!formData.engineCapacity.errorMessage}
-                          helperText={formData.engineCapacity.errorMessage}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 4 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.enginePower')}
-                          required={!!formData.enginePower.required}
-                          value={formData.enginePower.value}
-                          onChange={(e) =>
-                            onFormInputChange('enginePower', e.target.value)
+                          field={formData.enginePower}
+                          onChange={(value) =>
+                            onFormInputChange('enginePower', value)
                           }
-                          error={!!formData.enginePower.errorMessage}
-                          helperText={formData.enginePower.errorMessage}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 4 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.fuelType')}
-                          required={!!formData.fuelType.required}
-                          value={formData.fuelType.value}
-                          onChange={(e) =>
-                            onFormInputChange('fuelType', e.target.value)
+                          field={formData.fuelType}
+                          onChange={(value) =>
+                            onFormInputChange('fuelType', value)
                           }
-                          error={!!formData.fuelType.errorMessage}
-                          helperText={formData.fuelType.errorMessage}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 4 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           id="tires"
                           label={t('cars.tires')}
                           placeholder="265/60 R18 110H"
-                          value={formData.tires.value}
-                          onChange={(e) =>
-                            onFormInputChange('tires', e.target.value)
+                          field={formData.tires}
+                          onChange={(value) =>
+                            onFormInputChange('tires', value)
                           }
-                          error={!!formData.tires.errorMessage}
-                          helperText={formData.tires.errorMessage}
                         />
                       </Grid>
                     </Grid>
@@ -309,55 +275,37 @@ export default function CarDetailsModal({
                     <SectionTitle>{t('cars.sections.other')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 4 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.vin')}
-                          required={!!formData.vin.required}
-                          value={formData.vin.value}
-                          onChange={(e) =>
-                            onFormInputChange('vin', e.target.value)
-                          }
-                          error={!!formData.vin.errorMessage}
-                          helperText={formData.vin.errorMessage}
+                          field={formData.vin}
+                          onChange={(value) => onFormInputChange('vin', value)}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 2 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.documentField2')}
-                          required={!!formData.documentField2.required}
-                          value={formData.documentField2.value}
-                          onChange={(e) =>
-                            onFormInputChange('documentField2', e.target.value)
+                          field={formData.documentField2}
+                          onChange={(value) =>
+                            onFormInputChange('documentField2', value)
                           }
-                          error={!!formData.documentField2.errorMessage}
-                          helperText={formData.documentField2.errorMessage}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 2 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.documentField3')}
-                          required={!!formData.documentField3.required}
-                          value={formData.documentField3.value}
-                          onChange={(e) =>
-                            onFormInputChange('documentField3', e.target.value)
+                          field={formData.documentField3}
+                          onChange={(value) =>
+                            onFormInputChange('documentField3', value)
                           }
-                          error={!!formData.documentField3.errorMessage}
-                          helperText={formData.documentField3.errorMessage}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 4 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.color')}
-                          required={!!formData.color.required}
-                          value={formData.color.value}
-                          onChange={(e) =>
-                            onFormInputChange('color', e.target.value)
+                          field={formData.color}
+                          onChange={(value) =>
+                            onFormInputChange('color', value)
                           }
-                          error={!!formData.color.errorMessage}
-                          helperText={formData.color.errorMessage}
                         />
                       </Grid>
                     </Grid>
@@ -377,18 +325,12 @@ export default function CarDetailsModal({
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 6 }}>
-                        <DatePicker
-                          minDate={MIN_DATE}
-                          maxDate={MAX_DATE}
+                        <FormDatePicker
                           label={t('cars.timingBeltDate')}
-                          value={formData.timingBeltDate.value}
-                          onChange={(newValue) =>
-                            onFormInputChange(
-                              'timingBeltDate',
-                              newValue?.toDate() || null,
-                            )
+                          field={formData.timingBeltDate}
+                          onChange={(value) =>
+                            onFormInputChange('timingBeltDate', value)
                           }
-                          slotProps={{ textField: { fullWidth: true } }}
                         />
                       </Grid>
                     </Grid>
@@ -408,18 +350,12 @@ export default function CarDetailsModal({
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 6 }}>
-                        <DatePicker
-                          minDate={MIN_DATE}
-                          maxDate={MAX_DATE}
+                        <FormDatePicker
                           label={t('cars.oilChangeDate')}
-                          value={formData.oilChangeDate.value}
-                          onChange={(newValue) =>
-                            onFormInputChange(
-                              'oilChangeDate',
-                              newValue?.toDate() || null,
-                            )
+                          field={formData.oilChangeDate}
+                          onChange={(value) =>
+                            onFormInputChange('oilChangeDate', value)
                           }
-                          slotProps={{ textField: { fullWidth: true } }}
                         />
                       </Grid>
                     </Grid>
@@ -429,33 +365,23 @@ export default function CarDetailsModal({
                     <SectionTitle>{t('cars.sections.inspection')}</SectionTitle>
                     <Grid container spacing={3}>
                       <Grid size={{ xs: 12, md: 6 }}>
-                        <DatePicker
-                          minDate={MIN_DATE}
-                          maxDate={MAX_DATE}
+                        <FormDatePicker
                           label={t('cars.inspectionDate')}
-                          value={formData.inspectionDate.value}
-                          onChange={(newValue) =>
-                            onFormInputChange(
-                              'inspectionDate',
-                              newValue?.toDate() || null,
-                            )
+                          field={formData.inspectionDate}
+                          onChange={(value) =>
+                            onFormInputChange('inspectionDate', value)
                           }
-                          slotProps={{ textField: { fullWidth: true } }}
                         />
                       </Grid>
                       <Grid size={{ xs: 12, md: 6 }}>
-                        <TextField
-                          fullWidth
+                        <FormTextField
                           label={t('cars.comment')}
                           multiline
                           rows={3}
-                          required={!!formData.comment.required}
-                          value={formData.comment.value}
-                          onChange={(e) =>
-                            onFormInputChange('comment', e.target.value)
+                          field={formData.comment}
+                          onChange={(value) =>
+                            onFormInputChange('comment', value)
                           }
-                          error={!!formData.comment.errorMessage}
-                          helperText={formData.comment.errorMessage}
                         />
                       </Grid>
                     </Grid>
