@@ -22,17 +22,20 @@ describe('fail2ban status e2e', () => {
       });
   });
 
-  it('is only available to the administration and read-only users', async () => {
+  it('is only available to the administration and diagnostics users', async () => {
     await pactum.spec().get('/api/fail2ban/status').expectStatus(401);
     await app.asUser().get('/api/fail2ban/status').expectStatus(403);
-    await app.asReadOnly().get('/api/fail2ban/status').expectStatus(200);
+    await app.asDiagnostics().get('/api/fail2ban/status').expectStatus(200);
   });
 
-  it('accepts the read-only Basic auth', async () => {
+  it('accepts the Basic auth of the diagnostics user', async () => {
     await pactum
       .spec()
       .get('/api/fail2ban/status')
-      .withAuth(app.env('READONLY_USERNAME'), app.env('READONLY_PASSWORD'))
+      .withAuth(
+        app.env('DIAGNOSTICS_USERNAME'),
+        app.env('DIAGNOSTICS_PASSWORD'),
+      )
       .expectStatus(200);
   });
 });

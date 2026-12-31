@@ -84,16 +84,16 @@ class EnvironmentVariables {
   @IsString()
   declare ADMINISTRATION_PASSWORD?: string;
 
-  // Optional diagnostics login, which may only read data (see READ_ONLY_ROLE)
+  // Optional diagnostics user, which may only read data (see DIAGNOSTICS_ROLE)
   @IsOptional()
   @IsNotEmpty()
   @IsString()
-  declare READONLY_USERNAME?: string;
+  declare DIAGNOSTICS_USERNAME?: string;
 
   @IsOptional()
   @IsNotEmpty()
   @IsString()
-  declare READONLY_PASSWORD?: string;
+  declare DIAGNOSTICS_PASSWORD?: string;
 
   @IsTrueString()
   BLOCK_NON_BROWSERS = false;
@@ -198,10 +198,11 @@ export function validate(config: Record<string, unknown>) {
     );
   }
   if (
-    !validatedConfig.READONLY_USERNAME !== !validatedConfig.READONLY_PASSWORD
+    !validatedConfig.DIAGNOSTICS_USERNAME !==
+    !validatedConfig.DIAGNOSTICS_PASSWORD
   ) {
     throw new Error(
-      'READONLY_USERNAME and READONLY_PASSWORD must be set together',
+      'DIAGNOSTICS_USERNAME and DIAGNOSTICS_PASSWORD must be set together',
     );
   }
   if (!validatedConfig.DYNDNS_API_KEY !== !validatedConfig.DYNDNS_HOST) {
@@ -219,11 +220,11 @@ export function validate(config: Record<string, unknown>) {
   const userNames = [
     validatedConfig.USERNAME,
     validatedConfig.ADMINISTRATION_USERNAME,
-    validatedConfig.READONLY_USERNAME,
+    validatedConfig.DIAGNOSTICS_USERNAME,
   ].filter((userName) => userName !== undefined);
   if (new Set(userNames).size !== userNames.length) {
     throw new Error(
-      'USERNAME, ADMINISTRATION_USERNAME and READONLY_USERNAME must differ',
+      'USERNAME, ADMINISTRATION_USERNAME and DIAGNOSTICS_USERNAME must differ',
     );
   }
   return validatedConfig;

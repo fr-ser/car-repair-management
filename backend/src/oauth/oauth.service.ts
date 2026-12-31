@@ -1,16 +1,11 @@
-import {
-  ForbiddenException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, createHmac, randomBytes } from 'crypto';
 
 import { OAuthGrant } from '@/src/generated/prisma/client';
 
-import { AuthenticatedUser, READ_ONLY_ROLE, Role } from '@/src/auth/auth.dto';
+import { AuthenticatedUser, DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { safeCompare } from '@/src/auth/basic-auth';
 import { isLoopbackUrl } from '@/src/config';
@@ -52,8 +47,6 @@ type AuthorizationCode = {
 
 const sha256 = (value: string) => createHash('sha256').update(value);
 const shortId = (id: string) => id.slice(0, 8);
-/** The diagnostics login cannot give an assistant more access than they have */
-const mayAllowWrite = ({ role }: { role: Role }) => role !== READ_ONLY_ROLE;
 const randomToken = () => randomBytes(32).toString('base64url');
 
 /**
@@ -129,7 +122,6 @@ export class OAuthService {
       redirectHost: new URL(dto.redirect_uri).hostname,
       userName: user.userName,
       cancelUrl: this.redirectUrl(dto, { error: 'access_denied' }),
-      canAllowWrite: mayAllowWrite(user),
     };
   }
 
@@ -139,10 +131,6 @@ export class OAuthService {
     user: AuthenticatedUser,
   ): Promise<string> {
     await this.checkRequest(dto);
-    const canWrite = dto.allowWrite ?? false;
-    if (canWrite && !mayAllowWrite(user)) {
-      throw new ForbiddenException('Read-only user may not allow changes');
-    }
 
     const now = Date.now();
     for (const [code, { expiresAt }] of this.codes) {
@@ -154,7 +142,7 @@ export class OAuthService {
       redirectUri: dto.redirect_uri,
       codeChallenge: dto.code_challenge,
       userName: user.userName,
-      canWrite,
+      canWrite: dto.allowWrite ?? false,
       expiresAt: now + AUTHORIZATION_CODE_LIFETIME_MS,
     });
     return this.redirectUrl(dto, { code });
@@ -192,7 +180,7 @@ export class OAuthService {
         exp: payload.exp,
       },
       connection: { id: grant.id, clientName: grant.clientName },
-      canWrite: this.canWrite(grant),
+      canWrite: grant.canWrite,
     };
   }
 
@@ -208,7 +196,7 @@ export class OAuthService {
         shortId: shortId(grant.id),
         clientName: grant.clientName,
         userName: grant.userName,
-        canWrite: this.canWrite(grant),
+        canWrite: grant.canWrite,
         createdAt: grant.createdAt,
         lastUsedAt: grant.lastUsedAt,
       }));
@@ -343,23 +331,18 @@ export class OAuthService {
       token_type: 'Bearer',
       expires_in: ACCESS_TOKEN_LIFETIME_S,
       refresh_token: refreshToken,
-      scope: (this.canWrite(grant) ? ALL_SCOPES : [READ_SCOPE]).join(' '),
+      scope: (grant.canWrite ? ALL_SCOPES : [READ_SCOPE]).join(' '),
     };
   }
 
-  /** The role counts as well, as the username may have become that of the diagnostics login since */
-  private canWrite(grant: OAuthGrant): boolean {
-    const user = this.authService.findUser(grant.userName);
-    return grant.canWrite && user !== undefined && mayAllowWrite(user);
-  }
-
-  /** The user of the grant, unless it expired or their password changed since */
+  /** The user of the grant, unless it expired, their password changed since, or it is the diagnostics user, who may not use MCP */
   private activeUser(grant: OAuthGrant) {
     if (grant.expiresAt < new Date()) return undefined;
     if (this.credentialsHash(grant.userName) !== grant.credentialsHash) {
       return undefined;
     }
-    return this.authService.findUser(grant.userName);
+    const user = this.authService.findUser(grant.userName);
+    return user?.role === DIAGNOSTICS_ROLE ? undefined : user;
   }
 
   private credentialsHash(userName: string): string | undefined {

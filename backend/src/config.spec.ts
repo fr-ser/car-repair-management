@@ -13,13 +13,25 @@ describe('validate config', () => {
         ...env,
         ADMINISTRATION_USERNAME: undefined,
         ADMINISTRATION_PASSWORD: undefined,
-        READONLY_USERNAME: undefined,
-        READONLY_PASSWORD: undefined,
+        DIAGNOSTICS_USERNAME: undefined,
+        DIAGNOSTICS_PASSWORD: undefined,
       }),
     ).not.toThrow();
   });
 
-  it.each(['ADMINISTRATION_PASSWORD', 'READONLY_PASSWORD'])(
+  it('still starts with the earlier names of the diagnostics variables', () => {
+    expect(() =>
+      validate({
+        ...env,
+        DIAGNOSTICS_USERNAME: undefined,
+        DIAGNOSTICS_PASSWORD: undefined,
+        READONLY_USERNAME: 'reader',
+        READONLY_PASSWORD: 'secret',
+      }),
+    ).not.toThrow();
+  });
+
+  it.each(['ADMINISTRATION_PASSWORD', 'DIAGNOSTICS_PASSWORD'])(
     'requires the username together with %s',
     (name) => {
       expect(() => validate({ ...env, [name]: undefined })).toThrow(
@@ -30,8 +42,8 @@ describe('validate config', () => {
 
   it.each([
     ['ADMINISTRATION_USERNAME', 'USERNAME'],
-    ['READONLY_USERNAME', 'USERNAME'],
-    ['READONLY_USERNAME', 'ADMINISTRATION_USERNAME'],
+    ['DIAGNOSTICS_USERNAME', 'USERNAME'],
+    ['DIAGNOSTICS_USERNAME', 'ADMINISTRATION_USERNAME'],
   ])('rejects %s equal to %s', (name, other) => {
     expect(() => validate({ ...env, [name]: env[other] })).toThrow(
       'must differ',

@@ -13,7 +13,7 @@ import { createHash, randomBytes } from 'crypto';
 import pactum from 'pactum';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { READ_ONLY_ROLE } from '@/src/auth/auth.dto';
+import { DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import { TokenResponse } from '@/src/oauth/oauth.dto';
@@ -1373,7 +1373,6 @@ describe('MCP with OAuth e2e', () => {
           redirectHost: 'claude.ai',
           userName: app.env('USERNAME'),
           cancelUrl: `${CLAUDE_REDIRECT}?error=access_denied&state=some-state&iss=${encodeURIComponent(BASE_URL)}`,
-          canAllowWrite: true,
         });
     });
 
@@ -1386,23 +1385,23 @@ describe('MCP with OAuth e2e', () => {
         .expectStatus(401);
     });
 
-    it('is open to every role', async () => {
+    it('is open to the workshop and the administration', async () => {
       const clientId = await register();
-      await approve(clientId, app.asReadOnly());
+      await approve(clientId, app.asUser());
       await approve(clientId, app.asAdministration());
     });
 
-    it('does not let the read-only user allow changes', async () => {
+    it('is not open to the diagnostics user', async () => {
       const clientId = await register();
       await app
-        .asReadOnly()
+        .asDiagnostics()
         .get('/api/oauth/authorization')
         .withQueryParams(authorizationRequest(clientId))
-        .expectJsonLike({ canAllowWrite: false });
+        .expectStatus(403);
       await app
-        .asReadOnly()
+        .asDiagnostics()
         .post('/api/oauth/authorization')
-        .withBody({ ...authorizationRequest(clientId), allowWrite: true })
+        .withBody(authorizationRequest(clientId))
         .expectStatus(403);
     });
 
@@ -1545,21 +1544,17 @@ describe('MCP with OAuth e2e', () => {
       await refresh(clientId, tokens.refresh_token).expectStatus(400);
     });
 
-    it('ends the write access when the user becomes read-only', async () => {
-      const { clientId, tokens } = await connect({ allowWrite: true });
+    it('disconnects an assistant that the diagnostics user connected in earlier versions', async () => {
+      const { clientId, tokens } = await connect();
       const authService = app.get(AuthService);
       const user = authService.findUser(app.env('USERNAME'))!;
       vi.spyOn(authService, 'findUser').mockReturnValue({
         ...user,
-        role: READ_ONLY_ROLE,
+        role: DIAGNOSTICS_ROLE,
       });
 
-      const listed = await listTools(tokens.access_token).expectStatus(200);
-      expect(String(listed.body)).toContain('search_clients');
-      expect(String(listed.body)).not.toContain('create_client');
-      await refresh(clientId, tokens.refresh_token).expectJsonLike({
-        scope: 'read',
-      });
+      await listTools(tokens.access_token).expectStatus(401);
+      await refresh(clientId, tokens.refresh_token).expectStatus(400);
     });
 
     it('disconnects the assistant when the password of the user changes', async () => {
@@ -1676,8 +1671,8 @@ describe('MCP with OAuth e2e', () => {
       // also not the user who connected it
       await app.asUser().get(path).expectStatus(403);
       await app.asUser().delete(connectionPath).expectStatus(403);
-      await app.asReadOnly().get(path).expectStatus(403);
-      await app.asReadOnly().delete(connectionPath).expectStatus(403);
+      await app.asDiagnostics().get(path).expectStatus(403);
+      await app.asDiagnostics().delete(connectionPath).expectStatus(403);
 
       await listTools(tokens.access_token).expectStatus(200);
     });

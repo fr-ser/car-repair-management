@@ -1,6 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { Roles } from '@/src/auth/auth.decorator';
+import { ALL_ROLES } from '@/src/auth/auth.dto';
 import { MCP_URL_PATH } from '@/src/oauth/oauth.constants';
 
 export type AppInfo = {
@@ -11,6 +13,7 @@ export type AppInfo = {
 };
 
 @Controller('app-info')
+@Roles(...ALL_ROLES)
 export class AppInfoController {
   constructor(private configService: ConfigService) {}
 

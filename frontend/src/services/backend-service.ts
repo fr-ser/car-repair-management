@@ -62,8 +62,8 @@ export async function signIn(userName: string, password: string) {
   }
 }
 
-/** The roles of the backend (see the README): the workshop, the administration and the diagnostics login */
-export type UserRole = 'user' | 'administration' | 'readonly';
+/** The roles of the backend (see the README): the workshop, the administration and the diagnostics user */
+export type UserRole = 'user' | 'administration' | 'diagnostics';
 
 export type CurrentUser = { userName: string; role: UserRole };
 
@@ -492,8 +492,6 @@ export type AssistantAccessRequest = {
   userName: string;
   /** Leads back to the assistant without access */
   cancelUrl: string;
-  /** Whether the signed-in user may let the assistant change data */
-  canAllowWrite: boolean;
 };
 
 /** `search` is the query string that the assistant opened the consent page with */

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { Request, Response } from 'express';
@@ -6,7 +6,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_RENEW_THRESHOLD_S } from '@/src/config';
 
-import { AuthenticatedUser, TokenDto } from './auth.dto';
+import { ALL_ROLES, AuthenticatedUser, TokenDto } from './auth.dto';
 import { AuthService } from './auth.service';
 
 @Injectable()
@@ -26,6 +26,9 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   }
 
   async validate(req: Request, user: TokenDto): Promise<AuthenticatedUser> {
+    // a token from before a role was renamed must not count as one of a role without limits
+    if (!ALL_ROLES.includes(user.role)) throw new UnauthorizedException();
+
     const currentTime = Math.floor(Date.now() / 1000);
     const timeUntilExpiry = user.exp - currentTime;
 

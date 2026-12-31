@@ -4,7 +4,7 @@ import { describe, it } from 'vitest';
 
 import {
   ADMINISTRATION_ROLE,
-  READ_ONLY_ROLE,
+  DIAGNOSTICS_ROLE,
   USER_ROLE,
 } from '@/src/auth/auth.dto';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
@@ -27,7 +27,7 @@ describe('User roles e2e', () => {
   it.each([
     ['USERNAME', 'PASSWORD', USER_ROLE],
     ['ADMINISTRATION_USERNAME', 'ADMINISTRATION_PASSWORD', ADMINISTRATION_ROLE],
-    ['READONLY_USERNAME', 'READONLY_PASSWORD', READ_ONLY_ROLE],
+    ['DIAGNOSTICS_USERNAME', 'DIAGNOSTICS_PASSWORD', DIAGNOSTICS_ROLE],
   ])(
     'signs in with %s and returns the role %s',
     async (userNameKey, passwordKey, role) => {

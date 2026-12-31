@@ -8,9 +8,12 @@ import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 
 import { ROLES_KEY } from './auth.decorator';
-import { AuthenticatedUser, Role } from './auth.dto';
+import { AuthenticatedUser, DIAGNOSTICS_ROLE, Role } from './auth.dto';
 
-/** Runs after JwtAuthGuard and keeps all other roles away from endpoints marked with @Roles() */
+/**
+ * Runs after JwtAuthGuard and keeps all other roles away from endpoints marked with @Roles(),
+ * and the diagnostics user away from all endpoints that do not name it there
+ */
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
@@ -20,11 +23,10 @@ export class RolesGuard implements CanActivate {
       ROLES_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (!roles) return true;
-
     const request = context.switchToHttp().getRequest<Request>();
     const user = request.user as AuthenticatedUser | undefined;
-    if (user && roles.includes(user.role)) return true;
+    if (!roles && user?.role !== DIAGNOSTICS_ROLE) return true;
+    if (user && roles?.includes(user.role)) return true;
 
     throw new ForbiddenException('Role may not use this endpoint');
   }

@@ -11,7 +11,8 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 
-import { AllowReadOnly } from '@/src/auth/auth.decorator';
+import { Roles } from '@/src/auth/auth.decorator';
+import { ALL_ROLES } from '@/src/auth/auth.dto';
 
 import {
   BulkPdfDto,
@@ -31,7 +32,7 @@ export class DocumentsController {
   }
 
   @Post('bulk-pdf')
-  @AllowReadOnly() // POST only to send the list of ids; it changes nothing
+  @Roles(...ALL_ROLES) // POST only to send the list of ids; it changes nothing
   async getBulkPdf(@Body() dto: BulkPdfDto, @Res() res: Response) {
     const buffer = await this.documentsService.getBulkPdf(dto.ids);
     res.set({
@@ -53,6 +54,7 @@ export class DocumentsController {
   }
 
   @Get(':id/pdf')
+  @Roles(...ALL_ROLES) // MCP offers the content of a document, but not its file
   async getPdf(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
     const document = await this.documentsService.findOne(id);
     const buffer = await this.documentsService.getPdf(id);

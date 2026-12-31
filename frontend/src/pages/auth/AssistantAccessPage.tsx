@@ -66,29 +66,27 @@ export default function AssistantAccessPage() {
               {t('assistantAccess.login', { userName: request.data.userName })}
             </Permission>
           </List>
-          {request.data.canAllowWrite && (
-            <FormControl sx={{ mt: 1 }}>
-              <FormLabel id="assistant-access-label">
-                {t('assistantAccess.accessLabel')}
-              </FormLabel>
-              <RadioGroup
-                aria-labelledby="assistant-access-label"
-                value={allowWrite ? 'write' : 'read'}
-                onChange={(_, value) => setAllowWrite(value === 'write')}
-              >
-                <FormControlLabel
-                  value="read"
-                  control={<Radio />}
-                  label={t('assistantAccess.accessRead')}
-                />
-                <FormControlLabel
-                  value="write"
-                  control={<Radio />}
-                  label={t('assistantAccess.accessWrite')}
-                />
-              </RadioGroup>
-            </FormControl>
-          )}
+          <FormControl sx={{ mt: 1 }}>
+            <FormLabel id="assistant-access-label">
+              {t('assistantAccess.accessLabel')}
+            </FormLabel>
+            <RadioGroup
+              aria-labelledby="assistant-access-label"
+              value={allowWrite ? 'write' : 'read'}
+              onChange={(_, value) => setAllowWrite(value === 'write')}
+            >
+              <FormControlLabel
+                value="read"
+                control={<Radio />}
+                label={t('assistantAccess.accessRead')}
+              />
+              <FormControlLabel
+                value="write"
+                control={<Radio />}
+                label={t('assistantAccess.accessWrite')}
+              />
+            </RadioGroup>
+          </FormControl>
           <List dense>
             <Permission icon={<CheckIcon color="success" />}>
               {t('assistantAccess.canRead')}

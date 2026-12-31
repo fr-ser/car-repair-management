@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 
-import { AllowReadOnly, Public, Roles } from '@/src/auth/auth.decorator';
+import { Public, Roles } from '@/src/auth/auth.decorator';
 import { ADMINISTRATION_ROLE, AuthenticatedUser } from '@/src/auth/auth.dto';
 
 import { McpEnabledGuard } from './mcp-enabled.guard';
@@ -35,7 +35,7 @@ export class OAuthController {
     return this.oauthService.register(dto);
   }
 
-  /** For the page of the web interface that asks the signed-in user for consent */
+  /** For the page of the web interface that asks the signed-in user for consent; not open to the diagnostics user */
   @Get('authorization')
   describeRequest(
     @OAuthParams(AuthorizationRequestDto) dto: AuthorizationRequestDto,
@@ -48,7 +48,6 @@ export class OAuthController {
   }
 
   @Post('authorization')
-  @AllowReadOnly() // changes no data of the shop, and the assistant may do no more than this user
   async approve(
     @OAuthParams(ApproveRequestDto) dto: ApproveRequestDto,
     @Req() request: Request,

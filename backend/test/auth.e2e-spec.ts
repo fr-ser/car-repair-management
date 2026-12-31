@@ -175,9 +175,9 @@ describe('Auth e2e', () => {
       ]);
     });
 
-    it('does not let the read-only user report the device, as it stores data', async () => {
+    it('does not let the diagnostics user report the device, as it stores data', async () => {
       await app
-        .asReadOnly()
+        .asDiagnostics()
         .post('/api/auth/device')
         .withBody(device)
         .expectStatus(403);
