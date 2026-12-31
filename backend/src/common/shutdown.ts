@@ -1,57 +1,44 @@
 import { Logger } from '@nestjs/common';
-import { Server, ServerResponse } from 'node:http';
+import { Server } from 'node:http';
 import { setTimeout as wait } from 'node:timers/promises';
 
 /** In milliseconds; `kill_timeout` in `pm2.config.js` must be longer, as PM2 kills the app after it. */
 export const SHUTDOWN_TIMEOUT = 10_000;
 
 /**
- * Stops the app without interrupting its work when PM2 (e.g. for a deployment) or the terminal asks it to:
- * the running requests are finished and the database is closed first. Without this, Node.js exits at once,
- * also in the middle of a write.
+ * Finishes the running requests and closes the database when PM2 (e.g. for a deployment) or the terminal stops the app.
+ * Without this, Node.js exits at once, also in the middle of a write.
+ *
+ * `enableShutdownHooks` of Nest is not enough: it has no time limit, so an unused connection of a browser blocks it,
+ * and it does not know the HTTPS server, which `main.ts` starts next to Nest.
  */
 export function registerShutdown(
   servers: Server[],
   close: () => Promise<void>,
   timeout = SHUTDOWN_TIMEOUT,
 ) {
-  // the requests and not the connections, as browsers keep unused connections open
-  const running = new Set<ServerResponse>();
   const logger = new Logger('Shutdown');
   let isStopping = false;
-  let onIdle = () => {};
-
-  for (const server of servers) {
-    // before the listener of the app, which may answer right away
-    server.prependListener('request', (_req, res: ServerResponse) => {
-      running.add(res);
-      if (isStopping) res.setHeader('Connection', 'close');
-      res.once('close', () => {
-        running.delete(res);
-        if (running.size === 0) onIdle();
-      });
-    });
-  }
 
   async function shutDown(signal: NodeJS.Signals) {
     if (isStopping) return;
     isStopping = true;
-    logger.log(`Stopping after ${signal}, running requests: ${running.size}`);
+    logger.log(`Stopping after ${signal}`);
 
-    for (const server of servers) server.close();
-    if (running.size > 0) {
-      for (const res of running) {
-        // so that the browser does not send its next request on this connection
-        if (!res.headersSent) res.setHeader('Connection', 'close');
-      }
-      const idle = new Promise<void>((resolve) => {
-        onIdle = resolve;
-      });
-      await Promise.race([idle, wait(timeout)]);
-      if (running.size > 0)
-        logger.warn(`Stopping with unfinished requests: ${running.size}`);
+    const closed = Promise.all(
+      servers.map((server) => new Promise((done) => server.close(done))),
+    );
+    // server.close() closes only the connections that are idle at that moment, not those that become idle later
+    setInterval(
+      () => servers.forEach((server) => server.closeIdleConnections()),
+      100,
+    );
+    const result = await Promise.race([closed, wait(timeout, 'timeout')]);
+    if (result === 'timeout') {
+      // unfinished requests, or connections that a browser opened without sending a request
+      logger.warn('Stopping with open connections');
+      servers.forEach((server) => server.closeAllConnections());
     }
-    for (const server of servers) server.closeAllConnections();
 
     try {
       await close();

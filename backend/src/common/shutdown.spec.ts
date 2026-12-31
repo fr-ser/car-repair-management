@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { createServer } from 'node:http';
-import { AddressInfo, connect } from 'node:net';
+import { AddressInfo } from 'node:net';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { registerShutdown } from './shutdown';
@@ -42,7 +42,6 @@ describe('registerShutdown', () => {
     await new Promise<void>((resolve) => server.listen(0, resolve));
     return {
       url: `http://localhost:${(server.address() as AddressInfo).port}`,
-      server,
       finish: () => finish(),
     };
   }
@@ -89,18 +88,13 @@ describe('registerShutdown', () => {
     ]);
   });
 
-  it('does not wait for connections without a request', async () => {
-    const { server } = await startServer();
-    const socket = connect((server.address() as AddressInfo).port);
-    await new Promise((resolve) => socket.once('connect', resolve));
-    const disconnected = new Promise((resolve) =>
-      socket.once('close', resolve),
-    );
+  it('does not wait for idle connections that a browser keeps open', async () => {
+    const { url } = await startServer();
+    await (await fetch(url)).text();
 
     await stop('SIGTERM');
 
     expect(events).toEqual(['closed', 'exit 0']);
-    await disconnected;
   });
 
   it('gives up on a request that takes too long', async () => {
@@ -113,9 +107,7 @@ describe('registerShutdown', () => {
 
     expect(events).toEqual(['request started', 'closed', 'exit 0']);
     expect(await response).toBe('aborted');
-    expect(logWarn).toHaveBeenCalledWith(
-      'Stopping with unfinished requests: 1',
-    );
+    expect(logWarn).toHaveBeenCalledWith('Stopping with open connections');
   });
 
   it('closes only once when it gets several signals', async () => {
