@@ -391,7 +391,7 @@ Examples (URL-encode special characters such as `|` as `%7C`):
 Only the administration can run SQL statements against the live database, one at a time:
 
 - in the "SQL" tab of the debug page, which uses `POST /api/sql` (body `{"sql": "SELECT ..."}`)
-- through an [AI assistant](#ai-assistants-over-mcp) that was connected with the administration login, which gets the tool `query_database` for it, e.g. Claude Code
+- through an [AI assistant](#ai-assistants-over-mcp) that was connected with the administration login, which gets the tool `query_database` for it, e.g. Claude Code; it is told to use it only for ad hoc questions, such as a one-off report or a problem in the data, and its other tools for the daily work
 
 The connection is read-only, and the response has at most 1000 rows; `truncated` is `true` if there were more.
 There is no timeout, and a slow query (e.g. a large cross join) blocks the whole app until it finishes.

@@ -766,6 +766,10 @@ describe('MCP with OAuth e2e', () => {
           tools.find(({ name }) => name === 'query_database'),
         ).toMatchObject({
           annotations: { readOnlyHint: true, destructiveHint: false },
+          // assistants learn this only from the description
+          description: expect.stringContaining(
+            'Never use it for the daily work',
+          ),
         });
         await administration.close();
 

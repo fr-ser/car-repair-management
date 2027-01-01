@@ -164,5 +164,6 @@ The diagnostics user can no longer run them; the debug page keeps them for the a
 An assistant over MCP gets its own access instead of a password, which the administration can end at any time, and the log names the assistant for each query.
 
 **Consequences:** This is an exception to ADR-011: one debug tool is an MCP tool.
+It is only for ad hoc questions, such as a one-off report or a problem in the data, never for the daily work, as the tables do not show the rules of the business; its description tells the assistant so.
 A coding assistant that needs SQL has to be connected over MCP with the administration login; the diagnostics user is left for the logs, the fail2ban status and the database overview.
 The assistants of the workshop do not get the tool.
