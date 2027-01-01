@@ -13,13 +13,8 @@ import type { Request, Response } from 'express';
 
 import { describeDevice } from '@/src/common/device';
 
-import { Public, Roles } from './auth.decorator';
-import {
-  ALL_ROLES,
-  AuthenticatedUser,
-  ClientDeviceDto,
-  LoginDto,
-} from './auth.dto';
+import { Public } from './auth.decorator';
+import { AuthenticatedUser, ClientDeviceDto, LoginDto } from './auth.dto';
 import { AuthService } from './auth.service';
 import { markInvalidCredentials } from './invalid-credentials';
 import { LastPageLoadService } from './last-page-load.service';
@@ -58,7 +53,6 @@ export class AuthController {
 
   /** The signed-in user, so the frontend can show what the role may use */
   @Get('me')
-  @Roles(...ALL_ROLES)
   me(@Req() request: Request) {
     const user = request.user as AuthenticatedUser;
     return { userName: user.userName, role: user.role };
@@ -68,7 +62,6 @@ export class AuthController {
    * Logs the device the user works on, which the frontend sends once per page load as soon as a user is signed in,
    * and keeps it as the latest page load of the user for the debug page.
    * A page load rather than the sign-in, so it also covers users whose login cookie is still valid.
-   * It stores data, so the diagnostics user may not call it (the frontend does not send it for that user).
    */
   @HttpCode(204)
   @Post('device')

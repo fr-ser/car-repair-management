@@ -5,9 +5,9 @@ import { createHash, createHmac, randomBytes } from 'crypto';
 
 import { OAuthGrant } from '@/src/generated/prisma/client';
 
-import { AuthenticatedUser, DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
+import { AuthenticatedUser } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
-import { safeCompare } from '@/src/auth/basic-auth';
+import { safeCompare } from '@/src/auth/safe-compare';
 import { GLOBAL_API_PREFIX, isLoopbackUrl } from '@/src/config';
 import { PrismaService } from '@/src/prisma/prisma.service';
 
@@ -375,14 +375,13 @@ export class OAuthService {
     return user ? { grant, user } : undefined;
   }
 
-  /** The user of the grant, unless it expired, their password changed since, or it is the diagnostics user, who may not use MCP */
+  /** The user of the grant, unless it expired, their password changed since or their login was removed */
   private activeUser(grant: OAuthGrant) {
     if (grant.expiresAt < new Date()) return undefined;
     if (this.credentialsHash(grant.userName) !== grant.credentialsHash) {
       return undefined;
     }
-    const user = this.authService.findUser(grant.userName);
-    return user?.role === DIAGNOSTICS_ROLE ? undefined : user;
+    return this.authService.findUser(grant.userName);
   }
 
   private credentialsHash(userName: string): string | undefined {

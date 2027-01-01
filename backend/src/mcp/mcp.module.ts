@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { LogsModule } from '@/src/app-logs/logs.module';
 import { ArticlesModule } from '@/src/articles/articles.module';
 import { CarsModule } from '@/src/cars/cars.module';
 import { ClientsModule } from '@/src/clients/clients.module';
@@ -22,6 +23,7 @@ import { McpService } from './mcp.service';
     CarsModule,
     ClientsModule,
     DocumentsModule,
+    LogsModule,
     OrdersModule,
     SqlQueryModule,
   ],

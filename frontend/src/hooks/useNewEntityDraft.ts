@@ -52,9 +52,7 @@ export default function useNewEntityDraft<T extends object>({
 }: NewEntityDraftOptions<T>) {
   const { data: currentUser } = useCurrentUser();
   const key =
-    isNew && currentUser && currentUser.role !== 'diagnostics'
-      ? draftKey(entity, currentUser.userName)
-      : undefined;
+    isNew && currentUser ? draftKey(entity, currentUser.userName) : undefined;
 
   const startVisit = (): Visit<T> => {
     const olderDraft = key ? loadDraft<T>(key) : undefined;

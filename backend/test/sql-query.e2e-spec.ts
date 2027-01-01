@@ -27,14 +27,6 @@ describe('SQL query e2e', () => {
       .expectStatus(403);
   });
 
-  it('is not available to the diagnostics user', async () => {
-    await app
-      .asDiagnostics()
-      .post('/api/sql')
-      .withBody({ sql: 'SELECT 1' })
-      .expectStatus(403);
-  });
-
   it('returns the columns and rows of a query', async () => {
     await app.prisma.client.create({
       data: { firstName: 'Ada', lastName: 'Lovelace' },

@@ -35,7 +35,7 @@ export class OAuthController {
     return this.oauthService.register(dto);
   }
 
-  /** For the page of the web interface that asks the signed-in user for consent; not open to the diagnostics user */
+  /** For the page of the web interface that asks the signed-in user for consent */
   @Get('authorization')
   describeRequest(
     @OAuthParams(AuthorizationRequestDto) dto: AuthorizationRequestDto,

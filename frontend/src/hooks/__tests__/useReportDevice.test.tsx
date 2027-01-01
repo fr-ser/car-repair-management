@@ -39,18 +39,6 @@ describe('useReportDevice', () => {
     await waitFor(() => expect(reportDevice).toHaveBeenCalledOnce());
   });
 
-  it('does not report the device of the diagnostics user, which may not store it', async () => {
-    vi.mocked(fetchCurrentUser).mockResolvedValue({
-      userName: 'diagnostics',
-      role: 'diagnostics',
-    });
-    setup('/documents');
-    await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalledOnce());
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-
-    expect(reportDevice).not.toHaveBeenCalled();
-  });
-
   it('does not report the device on the login page', async () => {
     setup('/login');
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));

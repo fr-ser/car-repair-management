@@ -12,7 +12,7 @@ It replaces an older application and runs on a Raspberry Pi in the shop, reachab
 - Invoices and offers as PDF, invoices also as ZUGFeRD e-invoices
 - Daily tasks: database and document backups to Dropbox, and emails about the TÜV inspections due this month
 - AI assistants such as Claude can read the data [over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp), and also change it if the user who connects them allows that
-- [User roles](#user-roles) for the workshop, the administration and diagnostics
+- [User roles](#user-roles) for the workshop and the administration
 
 ## Quick start
 
@@ -35,11 +35,9 @@ There is no user table: every login is a username and password in the backend's 
 | -------------- | ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
 | User           | `USERNAME`, `PASSWORD` (required)                    | the workshop                        | use the whole app, except the debug tools                      |
 | Administration | `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD` | whoever maintains the app           | everything the user may, plus the debug page and its endpoints |
-| Diagnostics    | `DIAGNOSTICS_USERNAME`, `DIAGNOSTICS_PASSWORD`       | investigating problems, via the API | use only the debug endpoints without SQL, and change nothing   |
 
-The administration and diagnostics users are optional; each needs both of its variables, and all usernames must differ.
-It is meant for developers and coding assistants with a shell, such as Claude Code, not for the [AI assistants over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp), which use the login of the user who connects them.
-See [deployment-car-repair/README.md](deployment-car-repair/README.md#diagnostics-user) for how to use the API with it.
+The administration user is optional; it needs both of its variables, and the usernames must differ.
+Developers and coding assistants, such as Claude Code, investigate problems of the app with an [AI assistant over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp) that is connected with the administration login.
 
 ## Documentation
 

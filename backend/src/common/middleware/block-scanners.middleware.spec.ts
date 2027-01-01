@@ -3,13 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { blockNonBrowserMiddleware } from './block-scanners.middleware';
 
-const BASIC = (userName: string, password: string) =>
-  `Basic ${Buffer.from(`${userName}:${password}`).toString('base64')}`;
-
 const config = vi.hoisted(() => ({
   BLOCK_NON_BROWSERS: true,
-  DIAGNOSTICS_USERNAME: 'diagnostics',
-  DIAGNOSTICS_PASSWORD: 'secret:with-colon',
   MCP_PUBLIC_URL: undefined as string | undefined,
 }));
 vi.mock('@/src/config', () => ({ getConfig: () => config }));
@@ -36,17 +31,6 @@ describe('blockNonBrowserMiddleware', () => {
 
   it('blocks requests that do not look like a browser', () => {
     run({});
-    expect(status).toHaveBeenCalledWith(401);
-    expect(next).not.toHaveBeenCalled();
-  });
-
-  it('lets requests with Basic auth of the diagnostics user through', () => {
-    run({ authorization: BASIC('diagnostics', 'secret:with-colon') });
-    expect(next).toHaveBeenCalled();
-  });
-
-  it('blocks requests with a wrong password', () => {
-    run({ authorization: BASIC('diagnostics', 'wrong') });
     expect(status).toHaveBeenCalledWith(401);
     expect(next).not.toHaveBeenCalled();
   });

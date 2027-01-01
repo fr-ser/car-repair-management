@@ -70,8 +70,8 @@ morgan.token('res-size', (_req: Request, res: Response) => {
 });
 
 /**
- * The signed-in user, `invalid-credentials` if a username and password were rejected (a failed sign-in or
- * wrong Basic auth), `invalid-token` if a rejected request sent a login cookie (e.g. an expired one), or `-`.
+ * The signed-in user, `invalid-credentials` after a failed sign-in,
+ * `invalid-token` if a rejected request sent a login cookie (e.g. an expired one), or `-`.
  * fail2ban blocks IP addresses after too many `invalid-credentials` lines, so a change of the request line
  * needs the same change in `deployment-car-repair/fail2ban/filter.d/car-repair.conf`.
  * Morgan logs when the response finishes, so the auth guard has set `request.user` by then.

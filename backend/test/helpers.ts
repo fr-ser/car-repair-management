@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 
 import { configureApp } from '@/src/app-setup';
 import { AppModule } from '@/src/app.module';
-import { ADMINISTRATION_ROLE, DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
+import { ADMINISTRATION_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import { PrismaService } from '@/src/prisma/prisma.service';
@@ -32,7 +32,6 @@ export function setupTestApp({ resetDb = true } = {}) {
   let app: INestApplication;
   let userJwt: string;
   let administrationJwt: string;
-  let diagnosticsJwt: string;
 
   const testApp = {
     get: <T>(type: Type<T>): T => app.get(type),
@@ -46,9 +45,6 @@ export function setupTestApp({ resetDb = true } = {}) {
     /** A pactum request with the login cookie of the administration user */
     asAdministration: () =>
       pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, administrationJwt),
-    /** A pactum request with the login cookie of the diagnostics user */
-    asDiagnostics: () =>
-      pactum.spec().withCookies(AUTH_JWT_COOKIE_KEY, diagnosticsJwt),
   };
 
   beforeAll(async () => {
@@ -67,10 +63,6 @@ export function setupTestApp({ resetDb = true } = {}) {
     administrationJwt = await auth.getSignedToken(
       testApp.env('ADMINISTRATION_USERNAME'),
       ADMINISTRATION_ROLE,
-    );
-    diagnosticsJwt = await auth.getSignedToken(
-      testApp.env('DIAGNOSTICS_USERNAME'),
-      DIAGNOSTICS_ROLE,
     );
   });
 

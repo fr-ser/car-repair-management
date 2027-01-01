@@ -33,9 +33,8 @@ describe('Logs e2e', () => {
     await pactum.spec().get('/api/logs').expectStatus(401);
   });
 
-  it('is only available to the administration and diagnostics users', async () => {
+  it('is only available to the administration', async () => {
     await app.asUser().get('/api/logs').expectStatus(403);
-    await app.asDiagnostics().get('/api/logs').expectStatus(200);
   });
 
   it('returns the whole log as plain text without color codes', async () => {
