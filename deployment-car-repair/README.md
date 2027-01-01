@@ -388,10 +388,15 @@ Examples (URL-encode special characters such as `|` as `%7C`):
 
 ## Querying the database without SSH
 
-The "SQL" tab of the debug page runs one SQL statement against the live database through `POST /api/sql` (body `{"sql": "SELECT ..."}`).
-The connection is read-only, and the response has at most 1000 rows; `truncated` is `true` if there were more.
+Only the administration can run SQL statements against the live database, one at a time:
 
-The "Aktivität" tab shows two tables, also available as JSON with UTC timestamps:
+- in the "SQL" tab of the debug page, which uses `POST /api/sql` (body `{"sql": "SELECT ..."}`)
+- through an [AI assistant](#ai-assistants-over-mcp) that was connected with the administration login, which gets the tool `query_database` for it, e.g. Claude Code
+
+The connection is read-only, and the response has at most 1000 rows; `truncated` is `true` if there were more.
+There is no timeout, and a slow query (e.g. a large cross join) blocks the whole app until it finishes.
+
+The "Aktivität" tab shows two tables, also available as JSON with UTC timestamps, which the [diagnostics user](#diagnostics-user) may read too:
 
 - `GET /api/database-overview/last-page-loads`: the latest page load of each user with the device (see [Device of the user](../DEVELOPMENT.md#device-of-the-user)) and the latest use of an [AI assistant](#ai-assistants-over-mcp) that they connected, as long as it stays connected
 - `GET /api/database-overview`: how many clients, cars, articles, orders and documents there are and when one was last created or changed
@@ -474,7 +479,7 @@ Setting `DIAGNOSTICS_USERNAME` and `DIAGNOSTICS_PASSWORD` in the remote `.env` a
 It is not meant for the [AI assistants over MCP](#ai-assistants-over-mcp), which use the login of the user who connects them.
 It gets only what the assistants do not get over MCP: the debug endpoints below.
 Everything else answers `403`, both reading clients, cars, orders, articles and documents and any change, so the web interface shows no data with it.
-SQL queries can still read every table, so its password gives access to all data.
+It cannot run SQL queries either, as they can read every table: see [Querying the database without SSH](#querying-the-database-without-ssh).
 
 The login works like the normal one: sign in once, then send the returned cookie with every request.
 Because production rejects requests that do not look like a browser, `curl` needs an `Accept-Language` header:
@@ -487,12 +492,11 @@ curl -c cookies.txt -H 'Accept-Language: de' -H 'Content-Type: application/json'
 curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?level=error"
 ```
 
-The debug endpoints `POST /api/sql`, `GET /api/logs`, `GET /api/database-overview` (with `last-page-loads`) and `GET /api/fail2ban/status` also accept these credentials as HTTP Basic auth, without a sign-in or an `Accept-Language` header.
+The debug endpoints `GET /api/logs`, `GET /api/database-overview` (with `last-page-loads`) and `GET /api/fail2ban/status` also accept these credentials as HTTP Basic auth, without a sign-in or an `Accept-Language` header.
 All other endpoints and logins reject Basic auth with `401`.
 
 ```bash
-curl -u '<DIAGNOSTICS_USERNAME>:<DIAGNOSTICS_PASSWORD>' -H 'Content-Type: application/json' \
-  -d '{"sql": "SELECT COUNT(*) FROM \"Order\""}' "$BASE/api/sql"
+curl -u '<DIAGNOSTICS_USERNAME>:<DIAGNOSTICS_PASSWORD>' "$BASE/api/logs?level=error"
 ```
 
 This is the format of a Claude network secret of type "username and password", so a Claude cloud environment can hold the credentials as a network secret for the app's host.
@@ -519,7 +523,8 @@ Without the variable, all endpoints for assistants answer `404`.
 - Other assistants: add a remote MCP server with the same address and OAuth as the login; they need to support dynamic client registration.
 
 The assistant opens the app in the browser, where the user signs in with their normal login and chooses "Nur lesen" (the default) or "Lesen und ändern", which is needed to create invoices.
-The workshop and the administration can connect assistants, and all of them can read the same; the diagnostics user cannot connect any.
+The workshop and the administration can connect assistants; the diagnostics user cannot connect any.
+All of them can read the same, except that only those of the administration can also [query the database with SQL](#querying-the-database-without-ssh).
 To change the access later, connect the assistant again and disconnect the earlier connection.
 Assistants that were connected before this choice existed can only read.
 

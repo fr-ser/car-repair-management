@@ -89,6 +89,7 @@ claude mcp add --transport http car-repair-local http://localhost:5173/api/mcp
 ```
 
 A new tool is added in `src/mcp/mcp-read-tools.ts` if it only reads, else in `src/mcp/mcp-write-tools.ts`, whose tools only connections with write access get.
+Tools for investigating problems of the app, such as SQL queries, are in `src/mcp/mcp-administration-tools.ts`: only assistants that the administration connected get them, and they only read.
 The input of the tools that change data is described in `src/mcp/mcp-write-schemas.ts` and checked by the same DTOs as the API, so a new field of a DTO needs to be added there too.
 What only the tools check, such as the positions of an order, is in `src/mcp/mcp-order-positions.ts`.
 The tools that create a client, car or order refuse a possible duplicate until the assistant confirms that the user wants a new one.

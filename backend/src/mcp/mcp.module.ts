@@ -6,8 +6,10 @@ import { ClientsModule } from '@/src/clients/clients.module';
 import { DocumentsModule } from '@/src/documents/documents.module';
 import { OAuthModule } from '@/src/oauth/oauth.module';
 import { OrdersModule } from '@/src/orders/orders.module';
+import { SqlQueryModule } from '@/src/sql-query/sql-query.module';
 
 import { DocumentPdfController } from './document-pdf.controller';
+import { McpAdministrationTools } from './mcp-administration-tools';
 import { McpReadTools } from './mcp-read-tools';
 import { McpWriteTools } from './mcp-write-tools';
 import { McpController } from './mcp.controller';
@@ -21,8 +23,9 @@ import { McpService } from './mcp.service';
     ClientsModule,
     DocumentsModule,
     OrdersModule,
+    SqlQueryModule,
   ],
   controllers: [McpController, DocumentPdfController],
-  providers: [McpService, McpReadTools, McpWriteTools],
+  providers: [McpService, McpAdministrationTools, McpReadTools, McpWriteTools],
 })
 export class McpModule {}

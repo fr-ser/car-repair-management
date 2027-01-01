@@ -48,11 +48,6 @@ describe('Diagnostics user e2e', () => {
     ]) {
       await app.asDiagnostics().get(path).expectStatus(200);
     }
-    await app
-      .asDiagnostics()
-      .post('/api/sql')
-      .withBody({ sql: 'SELECT 1' })
-      .expectStatus(200);
   });
 
   it('may not read the data that AI assistants get over MCP', async () => {

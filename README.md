@@ -35,7 +35,7 @@ There is no user table: every login is a username and password in the backend's 
 | -------------- | ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
 | User           | `USERNAME`, `PASSWORD` (required)                    | the workshop                        | use the whole app, except the debug tools                      |
 | Administration | `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD` | whoever maintains the app           | everything the user may, plus the debug page and its endpoints |
-| Diagnostics    | `DIAGNOSTICS_USERNAME`, `DIAGNOSTICS_PASSWORD`       | investigating problems, via the API | use only the debug endpoints, and change nothing               |
+| Diagnostics    | `DIAGNOSTICS_USERNAME`, `DIAGNOSTICS_PASSWORD`       | investigating problems, via the API | use only the debug endpoints without SQL, and change nothing   |
 
 The administration and diagnostics users are optional; each needs both of its variables, and all usernames must differ.
 It is meant for developers and coding assistants with a shell, such as Claude Code, not for the [AI assistants over MCP](deployment-car-repair/README.md#ai-assistants-over-mcp), which use the login of the user who connects them.

@@ -12,16 +12,6 @@ describe('Diagnostics user Basic auth e2e', () => {
   const diagnostics = () =>
     basic(app.env('DIAGNOSTICS_USERNAME'), app.env('DIAGNOSTICS_PASSWORD'));
 
-  it('runs SQL queries with Basic auth', async () => {
-    await pactum
-      .spec()
-      .post('/api/sql')
-      .withHeaders('Authorization', diagnostics())
-      .withBody({ sql: 'SELECT 1 AS one' })
-      .expectStatus(200)
-      .expectJsonLike({ rows: [[1]] });
-  });
-
   it('reads the logs with Basic auth', async () => {
     await pactum
       .spec()
@@ -33,24 +23,22 @@ describe('Diagnostics user Basic auth e2e', () => {
   it('rejects a wrong password', async () => {
     await pactum
       .spec()
-      .post('/api/sql')
+      .get('/api/logs')
       .withHeaders(
         'Authorization',
         basic(app.env('DIAGNOSTICS_USERNAME'), 'wrong'),
       )
-      .withBody({ sql: 'SELECT 1' })
       .expectStatus(401);
   });
 
   it('does not accept the admin credentials', async () => {
     await pactum
       .spec()
-      .post('/api/sql')
+      .get('/api/logs')
       .withHeaders(
         'Authorization',
         basic(app.env('USERNAME'), app.env('PASSWORD')),
       )
-      .withBody({ sql: 'SELECT 1' })
       .expectStatus(401);
   });
 
@@ -59,6 +47,12 @@ describe('Diagnostics user Basic auth e2e', () => {
       .spec()
       .get('/api/clients')
       .withHeaders('Authorization', diagnostics())
+      .expectStatus(401);
+    await pactum
+      .spec()
+      .post('/api/sql')
+      .withHeaders('Authorization', diagnostics())
+      .withBody({ sql: 'SELECT 1' })
       .expectStatus(401);
   });
 });

@@ -78,7 +78,7 @@ This creates a seeded database.
 
 - `user`: the workshop
 - `admin`: the administration, which also sees the debug page
-- `diagnostics`: the diagnostics user, who can only use the debug endpoints through the API
+- `diagnostics`: the diagnostics user, who can only use the debug endpoints without SQL through the API
 
 ## Logging
 

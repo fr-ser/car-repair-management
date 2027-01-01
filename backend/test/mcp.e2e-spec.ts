@@ -123,8 +123,13 @@ describe('MCP with OAuth e2e', () => {
     /** Goes through the whole login the way an assistant does: discovery, registration, consent and tokens */
     async function connectClient({
       allowWrite = false,
+      asAdministration = false,
       clientOptions,
-    }: { allowWrite?: boolean; clientOptions?: ClientOptions } = {}) {
+    }: {
+      allowWrite?: boolean;
+      asAdministration?: boolean;
+      clientOptions?: ClientOptions;
+    } = {}) {
       let clientInformation: StoredOAuthClientInformation | undefined;
       let tokens: StoredOAuthTokens | undefined;
       let codeVerifier = '';
@@ -166,8 +171,8 @@ describe('MCP with OAuth e2e', () => {
       );
 
       expect(authorizationUrl?.pathname).toBe('/oauth/authorize');
-      const redirectTo: string = await app
-        .asUser()
+      const request = asAdministration ? app.asAdministration() : app.asUser();
+      const redirectTo: string = await request
         .post('/api/oauth/authorization')
         .withBody({
           ...Object.fromEntries(authorizationUrl!.searchParams),
@@ -751,6 +756,71 @@ describe('MCP with OAuth e2e', () => {
       expect(tooLong.isError).toBe(true);
       expect(parse(tooLong)).toContain('search');
       await client.close();
+    });
+
+    describe('SQL queries', () => {
+      it('are only offered to the administration, as a tool that reads', async () => {
+        const administration = await connectClient({ asAdministration: true });
+        const { tools } = await administration.listTools();
+        expect(
+          tools.find(({ name }) => name === 'query_database'),
+        ).toMatchObject({
+          annotations: { readOnlyHint: true, destructiveHint: false },
+        });
+        await administration.close();
+
+        const workshop = await connectClient({ allowWrite: true });
+        await expect(
+          workshop.callTool({
+            name: 'query_database',
+            arguments: { sql: 'SELECT 1' },
+          }),
+        ).rejects.toThrow('query_database');
+        await workshop.close();
+      });
+
+      it('return the columns and rows of a statement', async () => {
+        await app.prisma.client.create({ data: { lastName: 'Lovelace' } });
+        const client = await connectClient({ asAdministration: true });
+
+        const result = await client.callTool({
+          name: 'query_database',
+          arguments: { sql: 'SELECT lastName, 1 AS one FROM Client' },
+        });
+
+        expect(parse(result)).toEqual({
+          columns: ['lastName', 'one'],
+          rows: [['Lovelace', 1]],
+          truncated: false,
+        });
+        await client.close();
+      });
+
+      it('cannot change data, also with write access, and explain what is wrong', async () => {
+        await app.prisma.client.create({ data: { lastName: 'Unchanged' } });
+        const client = await connectClient({
+          allowWrite: true,
+          asAdministration: true,
+        });
+
+        for (const [sql, message] of [
+          ["UPDATE Client SET lastName = 'changed'", /that return rows/],
+          ['DELETE FROM Client RETURNING id', /readonly/],
+          ['SELECT 1; SELECT 2', /more than one statement/],
+          ['SELEKT 1', /syntax error/],
+        ] as const) {
+          const result = await client.callTool({
+            name: 'query_database',
+            arguments: { sql },
+          });
+          expect(result.isError, sql).toBe(true);
+          expect(parse(result), sql).toMatch(message);
+        }
+
+        const clients = await app.prisma.client.findMany();
+        expect(clients.map(({ lastName }) => lastName)).toEqual(['Unchanged']);
+        await client.close();
+      });
     });
 
     describe('tools that change data', () => {

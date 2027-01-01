@@ -80,6 +80,7 @@ The versions are in each `package.json`.
 - AI assistants use `/api/mcp` with OAuth tokens instead of the cookie (`backend/src/oauth/`, `backend/src/mcp/`).
   Every MCP request is a `POST`, so the guards cannot tell reading from writing: put a tool that changes data into `mcp-write-tools.ts`, which only connections with write access get and which logs what was saved, and check its input with the DTO of the API.
   MCP tools must not delete anything, except positions of an order that the assistant names (ADR-010).
+  Put a tool for investigating problems of the app, such as SQL queries, into `mcp-administration-tools.ts`, which only connections of the administration get (ADR-013).
   Use `z.strictObject` for the input of every tool: an assistant that uses an unknown field must get an error, not an unfiltered list.
   An assistant knows the business only from the instructions and the tool descriptions, never from the READMEs.
   When a business rule, status, default or calculation changes, check whether these texts (`mcp-instructions.ts`, `mcp-read-tools.ts`, `mcp-write-tools.ts`, `mcp-write-schemas.ts`) still match and update them in the same change.
@@ -154,7 +155,7 @@ See `backend/README.md` for the workflow.
   Frontend forms therefore send an emptied optional field as `null`, never leave it out.
 - Article ids are user-defined (part numbers may contain `/`), so encode them with `encodeURIComponent` in URLs; they cannot change after creation, because order positions refer to them by value.
 - The diagnostics user (role `diagnostics`) may only call the endpoints that name the role in `@Roles(...)`; all others, also those without `@Roles`, are closed to it.
-  Add the role only to an endpoint that changes nothing and whose data no MCP tool offers, such as the logs and SQL (ADR-012), and remove it when a new MCP tool offers the same.
+  Add the role only to an endpoint that changes nothing and whose data no MCP tool offers, such as the logs (ADR-012), and remove it when a new MCP tool offers the same.
 - Never let a `GET` endpoint change data.
 
 ### CI (GitHub Actions)
