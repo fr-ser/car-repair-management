@@ -1,7 +1,7 @@
 import { Controller, Get, Header } from '@nestjs/common';
 
-import { AllowBasicAuth, Roles } from '@/src/auth/auth.decorator';
-import { ADMINISTRATION_ROLE, DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
+import { Roles } from '@/src/auth/auth.decorator';
+import { ADMINISTRATION_ROLE } from '@/src/auth/auth.dto';
 
 import {
   DatabaseOverviewService,
@@ -11,8 +11,7 @@ import {
 
 /** Developer-facing: how many rows the major tables have and when one was last created or changed, shown on the debug page */
 @Controller('database-overview')
-@Roles(ADMINISTRATION_ROLE, DIAGNOSTICS_ROLE)
-@AllowBasicAuth()
+@Roles(ADMINISTRATION_ROLE)
 export class DatabaseOverviewController {
   constructor(private databaseOverviewService: DatabaseOverviewService) {}
 

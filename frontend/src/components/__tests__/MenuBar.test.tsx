@@ -47,19 +47,16 @@ describe('MenuBar debug item', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/debug');
   });
 
-  it.each(['user', 'diagnostics'] as const)(
-    'hides the debug navigation item from the role %s',
-    async (role) => {
-      mockRole(role);
-      renderMenuBar();
+  it('hides the debug navigation item from the workshop', async () => {
+    mockRole('user');
+    renderMenuBar();
 
-      await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalled());
-      // let the request resolve before checking that nothing appeared
-      await screen.findByRole('button', { name: 'Kunden' });
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
-    },
-  );
+    await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalled());
+    // let the request resolve before checking that nothing appeared
+    await screen.findByRole('button', { name: 'Kunden' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
+  });
 
   it('does not ask for the user on the login page', () => {
     renderWithQueryClient(

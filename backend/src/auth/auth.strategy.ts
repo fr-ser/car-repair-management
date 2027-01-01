@@ -26,7 +26,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   }
 
   async validate(req: Request, user: TokenDto): Promise<AuthenticatedUser> {
-    // a token from before a role was renamed must not count as one of a role without limits
+    // a token from before a role was renamed or removed must not count as one of a role without limits
     if (!ALL_ROLES.includes(user.role)) throw new UnauthorizedException();
 
     const currentTime = Math.floor(Date.now() / 1000);

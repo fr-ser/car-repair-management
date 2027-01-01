@@ -155,11 +155,4 @@ describe('useNewEntityDraft', () => {
     rerender({ isNew: true });
     expect(storedTitle()).toBeUndefined();
   });
-
-  it('stores nothing for the diagnostics user', () => {
-    signIn('diagnostics');
-    const { result } = renderDraft();
-    act(() => result.current.setFormData(form('Brakes')));
-    expect(localStorage).toHaveLength(0);
-  });
 });

@@ -82,8 +82,7 @@ Variables that are self-explanatory and required (e.g. `PORT`) are left out.
 | `JWT_SECRET`                                                                            | yes      |                                    | Signs the login cookies and the tokens of AI assistants; changing it signs everyone out and disconnects the assistants                                                                                                                                                           |
 | `USERNAME`, `PASSWORD`                                                                  | yes      |                                    | Login of the workshop (see "User roles" in the root `README.md`)                                                                                                                                                                                                                 |
 | `ADMINISTRATION_USERNAME`, `ADMINISTRATION_PASSWORD`                                    | no       | none                               | Login of the administration, the only one with the debug page; set both or neither                                                                                                                                                                                               |
-| `DIAGNOSTICS_USERNAME`, `DIAGNOSTICS_PASSWORD`                                          | no       | none                               | [Diagnostics user](#diagnostics-user); set both or neither                                                                                                                                                                                                                     |
-| `BLOCK_NON_BROWSERS`                                                                    | no       | `false`                            | `true` answers `401` to requests without the headers of a browser (`Sec-Fetch-Dest` or `Accept-Language`), except those with the Basic auth of the diagnostics user and those of [AI assistants over MCP](#ai-assistants-over-mcp); they are logged as `non-browser` either way |
+| `BLOCK_NON_BROWSERS`                                                                    | no       | `false`                            | `true` answers `401` to requests without the headers of a browser (`Sec-Fetch-Dest` or `Accept-Language`), except those of [AI assistants over MCP](#ai-assistants-over-mcp); they are logged as `non-browser` either way |
 | `APP_MAIL_HOST`, `APP_MAIL_PORT`, `APP_MAIL_USER`, `APP_MAIL_PASSWORD`, `APP_MAIL_FROM` | yes      |                                    | SMTP server and sender address of the emails of the daily tasks                                                                                                                                                                                                                  |
 | `APP_MAIL_NOTIFICATION_TO`                                                              | no       | none                               | Recipient of the TÜV reminders; without it they are not sent and an `ERROR` is logged                                                                                                                                                                                            |
 | `APP_MAIL_ADMIN_TO`                                                                     | no       | none                               | Recipient of the email about a failed backup; without it the email is not sent and an `ERROR` is logged                                                                                                                                                                          |
@@ -354,7 +353,8 @@ Backup and notification jobs run inside the NestJS process via `@nestjs/schedule
 ## Reading logs without SSH
 
 The application log can be read through `GET /api/logs`, or on the "Debug" page (`/debug`) of the app, which shows and downloads it with the options below.
-Both need the administration login; the endpoint also accepts the [diagnostics user](#diagnostics-user).
+Both need the administration login.
+An [AI assistant](#ai-assistants-over-mcp) that was connected with the administration login, e.g. Claude Code, reads it with the tool `read_logs`, which has the same filters, without the download, and returns at most the last 500 lines.
 
 The log is `logs/app.log` in the [data folder](#data-folder).
 At 4:00 every night the app moves its content to `app.log.1` if it is larger than 1 MB (see [Rules for the log file](#rules-for-the-log-file)).
@@ -388,8 +388,13 @@ Examples (URL-encode special characters such as `|` as `%7C`):
 
 ## Querying the database without SSH
 
-The "SQL" tab of the debug page runs one SQL statement against the live database through `POST /api/sql` (body `{"sql": "SELECT ..."}`).
+Only the administration can run SQL statements against the live database, one at a time:
+
+- in the "SQL" tab of the debug page, which uses `POST /api/sql` (body `{"sql": "SELECT ..."}`)
+- through an [AI assistant](#ai-assistants-over-mcp) that was connected with the administration login, which gets the tool `query_database` for it, e.g. Claude Code; it is told to use it only for ad hoc questions, such as a one-off report or a problem in the data, and its other tools for the daily work
+
 The connection is read-only, and the response has at most 1000 rows; `truncated` is `true` if there were more.
+There is no timeout, and a slow query (e.g. a large cross join) blocks the whole app until it finishes.
 
 The "Aktivität" tab shows two tables, also available as JSON with UTC timestamps:
 
@@ -468,36 +473,6 @@ The default user `pi` may use `sudo` without a password; for a user that may not
 <user> ALL=(root) NOPASSWD: /usr/bin/fail2ban-client status, /usr/bin/fail2ban-client status *, /usr/bin/fail2ban-client get * banip --with-time, /usr/bin/fail2ban-client -t, /usr/bin/systemctl reload-or-restart fail2ban
 ```
 
-## Diagnostics user
-
-Setting `DIAGNOSTICS_USERNAME` and `DIAGNOSTICS_PASSWORD` in the remote `.env` and restarting the app adds a technical login for investigating problems, for developers and coding assistants with a shell, such as Claude Code.
-It is not meant for the [AI assistants over MCP](#ai-assistants-over-mcp), which use the login of the user who connects them.
-It gets only what the assistants do not get over MCP: the debug endpoints below.
-Everything else answers `403`, both reading clients, cars, orders, articles and documents and any change, so the web interface shows no data with it.
-SQL queries can still read every table, so its password gives access to all data.
-
-The login works like the normal one: sign in once, then send the returned cookie with every request.
-Because production rejects requests that do not look like a browser, `curl` needs an `Accept-Language` header:
-
-```bash
-BASE=https://<domain>  # or http://<ip-address>:<port> in the local network
-curl -c cookies.txt -H 'Accept-Language: de' -H 'Content-Type: application/json' \
-  -d '{"userName": "<DIAGNOSTICS_USERNAME>", "password": "<DIAGNOSTICS_PASSWORD>"}' \
-  "$BASE/api/auth/sign-in"
-curl -b cookies.txt -H 'Accept-Language: de' "$BASE/api/logs?level=error"
-```
-
-The debug endpoints `POST /api/sql`, `GET /api/logs`, `GET /api/database-overview` (with `last-page-loads`) and `GET /api/fail2ban/status` also accept these credentials as HTTP Basic auth, without a sign-in or an `Accept-Language` header.
-All other endpoints and logins reject Basic auth with `401`.
-
-```bash
-curl -u '<DIAGNOSTICS_USERNAME>:<DIAGNOSTICS_PASSWORD>' -H 'Content-Type: application/json' \
-  -d '{"sql": "SELECT COUNT(*) FROM \"Order\""}' "$BASE/api/sql"
-```
-
-This is the format of a Claude network secret of type "username and password", so a Claude cloud environment can hold the credentials as a network secret for the app's host.
-The proxy only adds network secrets to HTTPS requests, so this needs the app reachable over [HTTPS](#https) by its domain; over plain HTTP, give the credentials to the session as environment variables instead.
-
 ## AI assistants over MCP
 
 Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app, to search and read its data.
@@ -519,7 +494,8 @@ Without the variable, all endpoints for assistants answer `404`.
 - Other assistants: add a remote MCP server with the same address and OAuth as the login; they need to support dynamic client registration.
 
 The assistant opens the app in the browser, where the user signs in with their normal login and chooses "Nur lesen" (the default) or "Lesen und ändern", which is needed to create invoices.
-The workshop and the administration can connect assistants, and all of them can read the same; the diagnostics user cannot connect any.
+All of them can read the same, except that only those of the administration can also [read the logs](#reading-logs-without-ssh) and [query the database with SQL](#querying-the-database-without-ssh).
+For investigating problems of the app, connect one with the administration login and "Nur lesen".
 To change the access later, connect the assistant again and disconnect the earlier connection.
 Assistants that were connected before this choice existed can only read.
 

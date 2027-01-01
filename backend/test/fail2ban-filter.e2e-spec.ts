@@ -94,10 +94,6 @@ type RequestOptions = {
   body?: string;
 };
 
-function basic(userName: string, password: string) {
-  return `Basic ${Buffer.from(`${userName}:${password}`).toString('base64')}`;
-}
-
 describe('fail2ban filter', () => {
   let app: INestApplication;
   const env = (name: string) => app.get(ConfigService).getOrThrow<string>(name);
@@ -198,15 +194,6 @@ describe('fail2ban filter', () => {
     expect(getBannedHost(line)).toBeDefined();
   });
 
-  it('matches wrong Basic auth on the debug endpoints', async () => {
-    const line = await getRequestLogLine('/api/logs', {
-      headers: { Authorization: basic(env('DIAGNOSTICS_USERNAME'), 'wrong') },
-    });
-
-    expect(line).toContain('status:401');
-    expect(getBannedHost(line)).toBeDefined();
-  });
-
   it('ignores a successful sign-in', async () => {
     const line = await signIn(env('PASSWORD'), { 'Accept-Language': 'de' });
 
@@ -225,20 +212,6 @@ describe('fail2ban filter', () => {
 
   it('ignores requests without credentials', async () => {
     const line = await getRequestLogLine('/api/orders');
-
-    expect(line).toContain('status:401');
-    expect(getBannedHost(line)).toBeUndefined();
-  });
-
-  it('ignores the right Basic auth of the diagnostics user on a route without Basic auth', async () => {
-    const line = await getRequestLogLine('/api/clients', {
-      headers: {
-        Authorization: basic(
-          env('DIAGNOSTICS_USERNAME'),
-          env('DIAGNOSTICS_PASSWORD'),
-        ),
-      },
-    });
 
     expect(line).toContain('status:401');
     expect(getBannedHost(line)).toBeUndefined();
@@ -305,8 +278,7 @@ describe('fail2ban filter', () => {
     });
 
     it('ignores the failed logins of a non-browser, which the login mode counts', async () => {
-      // the browser check lets through only the Basic auth of the diagnostics user, so a failed sign-in
-      // of a non-browser only reaches the app if it does not block non-browsers
+      // a failed sign-in of a non-browser only reaches the app if it does not block non-browsers
       const line = await signIn('wrong');
 
       expect(line).toContain('[non-browser]');
@@ -326,22 +298,6 @@ describe('fail2ban filter', () => {
       expect(browser).toContain('status:401');
       expect(getBannedHost(scanner, 'non-browser')).toBeUndefined();
       expect(getBannedHost(browser, 'non-browser')).toBeUndefined();
-    });
-
-    it('ignores the diagnostics user, whose Basic auth lets it through', async () => {
-      const line = await blockingNonBrowsers(() =>
-        getRequestLogLine('/api/logs', {
-          headers: {
-            Authorization: basic(
-              env('DIAGNOSTICS_USERNAME'),
-              env('DIAGNOSTICS_PASSWORD'),
-            ),
-          },
-        }),
-      );
-
-      expect(line).toContain('status:200');
-      expect(getBannedHost(line, 'non-browser')).toBeUndefined();
     });
   });
 });

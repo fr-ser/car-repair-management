@@ -65,7 +65,7 @@ curl -b car-repair-session.txt localhost:8080/api/articles
 
 The `task-*` targets in the `Makefile` work the same way and use the same cookie file, which git ignores.
 Locally, `admin` is the administration user; the workshop user is `user` (see "User roles" in the root `README.md`).
-For the diagnostics user and production see `deployment-car-repair/README.md`.
+For production see `deployment-car-repair/README.md`.
 
 ### AI assistants
 
@@ -76,7 +76,6 @@ The app issues these tokens itself through OAuth 2.1 (`src/oauth/`):
    The registration is not stored: the client id contains it, signed by the app.
 2. It opens `/oauth/authorize`, a page of the web interface, where the signed-in user allows the access and decides whether the assistant may only read (scope `read`) or also change data (scope `read write`).
    The decision of the user counts, not the scope that the assistant asked for.
-   The diagnostics user cannot allow any access.
 3. It gets an access token for an hour and a refresh token, which every use replaces.
    Only hashes of the refresh tokens are stored, in the table `OAuthGrant`.
 
@@ -89,6 +88,7 @@ claude mcp add --transport http car-repair-local http://localhost:5173/api/mcp
 ```
 
 A new tool is added in `src/mcp/mcp-read-tools.ts` if it only reads, else in `src/mcp/mcp-write-tools.ts`, whose tools only connections with write access get.
+Tools for investigating problems of the app, such as SQL queries and the logs, are in `src/mcp/mcp-administration-tools.ts`: only assistants that the administration connected get them, and they only read.
 The input of the tools that change data is described in `src/mcp/mcp-write-schemas.ts` and checked by the same DTOs as the API, so a new field of a DTO needs to be added there too.
 What only the tools check, such as the positions of an order, is in `src/mcp/mcp-order-positions.ts`.
 The tools that create a client, car or order refuse a possible duplicate until the assistant confirms that the user wants a new one.

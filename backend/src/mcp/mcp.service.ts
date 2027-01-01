@@ -10,10 +10,12 @@ import { z } from 'zod';
 
 import { Prisma } from '@/src/generated/prisma/client';
 
+import { ADMINISTRATION_ROLE } from '@/src/auth/auth.dto';
 import { toHttpException } from '@/src/common/prisma-exception.filter';
 import { McpAccess } from '@/src/oauth/oauth.dto';
 import { OAuthService, describeConnection } from '@/src/oauth/oauth.service';
 
+import { McpAdministrationTools } from './mcp-administration-tools';
 import { instructions } from './mcp-instructions';
 import { McpReadTools } from './mcp-read-tools';
 import { AddTool, AddWriteTool, ToolConfig } from './mcp-tools';
@@ -34,6 +36,7 @@ export class McpService implements OnModuleDestroy {
 
   constructor(
     private oauthService: OAuthService,
+    private administrationTools: McpAdministrationTools,
     private readTools: McpReadTools,
     private writeTools: McpWriteTools,
   ) {}
@@ -143,6 +146,10 @@ export class McpService implements OnModuleDestroy {
     };
 
     this.readTools.addTo(addTool);
+    // the same role as for the API endpoint with the same data
+    if (user.role === ADMINISTRATION_ROLE) {
+      this.administrationTools.addTo(addTool);
+    }
     if (canWrite) this.writeTools.addTo(addWriteTool);
     return server;
   }

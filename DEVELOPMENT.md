@@ -78,7 +78,6 @@ This creates a seeded database.
 
 - `user`: the workshop
 - `admin`: the administration, which also sees the debug page
-- `diagnostics`: the diagnostics user, who can only use the debug endpoints through the API
 
 ## Logging
 
@@ -96,7 +95,6 @@ Each time the app loads in a browser, it sends the screen size, window size, pix
 The app sends this once the user is signed in, so on a page load with a valid login and after each sign-in.
 Navigating within the app logs nothing, so `/api/logs?grep=Device%20of` lists about one line per visit.
 The backend also keeps the latest page load of each user in the `LastPageLoad` table, which the "Aktivität" tab of the debug page shows (see [Querying the database without SSH](deployment-car-repair/README.md#querying-the-database-without-ssh)).
-The diagnostics user reports nothing, as it may not store data.
 AI assistants load no pages, so the tab shows the latest use of the assistants of each user next to it.
 Phones send a user agent without the model and often with a frozen OS version, so the sizes are the more reliable hint at the device.
 iPads claim to be a Mac and are logged as tablets because of their touch screen.

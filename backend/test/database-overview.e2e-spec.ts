@@ -122,10 +122,9 @@ describe('Database overview e2e', () => {
     });
   });
 
-  it('is only available to the administration and diagnostics users', async () => {
+  it('is only available to the administration', async () => {
     await pactum.spec().get('/api/database-overview').expectStatus(401);
     await app.asUser().get('/api/database-overview').expectStatus(403);
-    await app.asDiagnostics().get('/api/database-overview').expectStatus(200);
   });
 
   describe('last page loads', () => {
@@ -216,11 +215,10 @@ describe('Database overview e2e', () => {
         ]);
     });
 
-    it('is only available to the administration and diagnostics users', async () => {
+    it('is only available to the administration', async () => {
       const url = '/api/database-overview/last-page-loads';
       await pactum.spec().get(url).expectStatus(401);
       await app.asUser().get(url).expectStatus(403);
-      await app.asDiagnostics().get(url).expectStatus(200);
     });
   });
 });

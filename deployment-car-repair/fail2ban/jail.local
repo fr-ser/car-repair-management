@@ -18,7 +18,7 @@ maxretry  = 5
 # every port, so the SSH port need not be named here
 banaction = %(banaction_allports)s
 
-# Failed logins to the app (sign-in and Basic auth), in the log that PM2 writes
+# Failed logins to the app, in the log that PM2 writes
 # (the jails of the app all read it; see "mode" in filter.d/car-repair.conf)
 [car-repair]
 enabled  = true

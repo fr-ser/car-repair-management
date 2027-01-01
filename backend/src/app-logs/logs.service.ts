@@ -98,6 +98,11 @@ export class LogsService {
   constructor(private configService: ConfigService) {}
 
   async getLogs(filter: LogFilter): Promise<string> {
+    const lines = await this.getLines(filter);
+    return lines.length ? lines.join('\n') + '\n' : '';
+  }
+
+  async getLines(filter: LogFilter): Promise<string[]> {
     const logFilePath = this.configService.getOrThrow<string>('LOG_FILE_PATH');
 
     // Oldest first. No line is in two of the files, so together they are the whole log.
@@ -107,7 +112,6 @@ export class LogsService {
       ...(await readLogLines(logFilePath)),
     ];
 
-    const filtered = filterLogLines(lines, filter);
-    return filtered.length ? filtered.join('\n') + '\n' : '';
+    return filterLogLines(lines, filter);
   }
 }

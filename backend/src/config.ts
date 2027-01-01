@@ -84,17 +84,6 @@ class EnvironmentVariables {
   @IsString()
   declare ADMINISTRATION_PASSWORD?: string;
 
-  // Optional diagnostics user, which may only read data (see DIAGNOSTICS_ROLE)
-  @IsOptional()
-  @IsNotEmpty()
-  @IsString()
-  declare DIAGNOSTICS_USERNAME?: string;
-
-  @IsOptional()
-  @IsNotEmpty()
-  @IsString()
-  declare DIAGNOSTICS_PASSWORD?: string;
-
   @IsTrueString()
   BLOCK_NON_BROWSERS = false;
 
@@ -197,14 +186,6 @@ export function validate(config: Record<string, unknown>) {
       'ADMINISTRATION_USERNAME and ADMINISTRATION_PASSWORD must be set together',
     );
   }
-  if (
-    !validatedConfig.DIAGNOSTICS_USERNAME !==
-    !validatedConfig.DIAGNOSTICS_PASSWORD
-  ) {
-    throw new Error(
-      'DIAGNOSTICS_USERNAME and DIAGNOSTICS_PASSWORD must be set together',
-    );
-  }
   if (!validatedConfig.DYNDNS_API_KEY !== !validatedConfig.DYNDNS_HOST) {
     throw new Error('DYNDNS_API_KEY and DYNDNS_HOST must be set together');
   }
@@ -217,15 +198,8 @@ export function validate(config: Record<string, unknown>) {
     );
   }
   // the sign-in finds the role by the username
-  const userNames = [
-    validatedConfig.USERNAME,
-    validatedConfig.ADMINISTRATION_USERNAME,
-    validatedConfig.DIAGNOSTICS_USERNAME,
-  ].filter((userName) => userName !== undefined);
-  if (new Set(userNames).size !== userNames.length) {
-    throw new Error(
-      'USERNAME, ADMINISTRATION_USERNAME and DIAGNOSTICS_USERNAME must differ',
-    );
+  if (validatedConfig.USERNAME === validatedConfig.ADMINISTRATION_USERNAME) {
+    throw new Error('USERNAME and ADMINISTRATION_USERNAME must differ');
   }
   return validatedConfig;
 }

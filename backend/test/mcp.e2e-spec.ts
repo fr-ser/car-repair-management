@@ -11,10 +11,10 @@ import {
 import { Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'crypto';
+import { rm, writeFile } from 'fs/promises';
 import pactum from 'pactum';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import { TokenResponse } from '@/src/oauth/oauth.dto';
@@ -123,8 +123,13 @@ describe('MCP with OAuth e2e', () => {
     /** Goes through the whole login the way an assistant does: discovery, registration, consent and tokens */
     async function connectClient({
       allowWrite = false,
+      asAdministration = false,
       clientOptions,
-    }: { allowWrite?: boolean; clientOptions?: ClientOptions } = {}) {
+    }: {
+      allowWrite?: boolean;
+      asAdministration?: boolean;
+      clientOptions?: ClientOptions;
+    } = {}) {
       let clientInformation: StoredOAuthClientInformation | undefined;
       let tokens: StoredOAuthTokens | undefined;
       let codeVerifier = '';
@@ -166,8 +171,8 @@ describe('MCP with OAuth e2e', () => {
       );
 
       expect(authorizationUrl?.pathname).toBe('/oauth/authorize');
-      const redirectTo: string = await app
-        .asUser()
+      const request = asAdministration ? app.asAdministration() : app.asUser();
+      const redirectTo: string = await request
         .post('/api/oauth/authorization')
         .withBody({
           ...Object.fromEntries(authorizationUrl!.searchParams),
@@ -751,6 +756,155 @@ describe('MCP with OAuth e2e', () => {
       expect(tooLong.isError).toBe(true);
       expect(parse(tooLong)).toContain('search');
       await client.close();
+    });
+
+    describe('Logs', () => {
+      const logFilePath = () => app.env('LOG_FILE_PATH');
+      const removeLogs = () =>
+        Promise.all(
+          ['', '.1', '.errors'].map((suffix) =>
+            rm(`${logFilePath()}${suffix}`, { force: true }),
+          ),
+        );
+      beforeEach(removeLogs);
+      afterEach(removeLogs);
+
+      async function readLogs(args: Record<string, unknown>) {
+        const client = await connectClient({ asAdministration: true });
+        const result = await client.callTool({
+          name: 'read_logs',
+          arguments: args,
+        });
+        await client.close();
+        return parse(result);
+      }
+
+      it('are only offered to the administration, as a tool that reads', async () => {
+        const administration = await connectClient({ asAdministration: true });
+        const { tools } = await administration.listTools();
+        expect(tools.find(({ name }) => name === 'read_logs')).toMatchObject({
+          annotations: { readOnlyHint: true, destructiveHint: false },
+        });
+        await administration.close();
+
+        const workshop = await connectClient({ allowWrite: true });
+        await expect(
+          workshop.callTool({ name: 'read_logs', arguments: {} }),
+        ).rejects.toThrow('read_logs');
+        await workshop.close();
+      });
+
+      it('return the filtered lines and explain a wrong regular expression', async () => {
+        const [request, failure, trace] = [
+          '[Nest] 1  - LOG [HTTP] GET /api/orders',
+          '[Nest] 1  - ERROR [ExceptionsHandler] boom',
+          '    at someFunction (file.js:1:1)',
+        ];
+        await writeFile(logFilePath(), `${request}\n${failure}\n${trace}\n`);
+
+        expect(await readLogs({})).toEqual({
+          totalCount: 3,
+          lines: [request, failure, trace],
+        });
+        expect(await readLogs({ level: 'error' })).toEqual({
+          totalCount: 1,
+          lines: [failure],
+        });
+        expect(
+          await readLogs({ grep: 'BOOM', ignoreCase: true, context: 1 }),
+        ).toMatchObject({ totalCount: 3 });
+        expect(await readLogs({ exclude: 'HTTP', tail: 1 })).toEqual({
+          totalCount: 2,
+          lines: [trace],
+        });
+        expect(await readLogs({ grep: '(' })).toContain(
+          "Invalid regular expression in 'grep'",
+        );
+      });
+
+      it('return only the last 100 lines by default', async () => {
+        await writeFile(
+          logFilePath(),
+          Array.from({ length: 150 }, (_, index) => `line ${index}\n`).join(''),
+        );
+
+        const { totalCount, lines } = (await readLogs({})) as {
+          totalCount: number;
+          lines: string[];
+        };
+        expect(totalCount).toBe(150);
+        expect(lines).toHaveLength(100);
+        expect(lines.at(-1)).toBe('line 149');
+      });
+    });
+
+    describe('SQL queries', () => {
+      it('are only offered to the administration, as a tool that reads', async () => {
+        const administration = await connectClient({ asAdministration: true });
+        const { tools } = await administration.listTools();
+        expect(
+          tools.find(({ name }) => name === 'query_database'),
+        ).toMatchObject({
+          annotations: { readOnlyHint: true, destructiveHint: false },
+          // assistants learn this only from the description
+          description: expect.stringContaining(
+            'Never use it for the daily work',
+          ),
+        });
+        await administration.close();
+
+        const workshop = await connectClient({ allowWrite: true });
+        await expect(
+          workshop.callTool({
+            name: 'query_database',
+            arguments: { sql: 'SELECT 1' },
+          }),
+        ).rejects.toThrow('query_database');
+        await workshop.close();
+      });
+
+      it('return the columns and rows of a statement', async () => {
+        await app.prisma.client.create({ data: { lastName: 'Lovelace' } });
+        const client = await connectClient({ asAdministration: true });
+
+        const result = await client.callTool({
+          name: 'query_database',
+          arguments: { sql: 'SELECT lastName, 1 AS one FROM Client' },
+        });
+
+        expect(parse(result)).toEqual({
+          columns: ['lastName', 'one'],
+          rows: [['Lovelace', 1]],
+          truncated: false,
+        });
+        await client.close();
+      });
+
+      it('cannot change data, also with write access, and explain what is wrong', async () => {
+        await app.prisma.client.create({ data: { lastName: 'Unchanged' } });
+        const client = await connectClient({
+          allowWrite: true,
+          asAdministration: true,
+        });
+
+        for (const [sql, message] of [
+          ["UPDATE Client SET lastName = 'changed'", /that return rows/],
+          ['DELETE FROM Client RETURNING id', /readonly/],
+          ['SELECT 1; SELECT 2', /more than one statement/],
+          ['SELEKT 1', /syntax error/],
+        ] as const) {
+          const result = await client.callTool({
+            name: 'query_database',
+            arguments: { sql },
+          });
+          expect(result.isError, sql).toBe(true);
+          expect(parse(result), sql).toMatch(message);
+        }
+
+        const clients = await app.prisma.client.findMany();
+        expect(clients.map(({ lastName }) => lastName)).toEqual(['Unchanged']);
+        await client.close();
+      });
     });
 
     describe('tools that change data', () => {
@@ -1534,20 +1688,6 @@ describe('MCP with OAuth e2e', () => {
       await approve(clientId, app.asAdministration());
     });
 
-    it('is not open to the diagnostics user', async () => {
-      const clientId = await register();
-      await app
-        .asDiagnostics()
-        .get('/api/oauth/authorization')
-        .withQueryParams(authorizationRequest(clientId))
-        .expectStatus(403);
-      await app
-        .asDiagnostics()
-        .post('/api/oauth/authorization')
-        .withBody(authorizationRequest(clientId))
-        .expectStatus(403);
-    });
-
     it.each([
       ['a decision that is no boolean', { allowWrite: 'true' }],
       ['another redirect', { redirect_uri: 'https://claude.ai/other' }],
@@ -1687,14 +1827,9 @@ describe('MCP with OAuth e2e', () => {
       await refresh(clientId, tokens.refresh_token).expectStatus(400);
     });
 
-    it('disconnects an assistant that the diagnostics user connected in earlier versions', async () => {
+    it('disconnects the assistant when the login of the user is removed', async () => {
       const { clientId, tokens } = await connect();
-      const authService = app.get(AuthService);
-      const user = authService.findUser(app.env('USERNAME'))!;
-      vi.spyOn(authService, 'findUser').mockReturnValue({
-        ...user,
-        role: DIAGNOSTICS_ROLE,
-      });
+      vi.spyOn(app.get(AuthService), 'findUser').mockReturnValue(undefined);
 
       await listTools(tokens.access_token).expectStatus(401);
       await refresh(clientId, tokens.refresh_token).expectStatus(400);
@@ -1814,8 +1949,6 @@ describe('MCP with OAuth e2e', () => {
       // also not the user who connected it
       await app.asUser().get(path).expectStatus(403);
       await app.asUser().delete(connectionPath).expectStatus(403);
-      await app.asDiagnostics().get(path).expectStatus(403);
-      await app.asDiagnostics().delete(connectionPath).expectStatus(403);
 
       await listTools(tokens.access_token).expectStatus(200);
     });

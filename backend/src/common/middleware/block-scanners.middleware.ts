@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
 
-import { getBasicCredentials, isDiagnosticsUser } from '@/src/auth/basic-auth';
 import { getConfig } from '@/src/config';
 
 function isBrowserRequest(req: Request): boolean {
@@ -9,16 +8,6 @@ function isBrowserRequest(req: Request): boolean {
   // Fallback: real browsers always send Accept-Language; automated scanners typically don't
   if (req.headers['accept-language']) return true;
   return false;
-}
-
-/** Tools that send the diagnostics user's Basic auth are let through; the auth guard decides which routes accept it */
-function hasDiagnosticsBasicAuth(req: Request): boolean {
-  const { DIAGNOSTICS_USERNAME, DIAGNOSTICS_PASSWORD } = getConfig();
-  return isDiagnosticsUser(
-    getBasicCredentials(req),
-    DIAGNOSTICS_USERNAME,
-    DIAGNOSTICS_PASSWORD,
-  );
 }
 
 // what the servers of AI assistants call; the OAuth login itself is a page in the user's browser.
@@ -40,11 +29,7 @@ export function blockNonBrowserMiddleware(
   res: Response,
   next: NextFunction,
 ) {
-  if (
-    !isBrowserRequest(req) &&
-    !hasDiagnosticsBasicAuth(req) &&
-    !isAssistantRequest(req)
-  ) {
+  if (!isBrowserRequest(req) && !isAssistantRequest(req)) {
     res.locals['requestType'] = 'non-browser';
     if (getConfig().BLOCK_NON_BROWSERS) {
       res.status(401).end();

@@ -22,20 +22,8 @@ describe('fail2ban status e2e', () => {
       });
   });
 
-  it('is only available to the administration and diagnostics users', async () => {
+  it('is only available to the administration', async () => {
     await pactum.spec().get('/api/fail2ban/status').expectStatus(401);
     await app.asUser().get('/api/fail2ban/status').expectStatus(403);
-    await app.asDiagnostics().get('/api/fail2ban/status').expectStatus(200);
-  });
-
-  it('accepts the Basic auth of the diagnostics user', async () => {
-    await pactum
-      .spec()
-      .get('/api/fail2ban/status')
-      .withAuth(
-        app.env('DIAGNOSTICS_USERNAME'),
-        app.env('DIAGNOSTICS_PASSWORD'),
-      )
-      .expectStatus(200);
   });
 });

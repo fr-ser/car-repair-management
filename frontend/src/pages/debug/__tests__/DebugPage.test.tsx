@@ -426,17 +426,12 @@ describe('DebugPage fail2ban', () => {
 });
 
 describe('DebugPage access', () => {
-  it.each(['user', 'diagnostics'] as const)(
-    'shows nothing of the debug tools to the role %s',
-    async (role) => {
-      await renderAs({ userName: 'someone', role });
+  it('shows nothing of the debug tools to the workshop', async () => {
+    await renderAs({ userName: 'someone', role: 'user' });
 
-      expect(
-        screen.getByText(
-          'Diese Seite ist nur für die Administration verfügbar.',
-        ),
-      ).toBeInTheDocument();
-      expect(screen.queryByRole('tab', { name: 'Logs' })).toBeNull();
-    },
-  );
+    expect(
+      screen.getByText('Diese Seite ist nur für die Administration verfügbar.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Logs' })).toBeNull();
+  });
 });

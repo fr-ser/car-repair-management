@@ -5,14 +5,8 @@ import { CookieOptions, Response } from 'express';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
-import {
-  ADMINISTRATION_ROLE,
-  DIAGNOSTICS_ROLE,
-  LoginDto,
-  Role,
-  USER_ROLE,
-} from './auth.dto';
-import { safeCompare } from './basic-auth';
+import { ADMINISTRATION_ROLE, LoginDto, Role, USER_ROLE } from './auth.dto';
+import { safeCompare } from './safe-compare';
 
 // sameSite 'strict' keeps other sites from sending requests with the login cookie (CSRF)
 const AUTH_COOKIE_OPTIONS: CookieOptions = {
@@ -46,11 +40,6 @@ export class AuthService {
         userName: this.config.get<string>('ADMINISTRATION_USERNAME'),
         password: this.config.get<string>('ADMINISTRATION_PASSWORD'),
         role: ADMINISTRATION_ROLE,
-      },
-      {
-        userName: this.config.get<string>('DIAGNOSTICS_USERNAME'),
-        password: this.config.get<string>('DIAGNOSTICS_PASSWORD'),
-        role: DIAGNOSTICS_ROLE,
       },
     ];
     return users.filter((user): user is ConfiguredUser =>

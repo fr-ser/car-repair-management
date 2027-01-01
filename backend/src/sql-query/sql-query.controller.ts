@@ -1,19 +1,18 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 
-import { AllowBasicAuth, Roles } from '@/src/auth/auth.decorator';
-import { ADMINISTRATION_ROLE, DIAGNOSTICS_ROLE } from '@/src/auth/auth.dto';
+import { Roles } from '@/src/auth/auth.decorator';
+import { ADMINISTRATION_ROLE } from '@/src/auth/auth.dto';
 
 import { SqlQueryDto } from './sql-query.dto';
 import type { SqlQueryResult } from './sql-query.dto';
 import { SqlQueryService } from './sql-query.service';
 
 /**
- * Developer-facing, read-only SQL access to the database, used by the debug page.
+ * Read-only SQL access to the database for the debug page; AI assistants use the MCP tool `query_database`.
  * It is POST only to send the SQL in the body, and the connection cannot change the database.
  */
 @Controller('sql')
-@Roles(ADMINISTRATION_ROLE, DIAGNOSTICS_ROLE)
-@AllowBasicAuth()
+@Roles(ADMINISTRATION_ROLE)
 export class SqlQueryController {
   constructor(private sqlQueryService: SqlQueryService) {}
 

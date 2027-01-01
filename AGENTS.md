@@ -22,7 +22,7 @@ Do not follow its technical patterns; use the conventions established in this re
 - `DEVELOPMENT.md`: developer setup, operating systems, running, logging, testing and building
 - `backend/README.md`: database migrations, the Dropbox integration and authentication
 - `frontend/README.md`: drafts of new entries and translations
-- `deployment-car-repair/README.md`: production machine, deployment and operations (environment variables, HTTPS, logs, debug endpoints, fail2ban, diagnostics user)
+- `deployment-car-repair/README.md`: production machine, deployment and operations (environment variables, HTTPS, logs, debug endpoints, fail2ban, AI assistants)
 - `docs/decisions.md`: architecture decision records; add new decisions there
 
 When a change adds or changes a feature, update the doc that covers it, not this file.
@@ -76,10 +76,11 @@ The versions are in each `package.json`.
 - Credentials come from the environment; there is no user table (ADR-002 in `docs/decisions.md`, roles under "User roles" in `README.md`).
 - The login is a JWT in an `httpOnly`, `SameSite=Strict` cookie, checked by a global `JwtAuthGuard`.
 - Roles are defined in `backend/src/auth/auth.dto.ts`.
-  Limit endpoints with the decorators in `backend/src/auth/auth.decorator.ts` (`@Public()`, `@Roles(...)`, `@AllowBasicAuth()`), enforced by global guards; do not check roles inside handlers.
+  Limit endpoints with the decorators in `backend/src/auth/auth.decorator.ts` (`@Public()`, `@Roles(...)`), enforced by global guards; do not check roles inside handlers.
 - AI assistants use `/api/mcp` with OAuth tokens instead of the cookie (`backend/src/oauth/`, `backend/src/mcp/`).
   Every MCP request is a `POST`, so the guards cannot tell reading from writing: put a tool that changes data into `mcp-write-tools.ts`, which only connections with write access get and which logs what was saved, and check its input with the DTO of the API.
   MCP tools must not delete anything, except positions of an order that the assistant names (ADR-010).
+  Put a tool for investigating problems of the app, such as SQL queries and logs, into `mcp-administration-tools.ts`, which only connections of the administration get, such as those of coding agents (ADR-013).
   Use `z.strictObject` for the input of every tool: an assistant that uses an unknown field must get an error, not an unfiltered list.
   An assistant knows the business only from the instructions and the tool descriptions, never from the READMEs.
   When a business rule, status, default or calculation changes, check whether these texts (`mcp-instructions.ts`, `mcp-read-tools.ts`, `mcp-write-tools.ts`, `mcp-write-schemas.ts`) still match and update them in the same change.
@@ -153,8 +154,6 @@ See `backend/README.md` for the workflow.
 - Updates are `PATCH` requests: a missing field stays unchanged, `null` clears it.
   Frontend forms therefore send an emptied optional field as `null`, never leave it out.
 - Article ids are user-defined (part numbers may contain `/`), so encode them with `encodeURIComponent` in URLs; they cannot change after creation, because order positions refer to them by value.
-- The diagnostics user (role `diagnostics`) may only call the endpoints that name the role in `@Roles(...)`; all others, also those without `@Roles`, are closed to it.
-  Add the role only to an endpoint that changes nothing and whose data no MCP tool offers, such as the logs and SQL (ADR-012), and remove it when a new MCP tool offers the same.
 - Never let a `GET` endpoint change data.
 
 ### CI (GitHub Actions)
@@ -167,7 +166,7 @@ The `deploy` job deliberately does not use it: production builds always start fr
 - Dev DB: `backend/dev.db`, Test DB: `backend/test.db`
 - Dev env file: `backend/.env.development`; test env: `backend/.env.test`
 - Dev log file: `backend/car-repair-dev.log`, written by `make start-be`
-- Default local credentials: `user` / `local` (workshop), `admin` / `local` (administration), `diagnostics` / `local` (diagnostics)
+- Default local credentials: `user` / `local` (workshop), `admin` / `local` (administration)
 
 ## Code conventions
 

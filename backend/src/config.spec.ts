@@ -6,48 +6,37 @@ describe('validate config', () => {
   // the unit tests run with .env.test loaded, which is a complete config
   const env = { ...process.env } as Record<string, unknown>;
 
-  it('accepts a config with and without the optional users', () => {
+  it('accepts a config with and without the optional administration user', () => {
     expect(() => validate(env)).not.toThrow();
     expect(() =>
       validate({
         ...env,
         ADMINISTRATION_USERNAME: undefined,
         ADMINISTRATION_PASSWORD: undefined,
-        DIAGNOSTICS_USERNAME: undefined,
-        DIAGNOSTICS_PASSWORD: undefined,
       }),
     ).not.toThrow();
   });
 
-  it('still starts with the earlier names of the diagnostics variables', () => {
+  it('still starts with the variables of the former diagnostics user', () => {
     expect(() =>
       validate({
         ...env,
-        DIAGNOSTICS_USERNAME: undefined,
-        DIAGNOSTICS_PASSWORD: undefined,
-        READONLY_USERNAME: 'reader',
-        READONLY_PASSWORD: 'secret',
+        DIAGNOSTICS_USERNAME: 'diagnostics',
+        DIAGNOSTICS_PASSWORD: 'secret',
       }),
     ).not.toThrow();
   });
 
-  it.each(['ADMINISTRATION_PASSWORD', 'DIAGNOSTICS_PASSWORD'])(
-    'requires the username together with %s',
-    (name) => {
-      expect(() => validate({ ...env, [name]: undefined })).toThrow(
-        'must be set together',
-      );
-    },
-  );
+  it('requires the administration username together with its password', () => {
+    expect(() =>
+      validate({ ...env, ADMINISTRATION_PASSWORD: undefined }),
+    ).toThrow('must be set together');
+  });
 
-  it.each([
-    ['ADMINISTRATION_USERNAME', 'USERNAME'],
-    ['DIAGNOSTICS_USERNAME', 'USERNAME'],
-    ['DIAGNOSTICS_USERNAME', 'ADMINISTRATION_USERNAME'],
-  ])('rejects %s equal to %s', (name, other) => {
-    expect(() => validate({ ...env, [name]: env[other] })).toThrow(
-      'must differ',
-    );
+  it('rejects the same username for both users', () => {
+    expect(() =>
+      validate({ ...env, ADMINISTRATION_USERNAME: env.USERNAME }),
+    ).toThrow('must differ');
   });
 
   it.each(['DATABASE_URL', 'APP_MAIL_HOST', 'DROPBOX_REFRESH_TOKEN'])(

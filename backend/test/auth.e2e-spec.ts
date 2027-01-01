@@ -57,6 +57,14 @@ describe('Auth e2e', () => {
     await app.asUser().get('/api/articles').expectStatus(200);
   });
 
+  it('does not accept the credentials as Basic auth', async () => {
+    await pactum
+      .spec()
+      .get('/api/articles')
+      .withAuth(app.env('USERNAME'), app.env('PASSWORD'))
+      .expectStatus(401);
+  });
+
   describe('device', () => {
     const device = {
       screenWidth: 375,
@@ -173,15 +181,6 @@ describe('Auth e2e', () => {
           userAgent: null,
         }),
       ]);
-    });
-
-    it('does not let the diagnostics user report the device, as it stores data', async () => {
-      await app
-        .asDiagnostics()
-        .post('/api/auth/device')
-        .withBody(device)
-        .expectStatus(403);
-      expect(await app.prisma.lastPageLoad.count()).toBe(0);
     });
 
     it('rejects an invalid device', async () => {
