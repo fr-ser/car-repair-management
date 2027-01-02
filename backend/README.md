@@ -107,6 +107,7 @@ The input of the tools that change data is described in `src/mcp/mcp-write-schem
 What only the tools check, such as the positions of an order, is in `src/mcp/mcp-order-positions.ts`.
 The tools that create a client, car or order refuse a possible duplicate until the assistant confirms that the user wants a new one.
 The API saves duplicates, as the web interface warns about clients and cars while the user enters them.
+The tools that create a record also return a `deletionKey`, with which the same chat can delete the record for an hour (`src/mcp/mcp-deletion.ts`, see ADR-017 in `docs/decisions.md`).
 The business rules that an assistant cannot know, such as when to ask about the price of labor, and the steps of an invoice are in `src/mcp/mcp-instructions.ts`.
 How the people in the workshop work, e.g. that they dictate, and how to guide them through an invoice is in there too, but only assistants that were connected with the workshop login get it (see ADR-015 in `docs/decisions.md`).
 The search tools also return records that are only spelled alike or sound alike (`src/common/similar-text.ts`), as users dictate; the search of the web interface and the API does not.

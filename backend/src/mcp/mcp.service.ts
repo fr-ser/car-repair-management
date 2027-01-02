@@ -16,6 +16,7 @@ import { McpAccess } from '@/src/oauth/oauth.dto';
 import { OAuthService, describeConnection } from '@/src/oauth/oauth.service';
 
 import { McpAdministrationTools } from './mcp-administration-tools';
+import { McpDeletion } from './mcp-deletion';
 import { instructions } from './mcp-instructions';
 import { McpReadTools } from './mcp-read-tools';
 import { AddTool, AddWriteTool, ToolConfig } from './mcp-tools';
@@ -37,6 +38,7 @@ export class McpService implements OnModuleDestroy {
   constructor(
     private oauthService: OAuthService,
     private administrationTools: McpAdministrationTools,
+    private deletion: McpDeletion,
     private readTools: McpReadTools,
     private writeTools: McpWriteTools,
   ) {}
@@ -65,10 +67,16 @@ export class McpService implements OnModuleDestroy {
   private createServer({ user, connection, canWrite }: McpAccess): McpServer {
     // only the administration, which maintains the app, has this permission
     const isAdministration = user.permissions.includes(PERMISSION.DEBUG);
+    const canDelete =
+      canWrite && user.permissions.includes(PERMISSION.DATA_DELETE);
     const server = new McpServer(
       { name: 'car-repair-management', title: 'Werkstatt', version: '1.0.0' },
       {
-        instructions: instructions(canWrite, !isAdministration),
+        instructions: instructions({
+          canWrite,
+          canDelete,
+          forWorkshop: !isAdministration,
+        }),
         // The tools never change while the app runs. Otherwise assistants keep a request open to hear about new
         // tools, which delays every stop of the app until SHUTDOWN_TIMEOUT.
         capabilities: { tools: { listChanged: false } },
@@ -143,7 +151,15 @@ export class McpService implements OnModuleDestroy {
           this.logger.log(
             `Saved ${config.record} ${JSON.stringify(saved.id)} (${fields.join(', ')}) for ${caller}`,
           );
-          return saved;
+          if (!canDelete || config.change === 'update') return saved;
+          return {
+            ...saved,
+            deletionKey: this.deletion.createKey(
+              connection,
+              config.record,
+              saved,
+            ),
+          };
         },
       );
     };
@@ -154,6 +170,22 @@ export class McpService implements OnModuleDestroy {
       this.administrationTools.addTo(addTool);
     }
     if (canWrite) this.writeTools.addTo(addWriteTool);
+    if (canDelete) {
+      register(
+        'delete_created_record',
+        this.deletion.tool,
+        { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+        async (input) => {
+          const deleted = await this.runInTurn(() =>
+            this.deletion.delete(connection, input),
+          );
+          this.logger.log(
+            `Deleted ${deleted.record} ${JSON.stringify(deleted.id)} for ${caller}`,
+          );
+          return { deleted };
+        },
+      );
+    }
     return server;
   }
 

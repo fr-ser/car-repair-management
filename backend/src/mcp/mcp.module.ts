@@ -11,6 +11,7 @@ import { SqlQueryModule } from '@/src/sql-query/sql-query.module';
 
 import { DocumentPdfController } from './document-pdf.controller';
 import { McpAdministrationTools } from './mcp-administration-tools';
+import { McpDeletion } from './mcp-deletion';
 import { McpReadTools } from './mcp-read-tools';
 import { McpWriteTools } from './mcp-write-tools';
 import { McpController } from './mcp.controller';
@@ -28,6 +29,12 @@ import { McpService } from './mcp.service';
     SqlQueryModule,
   ],
   controllers: [McpController, DocumentPdfController],
-  providers: [McpService, McpAdministrationTools, McpReadTools, McpWriteTools],
+  providers: [
+    McpService,
+    McpAdministrationTools,
+    McpDeletion,
+    McpReadTools,
+    McpWriteTools,
+  ],
 })
 export class McpModule {}

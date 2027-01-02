@@ -81,7 +81,8 @@ The versions are in each `package.json`.
   Every button that changes or deletes data goes into `<IfPermitted>`, and the MCP tools must check the same permission as the API (see "Adding a login" in `backend/README.md`).
 - AI assistants use `/api/mcp` with OAuth tokens instead of the cookie (`backend/src/oauth/`, `backend/src/mcp/`).
   Every MCP request is a `POST`, so the guards cannot tell reading from writing: put a tool that changes data into `mcp-write-tools.ts`, which only connections with write access get and which logs what was saved, and check its input with the DTO of the API.
-  MCP tools must not delete anything, except positions of an order that the assistant names (ADR-010).
+  MCP tools must not delete anything, except positions of an order that the assistant names (ADR-010) and what the assistant created in the same chat (ADR-017).
+  A tool that creates a new kind of record needs an entry in `mcp-deletion.ts`, which refuses to delete a record that others use; never return its `deletionKey` from any other tool and never log it.
   Put a tool for investigating problems of the app, such as SQL queries and logs, into `mcp-administration-tools.ts`, which only connections of the administration get, such as those of coding agents (ADR-013).
   Use `z.strictObject` for the input of every tool: an assistant that uses an unknown field must get an error, not an unfiltered list.
   An assistant knows the business only from the instructions and the tool descriptions, never from the READMEs.

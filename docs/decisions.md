@@ -107,7 +107,7 @@ A login service of another provider would need user accounts there, next to thos
 
 ## ADR-010: AI assistants change data only if the user allows it, and never delete
 
-**Date:** 2026-12-30
+**Date:** 2026-12-30 (ADR-017 adds an exception for deleting)
 
 **Decision:** The user chooses between "read" and "read and change" when connecting an assistant, with "read" as the default.
 Assistants with write access create and change clients, cars, orders and articles, and create offers and invoices, but cannot delete anything except positions of an order.
@@ -208,3 +208,21 @@ Cleaning them up is not worth the effort, and a unique index on all invoices wou
 All documents are created through the API, so its check is enough.
 
 **Consequences:** Partial invoices need an order each.
+
+## ADR-017: AI assistants can delete what they created in the same chat
+
+**Date:** 2027-01-02
+
+**Decision:** The tools that create a record also return a key for deleting it.
+With this key, the same connection can delete the record for an hour, if the user may delete and no other record uses it.
+
+**Context:** An assistant that noticed its own mistake, such as a duplicate or a wrong invoice, had to send the user to the web interface.
+The server cannot tell the chats of an assistant apart: it only sees the connection, which all chats share for weeks.
+
+**Consequences:** Only the chat that created the record has seen the key, as no other tool returns it.
+This is no proof of the chat: the key also works where the assistant or the user takes it, e.g. into a copy of the chat.
+The connection and the hour limit that.
+The key is a signature of the connection, the record and the time it was created, so nothing is stored and it does not work for a later record with the same id.
+An assistant that lost the key, e.g. because a long chat was summarized, has to ask the user again.
+A deleted invoice frees its number (see ADR-008), so the assistant is told to ask whether the client has it already.
+Assistants that were connected with write access before can do this too.

@@ -218,6 +218,18 @@ export class OAuthService {
     );
   }
 
+  /**
+   * Signs a record that this connection created, so that only whoever got the key can delete it (see McpDeletion).
+   * Short, as the assistant has to copy it.
+   */
+  deletionKey(connection: Connection, record: unknown[]): string {
+    return createHmac('sha256', this.key('deletion'))
+      .update(JSON.stringify([connection.id, ...record]))
+      .digest()
+      .subarray(0, 16)
+      .toString('base64url');
+  }
+
   /** The assistants that still have access, of all users, the last used first */
   async listConnections(): Promise<ConnectionInfo[]> {
     const grants = await this.prisma.oAuthGrant.findMany({
@@ -439,7 +451,7 @@ export class OAuthService {
   }
 
   /** A key per purpose, so that no token works in place of another one, such as the login cookie */
-  private key(purpose: 'client' | 'access' | 'pdf'): string {
+  private key(purpose: 'client' | 'access' | 'pdf' | 'deletion'): string {
     return createHmac('sha256', this.config.getOrThrow<string>('JWT_SECRET'))
       .update(`oauth-${purpose}`)
       .digest('hex');
