@@ -173,7 +173,7 @@ The `DIAGNOSTICS_*` variables are ignored, and login cookies with the old role a
 **Date:** 2027-01-02
 
 **Decision:** The app sends the instructions for AI assistants itself (`backend/src/mcp/mcp-instructions.ts`).
-The business rules go to every assistant, the working style of the workshop only to those connected with the workshop login.
+The business rules go to every assistant, the working style of the workshop and the guidance it needs only to those connected with the workshop login.
 If a person needs instructions that are personal, or too detailed for this file, they get a skill: a text file that we send them after every change and that they put into the settings of their own assistant.
 Skills without personal data are stored in this repository, in `docs/skills/`; those with personal data in a private repository.
 

@@ -94,7 +94,7 @@ What only the tools check, such as the positions of an order, is in `src/mcp/mcp
 The tools that create a client, car or order refuse a possible duplicate until the assistant confirms that the user wants a new one.
 The API saves duplicates, as the web interface warns about clients and cars while the user enters them.
 The business rules that an assistant cannot know, such as when to ask about the price of labor, and the steps of an invoice are in `src/mcp/mcp-instructions.ts`.
-How the people in the workshop work, e.g. that they dictate, is in there too, but only assistants that were connected with the workshop login get it (see ADR-014 in `docs/decisions.md`).
+How the people in the workshop work, e.g. that they dictate, and how to guide them through an invoice is in there too, but only assistants that were connected with the workshop login get it (see ADR-014 in `docs/decisions.md`).
 The search tools also return records that are only spelled alike or sound alike (`src/common/similar-text.ts`), as users dictate; the search of the web interface and the API does not.
 It compares all records in memory, so watch how long it takes on the production machine: the request lines of `/api/mcp` in the log have the time, which is many times that of a development machine.
 `search_earlier_positions` finds parts and prices in earlier orders, because most parts are bought for one order and are no articles.

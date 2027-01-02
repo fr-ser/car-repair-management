@@ -1189,6 +1189,63 @@ describe('MCP with OAuth e2e', () => {
         await client.close();
       });
 
+      it('guide only the workshop through an invoice', async () => {
+        const workshop = await connectWriter();
+        const readOnly = await connectClient();
+        const administration = await connectClient({
+          allowWrite: true,
+          asAdministration: true,
+        });
+
+        const guide = 'When the user wants an invoice, guide them through it';
+        expect(workshop.getInstructions()).toContain(guide);
+        expect(readOnly.getInstructions()).not.toContain(guide);
+        expect(administration.getInstructions()).not.toContain(guide);
+
+        const steps = 'To write an invoice';
+        expect(workshop.getInstructions()).toContain(steps);
+        expect(readOnly.getInstructions()).not.toContain(steps);
+        expect(administration.getInstructions()).toContain(steps);
+        await workshop.close();
+        await readOnly.close();
+        await administration.close();
+      });
+
+      it('start an order with missing information and finish it later', async () => {
+        const { carId, clientId } = await createOrder();
+        const client = await connectWriter();
+        const call = (name: string, args: Record<string, unknown>) =>
+          client.callTool({ name, arguments: args });
+
+        const created = await call('create_order', {
+          title: 'Service / Miller',
+          carId,
+          clientId,
+          positions: [{ type: 'item', description: 'Oil filter' }],
+          confirmedNew: true,
+        });
+        expect(created.isError, String(parse(created))).toBeFalsy();
+        const order = parse(created) as {
+          id: number;
+          positions: { id: number }[];
+        };
+
+        const tooEarly = await call('create_invoice', { orderId: order.id });
+        expect(tooEarly.isError).toBe(true);
+        expect(await app.prisma.document.count()).toBe(0);
+
+        const completed = await call('update_order', {
+          id: order.id,
+          positions: [
+            { id: order.positions[0].id, pricePerUnit: '12.50', amount: '1' },
+          ],
+        });
+        expect(completed.isError, String(parse(completed))).toBeFalsy();
+        const invoice = await call('create_invoice', { orderId: order.id });
+        expect(invoice.isError, String(parse(invoice))).toBeFalsy();
+        await client.close();
+      });
+
       it('create only one invoice for an order', async () => {
         const { id: orderId } = await createOrder();
         await app.prisma.orderPosition.create({

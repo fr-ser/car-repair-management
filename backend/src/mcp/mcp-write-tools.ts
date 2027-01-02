@@ -131,7 +131,7 @@ export class McpWriteTools {
       {
         title: 'Auftrag anlegen',
         description:
-          'Creates an order for a car and a client, whose ids have to be looked up first. The stock of the articles in its positions goes down. An order can still be changed, but not deleted by you: only create it once you know the client, the car and the positions, and never a second time for the same work.',
+          'Creates an order for a car and a client, whose ids have to be looked up first. The stock of the articles in its positions goes down. An order can still be changed, but not deleted by you: only create it once you know the client and the car, and never a second time for the same work. Ask for the positions first; leave out missing ones, or their prices and amounts, only if the user wants to add them later.',
         inputSchema: newOrderFields,
         record: 'order',
         change: 'create',
