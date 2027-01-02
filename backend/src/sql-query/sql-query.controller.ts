@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 
-import { Roles } from '@/src/auth/auth.decorator';
-import { ADMINISTRATION_ROLE } from '@/src/auth/auth.dto';
+import { RequirePermission } from '@/src/auth/auth.decorator';
+import { PERMISSION } from '@/src/auth/permissions';
 
 import { SqlQueryDto } from './sql-query.dto';
 import type { SqlQueryResult } from './sql-query.dto';
@@ -12,7 +12,7 @@ import { SqlQueryService } from './sql-query.service';
  * It is POST only to send the SQL in the body, and the connection cannot change the database.
  */
 @Controller('sql')
-@Roles(ADMINISTRATION_ROLE)
+@RequirePermission(PERMISSION.DEBUG)
 export class SqlQueryController {
   constructor(private sqlQueryService: SqlQueryService) {}
 

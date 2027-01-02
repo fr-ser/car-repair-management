@@ -73,7 +73,7 @@ class EnvironmentVariables {
   @IsString()
   declare LOG_FILE_PATH: string;
 
-  // Optional login for maintaining the app, with the debug endpoints (see ADMINISTRATION_ROLE)
+  // Optional login for maintaining the app, with the debug endpoints (see AuthService)
   @IsOptional()
   @IsNotEmpty()
   @IsString()

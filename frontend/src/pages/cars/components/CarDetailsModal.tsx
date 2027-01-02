@@ -25,6 +25,7 @@ import DraftBanner from '@/src/components/DraftBanner';
 import DuplicateWarning from '@/src/components/DuplicateWarning';
 import FormDatePicker from '@/src/components/FormDatePicker';
 import FormTextField from '@/src/components/FormTextField';
+import IfPermitted from '@/src/components/IfPermitted';
 import SectionTitle from '@/src/components/SectionTitle';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
@@ -422,17 +423,19 @@ export default function CarDetailsModal({
       />
       <DialogActions>
         <Button onClick={requestClose}>{t('common.cancel')}</Button>
-        <Button
-          variant="contained"
-          startIcon={isSaving ? <CircularProgress size={24} /> : <SaveIcon />}
-          size="large"
-          onClick={save}
-          disabled={isCarLoading}
-          sx={{ flex: { xs: 1, sm: 'none' } }}
-          data-testid="button-car-save"
-        >
-          {t('cars.save')}
-        </Button>
+        <IfPermitted permission="data:edit">
+          <Button
+            variant="contained"
+            startIcon={isSaving ? <CircularProgress size={24} /> : <SaveIcon />}
+            size="large"
+            onClick={save}
+            disabled={isCarLoading}
+            sx={{ flex: { xs: 1, sm: 'none' } }}
+            data-testid="button-car-save"
+          >
+            {t('cars.save')}
+          </Button>
+        </IfPermitted>
       </DialogActions>
     </Dialog>
   );

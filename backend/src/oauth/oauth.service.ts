@@ -7,6 +7,7 @@ import { OAuthGrant } from '@/src/generated/prisma/client';
 
 import { AuthenticatedUser } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
+import { PERMISSION } from '@/src/auth/permissions';
 import { safeCompare } from '@/src/auth/safe-compare';
 import { GLOBAL_API_PREFIX, isLoopbackUrl } from '@/src/config';
 import { PrismaService } from '@/src/prisma/prisma.service';
@@ -174,10 +175,12 @@ export class OAuthService {
     return {
       user: {
         userName: user.userName,
-        role: user.role,
+        permissions: user.permissions,
       },
       connection: { id: grant.id, clientName: grant.clientName },
-      canWrite: grant.canWrite,
+      // both what the user chose for the assistant and what the user may do
+      canWrite:
+        grant.canWrite && user.permissions.includes(PERMISSION.DATA_EDIT),
     };
   }
 

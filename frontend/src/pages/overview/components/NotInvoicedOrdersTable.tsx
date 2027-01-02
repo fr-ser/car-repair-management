@@ -11,6 +11,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import DataTableCard from '@/src/components/DataTableCard';
 import EntityLink from '@/src/components/EntityLink';
+import IfPermitted from '@/src/components/IfPermitted';
 import StackedValue from '@/src/components/StackedValue';
 import useConfirmation from '@/src/hooks/confirmation/useConfirmation';
 import useTableAction from '@/src/hooks/useTableAction';
@@ -150,27 +151,31 @@ export function NotInvoicedOrdersTable() {
                   alignItems: 'center',
                 }}
               >
-                <Tooltip title={t('overview.cancelOrder')}>
-                  <IconButton
-                    size="small"
-                    onClick={() => handleCancelOrder(order)}
-                    aria-label={t('overview.cancelOrder')}
-                    data-testid={`button-order-cancel-${order.id}`}
-                  >
-                    <BlockIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title={t('overview.deleteOrder')}>
-                  <IconButton
-                    size="small"
-                    color="error"
-                    onClick={() => handleDeleteOrder(order)}
-                    aria-label={t('overview.deleteOrder')}
-                    data-testid={`button-order-delete-${order.id}`}
-                  >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
+                <IfPermitted permission="data:edit">
+                  <Tooltip title={t('overview.cancelOrder')}>
+                    <IconButton
+                      size="small"
+                      onClick={() => handleCancelOrder(order)}
+                      aria-label={t('overview.cancelOrder')}
+                      data-testid={`button-order-cancel-${order.id}`}
+                    >
+                      <BlockIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </IfPermitted>
+                <IfPermitted permission="data:delete">
+                  <Tooltip title={t('overview.deleteOrder')}>
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={() => handleDeleteOrder(order)}
+                      aria-label={t('overview.deleteOrder')}
+                      data-testid={`button-order-delete-${order.id}`}
+                    >
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </IfPermitted>
               </Box>
             </TableCell>
           </TableRow>

@@ -41,7 +41,7 @@ When you notice a difference between the current configurations and the summary 
 - `.env.test` is loaded by the npm scripts (`dotenv-cli -e .env.test`), not by the Vitest config: run tests through `npm run test:unit` / `npm run test:e2e` or prefix `npx dotenv-cli -e .env.test --` (see below).
 - **Backend e2e tests** (`test/*.e2e-spec.ts`) call `setupTestApp()` from `test/helpers.ts` once inside their `describe`.
   It starts the app, points pactum at it, empties the database before each test (`{ resetDb: false }` skips that) and closes the app afterwards.
-  Use `app.asUser()` / `app.asAdministration()` for a pactum request with the login cookie of that role, `pactum.spec()` for an anonymous one, and `app.prisma`, `app.env(name)` and `app.get(Service)` for everything else.
+  Use `app.asUser()` / `app.asAdministration()` for a pactum request with the login cookie of that user, `pactum.spec()` for an anonymous one, and `app.prisma`, `app.env(name)` and `app.get(Service)` for everything else.
 
 ### Frontend — `frontend/vitest.config.ts`
 

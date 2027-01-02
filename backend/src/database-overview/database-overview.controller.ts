@@ -1,7 +1,7 @@
 import { Controller, Get, Header } from '@nestjs/common';
 
-import { Roles } from '@/src/auth/auth.decorator';
-import { ADMINISTRATION_ROLE } from '@/src/auth/auth.dto';
+import { RequirePermission } from '@/src/auth/auth.decorator';
+import { PERMISSION } from '@/src/auth/permissions';
 
 import {
   DatabaseOverviewService,
@@ -11,7 +11,7 @@ import {
 
 /** Developer-facing: how many rows the major tables have and when one was last created or changed, shown on the debug page */
 @Controller('database-overview')
-@Roles(ADMINISTRATION_ROLE)
+@RequirePermission(PERMISSION.DEBUG)
 export class DatabaseOverviewController {
   constructor(private databaseOverviewService: DatabaseOverviewService) {}
 

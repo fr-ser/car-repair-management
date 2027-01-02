@@ -14,6 +14,9 @@ const showNotification = vi.fn();
 vi.mock('@/src/hooks/notification/useNotification', () => ({
   default: () => ({ showNotification }),
 }));
+vi.mock('@/src/hooks/useCurrentUser', () => ({
+  default: vi.fn(() => ({ data: undefined })),
+}));
 vi.mock('@/src/services/backend-service', () => ({
   createArticle: vi.fn(),
   updateArticle: vi.fn(),

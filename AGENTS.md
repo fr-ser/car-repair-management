@@ -18,7 +18,7 @@ Do not follow its technical patterns; use the conventions established in this re
 
 ## Documentation
 
-- `README.md`: short overview for people new to the repository (what the app does, quick start, user roles, links); keep it short
+- `README.md`: short overview for people new to the repository (what the app does, quick start, logins and permissions, links); keep it short
 - `DEVELOPMENT.md`: developer setup, operating systems, running, logging, testing and building
 - `backend/README.md`: database migrations, the Dropbox integration and authentication
 - `frontend/README.md`: drafts of new entries and translations
@@ -73,10 +73,12 @@ The versions are in each `package.json`.
 
 ### Auth
 
-- Credentials come from the environment; there is no user table (ADR-002 in `docs/decisions.md`, roles under "User roles" in `README.md`).
+- Credentials come from the environment; there is no user table (ADR-002 in `docs/decisions.md`, logins under "Logins and permissions" in `README.md`).
 - The login is a JWT in an `httpOnly`, `SameSite=Strict` cookie, checked by a global `JwtAuthGuard`.
-- Roles are defined in `backend/src/auth/auth.dto.ts`.
-  Limit endpoints with the decorators in `backend/src/auth/auth.decorator.ts` (`@Public()`, `@Roles(...)`), enforced by global guards; do not check roles inside handlers.
+- Permissions are defined in `backend/src/auth/permissions.ts` and given to the logins in `AuthService`; check permissions, never usernames.
+  A global guard requires `data:delete` for `DELETE` and `data:edit` for every other request that is no `GET`.
+  Change that with the decorators in `backend/src/auth/auth.decorator.ts` (`@RequirePermission(...)`, `@AnyUser()`, `@Public()`), not inside handlers.
+  Every button that changes or deletes data goes into `<IfPermitted>`, and the MCP tools must check the same permission as the API (see "Adding a login" in `backend/README.md`).
 - AI assistants use `/api/mcp` with OAuth tokens instead of the cookie (`backend/src/oauth/`, `backend/src/mcp/`).
   Every MCP request is a `POST`, so the guards cannot tell reading from writing: put a tool that changes data into `mcp-write-tools.ts`, which only connections with write access get and which logs what was saved, and check its input with the DTO of the API.
   MCP tools must not delete anything, except positions of an order that the assistant names (ADR-010).

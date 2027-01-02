@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import useCurrentUser from '@/src/hooks/useCurrentUser';
 import useFormState from '@/src/hooks/useFormState';
-import { UserRole } from '@/src/services/backend-service';
+import type { CurrentUser } from '@/src/services/backend-service';
 import { draftKey, loadDraft, saveDraft } from '@/src/utils/drafts';
 
 import useNewEntityDraft from '../useNewEntityDraft';
@@ -19,10 +19,11 @@ const form = (title: string): Form => ({
 });
 const storedTitle = () => loadDraft<Form>(KEY)?.form.title.value;
 
-function signIn(role: UserRole) {
-  vi.mocked(useCurrentUser).mockReturnValue({
-    data: { userName: 'user', role },
-  } as ReturnType<typeof useCurrentUser>);
+function signIn() {
+  const data: CurrentUser = { userName: 'user', permissions: [] };
+  vi.mocked(useCurrentUser).mockReturnValue({ data } as ReturnType<
+    typeof useCurrentUser
+  >);
 }
 
 function renderDraft() {
@@ -47,7 +48,7 @@ describe('useNewEntityDraft', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.useFakeTimers();
-    signIn('user');
+    signIn();
   });
   afterEach(() => {
     vi.useRealTimers();

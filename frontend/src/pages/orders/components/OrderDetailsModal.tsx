@@ -26,6 +26,7 @@ import DecimalTextField from '@/src/components/DecimalTextField';
 import DraftBanner from '@/src/components/DraftBanner';
 import FormDatePicker from '@/src/components/FormDatePicker';
 import FormTextField from '@/src/components/FormTextField';
+import IfPermitted from '@/src/components/IfPermitted';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
@@ -459,42 +460,49 @@ export default function OrderDetailsModal({
         <Button onClick={requestClose} sx={{ order: { xs: 1, sm: 0 } }}>
           {t('common.cancel')}
         </Button>
-        {selectedOrderId != undefined && (
-          <>
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={() => saveAsDocumentMutation.mutate(DOCUMENT_TYPE.OFFER)}
-              disabled={areDocumentButtonsDisabled}
-              sx={documentButtonSx}
-              data-testid="button-order-save-as-offer"
-            >
-              {t('orders.saveAsOffer')}
-            </Button>
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={() =>
-                saveAsDocumentMutation.mutate(DOCUMENT_TYPE.INVOICE)
-              }
-              disabled={areDocumentButtonsDisabled}
-              sx={documentButtonSx}
-              data-testid="button-order-save-as-invoice"
-            >
-              {t('orders.saveAsInvoice')}
-            </Button>
-          </>
-        )}
-        <Button
-          variant="contained"
-          startIcon={isSaving ? <CircularProgress size={20} /> : <SaveIcon />}
-          onClick={save}
-          disabled={isOrderPending || saveAsDocumentMutation.isPending}
-          sx={{ order: { xs: 2, sm: 0 }, flex: { xs: '1 1 auto', sm: 'none' } }}
-          data-testid="button-order-save"
-        >
-          {t('orders.save')}
-        </Button>
+        <IfPermitted permission="data:edit">
+          {selectedOrderId != undefined && (
+            <>
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() =>
+                  saveAsDocumentMutation.mutate(DOCUMENT_TYPE.OFFER)
+                }
+                disabled={areDocumentButtonsDisabled}
+                sx={documentButtonSx}
+                data-testid="button-order-save-as-offer"
+              >
+                {t('orders.saveAsOffer')}
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() =>
+                  saveAsDocumentMutation.mutate(DOCUMENT_TYPE.INVOICE)
+                }
+                disabled={areDocumentButtonsDisabled}
+                sx={documentButtonSx}
+                data-testid="button-order-save-as-invoice"
+              >
+                {t('orders.saveAsInvoice')}
+              </Button>
+            </>
+          )}
+          <Button
+            variant="contained"
+            startIcon={isSaving ? <CircularProgress size={20} /> : <SaveIcon />}
+            onClick={save}
+            disabled={isOrderPending || saveAsDocumentMutation.isPending}
+            sx={{
+              order: { xs: 2, sm: 0 },
+              flex: { xs: '1 1 auto', sm: 'none' },
+            }}
+            data-testid="button-order-save"
+          >
+            {t('orders.save')}
+          </Button>
+        </IfPermitted>
       </DialogActions>
     </Dialog>
   );

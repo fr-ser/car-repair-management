@@ -1,7 +1,7 @@
 import { Controller, Get, Header } from '@nestjs/common';
 
-import { Roles } from '@/src/auth/auth.decorator';
-import { ADMINISTRATION_ROLE } from '@/src/auth/auth.dto';
+import { RequirePermission } from '@/src/auth/auth.decorator';
+import { PERMISSION } from '@/src/auth/permissions';
 
 import { Fail2banService, Fail2banStatus } from './fail2ban.service';
 
@@ -11,7 +11,7 @@ import { Fail2banService, Fail2banStatus } from './fail2ban.service';
  * Like the logs, as the bans name the IP addresses of the failed logins.
  */
 @Controller('fail2ban')
-@Roles(ADMINISTRATION_ROLE)
+@RequirePermission(PERMISSION.DEBUG)
 export class Fail2banController {
   constructor(private fail2banService: Fail2banService) {}
 

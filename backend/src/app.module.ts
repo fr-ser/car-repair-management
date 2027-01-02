@@ -10,7 +10,7 @@ import { LogsModule } from './app-logs/logs.module';
 import { ArticlesModule } from './articles/articles.module';
 import { JwtAuthGuard } from './auth/auth.guard';
 import { AuthModule } from './auth/auth.module';
-import { RolesGuard } from './auth/roles.guard';
+import { PermissionsGuard } from './auth/permissions.guard';
 import { CarsModule } from './cars/cars.module';
 import { ClientsModule } from './clients/clients.module';
 import { ENV_FILE_PATH, validate } from './config';
@@ -66,7 +66,7 @@ import { SqlQueryModule } from './sql-query/sql-query.module';
     // must come after JwtAuthGuard, which sets the user it checks
     {
       provide: APP_GUARD,
-      useClass: RolesGuard,
+      useClass: PermissionsGuard,
     },
   ],
 })

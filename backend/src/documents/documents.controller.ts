@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 
+import { AnyUser } from '@/src/auth/auth.decorator';
+
 import { sendPdf } from './document-pdf';
 import {
   BulkPdfDto,
@@ -28,6 +30,7 @@ export class DocumentsController {
     return this.documentsService.create(createDocumentDto);
   }
 
+  @AnyUser() // only reads, and is a POST to send the ids in the body
   @Post('bulk-pdf')
   async getBulkPdf(@Body() dto: BulkPdfDto, @Res() res: Response) {
     const content = await this.documentsService.getBulkPdf(dto.ids);
