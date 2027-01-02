@@ -6,7 +6,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_RENEW_THRESHOLD_S } from '@/src/config';
 
-import { ALL_ROLES, AuthenticatedUser, TokenDto } from './auth.dto';
+import { AuthenticatedUser, TokenDto } from './auth.dto';
 import { AuthService } from './auth.service';
 
 @Injectable()
@@ -25,19 +25,18 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  async validate(req: Request, user: TokenDto): Promise<AuthenticatedUser> {
-    // a token from before a role was renamed or removed must not count as one of a role without limits
-    if (!ALL_ROLES.includes(user.role)) throw new UnauthorizedException();
+  async validate(req: Request, token: TokenDto): Promise<AuthenticatedUser> {
+    const configuredUser = this.authService.findTokenUser(token);
+    if (!configuredUser) throw new UnauthorizedException();
+    const { userName, role } = configuredUser;
+    const user = { userName, role };
 
     const currentTime = Math.floor(Date.now() / 1000);
-    const timeUntilExpiry = user.exp - currentTime;
+    const timeUntilExpiry = token.exp - currentTime;
 
     if (timeUntilExpiry > JWT_RENEW_THRESHOLD_S) return user;
 
-    const newToken = await this.authService.getSignedToken(
-      user.userName,
-      user.role,
-    );
+    const newToken = await this.authService.getSignedToken(userName);
 
     this.authService.setAuthCookie(req.res as Response, newToken);
 

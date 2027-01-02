@@ -30,6 +30,7 @@ Then open http://localhost:5173 and log in as `user` (the workshop) or `admin` (
 ## User roles
 
 There is no user table: every login is a username and password in the backend's environment.
+Whoever is signed in has to sign in again when their password changes, and has no access any more when their login is removed, as soon as the backend has restarted.
 
 | Role           | Environment variables                                | For                                 | May                                                            |
 | -------------- | ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
