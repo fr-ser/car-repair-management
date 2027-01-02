@@ -282,6 +282,8 @@ const de = {
     documents: {
       title: 'Dokumente',
       none: 'Noch keine Dokumente',
+      onlyOneInvoice:
+        'Ein Auftrag kann nur eine Rechnung haben. Um eine neue zu erstellen, muss die vorhandene zuerst gelöscht werden.',
       open: 'Öffnen',
     },
     dialogTitle: 'Auftrag bearbeiten/erstellen',

@@ -115,8 +115,7 @@ Assistants with write access create and change clients, cars, orders and article
 **Context:** An assistant can misunderstand the user or follow instructions hidden in the data.
 Wrong entries can be corrected or deleted in the web interface, while deletions cannot be undone.
 
-**Consequences:** An assistant can create only one invoice for an order, because it may repeat a call by mistake.
-It has to name the positions of an order that it removes, because it may leave some out by mistake.
+**Consequences:** An assistant has to name the positions of an order that it removes, because it may leave some out by mistake.
 To change the access of an assistant, the user connects it again.
 The log names the changed record and fields, but not the values, because these are personal data.
 
@@ -195,3 +194,17 @@ This repository is public, and a gist is no alternative for personal data: anyon
 
 **Consequences:** Everyone with the workshop login gets the same working style, so it must fit all of them and must not contain personal data.
 A skill is only as current as the last file that the person put in.
+
+## ADR-016: Only one invoice for an order
+
+**Date:** 2027-01-02
+
+**Decision:** The API refuses a second invoice for an order, for users and AI assistants alike.
+To replace an invoice, it is deleted first.
+Offers are not limited.
+
+**Context:** Some old orders have two invoices, none of them on purpose: they are duplicates, or corrections whose first version was never deleted.
+Cleaning them up is not worth the effort, and a unique index on all invoices would fail because of them.
+All documents are created through the API, so its check is enough.
+
+**Consequences:** Partial invoices need an order each.

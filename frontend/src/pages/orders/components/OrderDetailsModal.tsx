@@ -85,6 +85,13 @@ export default function OrderDetailsModal({
     queryFn: () => apiService.fetchOrder(selectedOrderId!),
     enabled: !!selectedOrderId && isOpen,
   });
+  const { data: documents } = useQuery({
+    queryKey: ['documents', 'by-order', selectedOrderId],
+    queryFn: () => apiService.fetchDocumentsByOrder(selectedOrderId!),
+    enabled: !!selectedOrderId && isOpen,
+  });
+  const hasInvoice =
+    documents?.some(({ type }) => type === DOCUMENT_TYPE.INVOICE) ?? false;
   // Until the order is loaded the form is empty, so the buttons that save it are disabled
   const isOrderPending = isOrderLoading && selectedOrderId != undefined;
 
@@ -160,6 +167,9 @@ export default function OrderDetailsModal({
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['order', selectedOrderId] });
+      queryClient.invalidateQueries({
+        queryKey: ['documents', 'by-order', selectedOrderId],
+      });
     },
     onSuccess: (doc) => {
       showNotification({
@@ -447,7 +457,10 @@ export default function OrderDetailsModal({
             </SectionCard>
 
             {selectedOrderId != undefined && (
-              <OrderDocumentsCard orderId={selectedOrderId} />
+              <OrderDocumentsCard
+                documents={documents}
+                hasInvoice={hasInvoice}
+              />
             )}
           </Stack>
         )}
@@ -481,7 +494,7 @@ export default function OrderDetailsModal({
                 onClick={() =>
                   saveAsDocumentMutation.mutate(DOCUMENT_TYPE.INVOICE)
                 }
-                disabled={areDocumentButtonsDisabled}
+                disabled={areDocumentButtonsDisabled || hasInvoice}
                 sx={documentButtonSx}
                 data-testid="button-order-save-as-invoice"
               >

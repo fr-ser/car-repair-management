@@ -228,24 +228,12 @@ export class McpWriteTools {
       {
         title: 'Rechnung erstellen',
         description:
-          'Creates the invoice from the current state of an order. It is a legal document that cannot be changed and does not follow later changes of the order: show the user the client, the positions and the total first, and only create it once they confirm. The order needs at least one item, and every item a price and an amount. Fails if the order already has an invoice.',
+          'Creates the invoice from the current state of an order. It is a legal document that cannot be changed and does not follow later changes of the order: show the user the client, the positions and the total first, and only create it once they confirm. The order needs at least one item, and every item a price and an amount. An order can only have one invoice: if it has one, this fails until the user has deleted that one in the web interface, even if they ask for a second one.',
         inputSchema: documentFields,
         record: 'invoice',
         change: 'issue',
       },
-      async (input) => {
-        // assistants repeat calls, e.g. after a timeout, and an order rarely needs a second invoice
-        const documents = await this.documents.findByOrderId(input.orderId);
-        const invoice = documents.find(
-          ({ type }) => type === DOCUMENT_TYPE.INVOICE,
-        );
-        if (invoice) {
-          throw new ConflictException(
-            `The order already has the invoice ${invoice.documentNumber}. If it is wrong, ask the user to delete it in the web interface before you create it again. Only the user can create a second one.`,
-          );
-        }
-        return this.createDocument(DOCUMENT_TYPE.INVOICE, input);
-      },
+      (input) => this.createDocument(DOCUMENT_TYPE.INVOICE, input),
     );
   }
 

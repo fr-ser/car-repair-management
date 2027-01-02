@@ -45,7 +45,8 @@ export class McpService implements OnModuleDestroy {
 
   /**
    * Runs changes one after another: an assistant can send several calls at the same time, e.g. in one request (a
-   * JSON-RPC batch). Each of them would see the data before the others changed it, so an order could get two invoices.
+   * JSON-RPC batch). Each of them would see the data before the others changed it, so a client could be
+   * created twice without the warning about duplicates.
    */
   private runInTurn<Result>(change: () => Promise<Result>): Promise<Result> {
     const result = this.lastChange.then(change);

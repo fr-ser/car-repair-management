@@ -476,7 +476,7 @@ The default user `pi` may use `sudo` without a password; for a user that may not
 ## AI assistants over MCP
 
 Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app, to search and read its data.
-If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers and invoices, but only one invoice for each order.
+If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers and invoices.
 It can never delete anything, except positions of an order.
 It can also give the user a link that downloads an invoice or offer as PDF.
 The link works for an hour without a login, so that it also opens on a phone where the user is not signed in: whoever has it can download the file.

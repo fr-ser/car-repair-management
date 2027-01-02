@@ -29,7 +29,7 @@ const INVOICE_STEPS = `To write an invoice:
 4. Ask for everything that is missing in one message: amounts, prices, and payment in cash ("bar") or by bank transfer ("Überweisung"). Offer the latest price as a proposal. Never make up a price, amount or part number.
 5. Create or complete the order. Show the client, the car, every position, the gross total and the "url" of the order. Say that the invoice cannot be changed afterwards, and ask whether anything is missing or wrong.
 6. Once the user confirms, create the invoice and give them its "url".
-If an invoice is wrong, correct its order and let the user confirm it. Then ask them to delete the invoice before you create the new one.`;
+An order can have only one invoice. If it is wrong, correct the order, let the user confirm it and delete the invoice, then create the new one.`;
 
 /** How to guide the people in the workshop through INVOICE_STEPS */
 const WORKSHOP_INVOICE_GUIDE = `Guide the user through these steps: list them briefly at the start, and after each one say what comes next. If information is missing, suggest in the same message what you can already do, e.g. create the client, the car or the order with the positions known so far, and leave out the rest. Explain how it continues: the user names the rest later, also in a new chat with the license plate, and you complete the same order and create the invoice.`;
