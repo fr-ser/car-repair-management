@@ -159,7 +159,7 @@ export class OAuthService {
 
   /** The connection of this access token and its user, or undefined if it is not valid (any more) */
   async verifyAccessToken(token: string): Promise<McpAccess | undefined> {
-    let payload: { grantId: string; iat: number; exp: number };
+    let payload: { grantId: string };
     try {
       payload = await this.jwt.verifyAsync(token, {
         secret: this.key('access'),
@@ -173,11 +173,8 @@ export class OAuthService {
     const { grant, user } = access;
     return {
       user: {
-        sub: 0,
         userName: user.userName,
         role: user.role,
-        iat: payload.iat,
-        exp: payload.exp,
       },
       connection: { id: grant.id, clientName: grant.clientName },
       canWrite: grant.canWrite,
@@ -272,7 +269,7 @@ export class OAuthService {
       );
     }
     const { client_name: clientName } = await this.readClient(dto.client_id);
-    const credentialsHash = this.credentialsHash(code.userName);
+    const credentialsHash = this.authService.credentialsHash(code.userName);
     if (!credentialsHash) {
       throw new OAuthError('invalid_grant', 'The user does not exist any more');
     }
@@ -378,18 +375,11 @@ export class OAuthService {
   /** The user of the grant, unless it expired, their password changed since or their login was removed */
   private activeUser(grant: OAuthGrant) {
     if (grant.expiresAt < new Date()) return undefined;
-    if (this.credentialsHash(grant.userName) !== grant.credentialsHash) {
+    const credentialsHash = this.authService.credentialsHash(grant.userName);
+    if (credentialsHash !== grant.credentialsHash) {
       return undefined;
     }
     return this.authService.findUser(grant.userName);
-  }
-
-  private credentialsHash(userName: string): string | undefined {
-    const user = this.authService.findUser(userName);
-    if (!user) return undefined;
-    return createHmac('sha256', this.key('credentials'))
-      .update(JSON.stringify([user.userName, user.password]))
-      .digest('hex');
   }
 
   private async checkRequest(dto: AuthorizationRequestDto): Promise<Client> {
@@ -446,7 +436,7 @@ export class OAuthService {
   }
 
   /** A key per purpose, so that no token works in place of another one, such as the login cookie */
-  private key(purpose: 'client' | 'access' | 'credentials' | 'pdf'): string {
+  private key(purpose: 'client' | 'access' | 'pdf'): string {
     return createHmac('sha256', this.config.getOrThrow<string>('JWT_SECRET'))
       .update(`oauth-${purpose}`)
       .digest('hex');

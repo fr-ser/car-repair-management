@@ -1,11 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { createHmac } from 'crypto';
 import { CookieOptions, Response } from 'express';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
-import { ADMINISTRATION_ROLE, LoginDto, Role, USER_ROLE } from './auth.dto';
+import {
+  ADMINISTRATION_ROLE,
+  LoginDto,
+  Role,
+  TokenDto,
+  USER_ROLE,
+} from './auth.dto';
 import { safeCompare } from './safe-compare';
 
 // sameSite 'strict' keeps other sites from sending requests with the login cookie (CSRF)
@@ -57,21 +64,46 @@ export class AuthService {
       const userNameMatches = safeCompare(dto.userName, user.userName);
       const passwordMatches = safeCompare(dto.password, user.password);
       if (userNameMatches && passwordMatches) {
-        return this.getSignedToken(user.userName, user.role);
+        return this.getSignedToken(user.userName);
       }
     }
 
     return undefined;
   }
 
-  async getSignedToken(
-    userName: string,
-    role: Role = USER_ROLE,
-  ): Promise<string> {
+  /**
+   * Changes with the password and is undefined without such a login, so that what was allowed with a login
+   * (login cookies and the connections of AI assistants) ends when it is removed or its password changes.
+   * The connections store it in the database: a change of the calculation disconnects all assistants.
+   */
+  credentialsHash(userName: string): string | undefined {
+    const user = this.findUser(userName);
+    if (!user) return undefined;
+    const key = createHmac(
+      'sha256',
+      this.config.getOrThrow<string>('JWT_SECRET'),
+    )
+      .update('oauth-credentials')
+      .digest('hex');
+    return createHmac('sha256', key)
+      .update(JSON.stringify([user.userName, user.password]))
+      .digest('hex');
+  }
+
+  /** The user of a login cookie, unless their login was removed or its password changed since the sign-in */
+  findTokenUser(token: TokenDto): ConfiguredUser | undefined {
+    const credentialsHash = this.credentialsHash(token.userName);
+    // a cookie from before the hash was part of it has none
+    if (!credentialsHash || credentialsHash !== token.credentialsHash) {
+      return undefined;
+    }
+    return this.findUser(token.userName);
+  }
+
+  async getSignedToken(userName: string): Promise<string> {
     const payload = {
-      sub: 0,
       userName,
-      role,
+      credentialsHash: this.credentialsHash(userName),
     };
     const secret: string | undefined = this.config.get('JWT_SECRET');
 

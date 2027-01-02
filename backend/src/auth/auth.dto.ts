@@ -57,16 +57,16 @@ export const USER_ROLE = 'user';
 // The optional login of whoever maintains the app (ADMINISTRATION_USERNAME/ADMINISTRATION_PASSWORD):
 // everything the user may do, plus the debug endpoints and the debug page
 export const ADMINISTRATION_ROLE = 'administration';
-export const ALL_ROLES = [USER_ROLE, ADMINISTRATION_ROLE] as const;
-export type Role = (typeof ALL_ROLES)[number];
+export type Role = typeof USER_ROLE | typeof ADMINISTRATION_ROLE;
 
+/** The content of the login cookie; the role is not part of it, as the configuration decides it */
 export class TokenDto {
-  declare sub: number; // userId
   declare userName: string;
-  declare role: Role;
+  /** Of the login at the time of the sign-in (see AuthService.credentialsHash) */
+  declare credentialsHash: string;
   declare iat: number; // issued at
   declare exp: number; // expires at
 }
 
 /** The signed-in user that the guards put on `request.user` */
-export type AuthenticatedUser = TokenDto;
+export type AuthenticatedUser = { userName: string; role: Role };
