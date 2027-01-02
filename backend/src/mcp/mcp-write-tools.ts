@@ -131,7 +131,7 @@ export class McpWriteTools {
       {
         title: 'Auftrag anlegen',
         description:
-          'Creates an order for a car and a client, whose ids have to be looked up first. The stock of the articles in its positions goes down. An order can still be changed, but not deleted by you: only create it once you know the client and the car, and never a second time for the same work. Ask for the positions first; leave out missing ones, or their prices and amounts, only if the user wants to add them later.',
+          'Creates an order for a car and a client, whose ids have to be looked up first. Never create a second one for the same work, as you cannot delete it. The stock of its articles goes down. Ask for the positions first; leave out missing ones, or their prices and amounts, only if the user wants to add them later.',
         inputSchema: newOrderFields,
         record: 'order',
         change: 'create',
@@ -159,7 +159,7 @@ export class McpWriteTools {
       'update_order',
       {
         title: 'Auftrag ändern',
-        description: `Changes an order. ${PARTIAL_UPDATE} To add, change, move or remove positions, read the order first and send all of its positions. The stock of the articles follows the positions. Existing invoices and offers do not change.`,
+        description: `Changes an order. ${PARTIAL_UPDATE} To add, change, move or remove positions, read the order first and send all of its positions. The stock of the articles follows. Existing invoices and offers do not change.`,
         inputSchema: orderChanges.extend({ id: id('order') }),
         record: 'order',
         change: 'update',
@@ -228,7 +228,7 @@ export class McpWriteTools {
       {
         title: 'Rechnung erstellen',
         description:
-          'Creates the invoice from the current state of an order. It is a legal document that cannot be changed afterwards and does not follow later changes of the order: show the user the client, the positions and the total first, and only create it once they confirm. The order needs at least one item, and every item a price and an amount. Fails if the order already has an invoice.',
+          'Creates the invoice from the current state of an order. It is a legal document that cannot be changed and does not follow later changes of the order: show the user the client, the positions and the total first, and only create it once they confirm. The order needs at least one item, and every item a price and an amount. Fails if the order already has an invoice.',
         inputSchema: documentFields,
         record: 'invoice',
         change: 'issue',

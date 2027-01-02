@@ -240,15 +240,29 @@ describe('MCP with OAuth e2e', () => {
       const workshop = await connectClient();
       const administration = await connectClient({ asAdministration: true });
 
-      const workshopStyle = 'The users often dictate on a phone';
+      const workshopStyle = 'The users often dictate';
       expect(workshop.getInstructions()).toContain(workshopStyle);
       expect(administration.getInstructions()).not.toContain(workshopStyle);
 
-      const businessRule = 'The shop does not charge labor';
+      const businessRule = 'has no consistent unit';
       expect(workshop.getInstructions()).toContain(businessRule);
       expect(administration.getInstructions()).toContain(businessRule);
       await workshop.close();
       await administration.close();
+    });
+
+    it('sends instructions that Claude Code does not cut off', async () => {
+      const MAX_LENGTH = 4096;
+      for (const asAdministration of [false, true]) {
+        const client = await connectClient({
+          asAdministration,
+          allowWrite: true,
+        });
+        expect(client.getInstructions()!.length).toBeLessThanOrEqual(
+          MAX_LENGTH,
+        );
+        await client.close();
+      }
     });
 
     it('reads the data of the shop', async () => {
@@ -863,9 +877,7 @@ describe('MCP with OAuth e2e', () => {
         ).toMatchObject({
           annotations: { readOnlyHint: true, destructiveHint: false },
           // assistants learn this only from the description
-          description: expect.stringContaining(
-            'Never use it for the daily work',
-          ),
+          description: expect.stringContaining('never for the daily work'),
         });
         await administration.close();
 
@@ -1215,7 +1227,7 @@ describe('MCP with OAuth e2e', () => {
           asAdministration: true,
         });
 
-        const guide = 'When the user wants an invoice, guide them through it';
+        const guide = 'Guide the user through these steps';
         expect(workshop.getInstructions()).toContain(guide);
         expect(readOnly.getInstructions()).not.toContain(guide);
         expect(administration.getInstructions()).not.toContain(guide);

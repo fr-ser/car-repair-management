@@ -22,7 +22,13 @@ import {
 import { CarsAndClients, OrdersService } from '@/src/orders/orders.service';
 
 import { MAX_ARTICLES_LIMIT } from './mcp-instructions';
-import { AddTool, describeDocument, describeOrder, id } from './mcp-tools';
+import {
+  AddTool,
+  describeDocument,
+  describeOrder,
+  id,
+  integer,
+} from './mcp-tools';
 
 // an order with its positions is large, and assistants limit the size of an answer
 const MAX_LIMIT = 25;
@@ -31,11 +37,11 @@ const MAX_SIMILAR = 5;
 const MAX_SEARCHES = 20;
 
 const SIMILAR =
-  'Records that are only spelled alike or sound alike are listed separately as "similar".';
+  'Adds "similar" records, which are only spelled alike or sound alike.';
 const SIMILAR_OWNERS =
-  'License plates are also found with other spaces or hyphens. If nothing is found, those of cars and clients that are only spelled alike or sound alike are listed separately as "similar".';
+  'License plates are also found with other spaces or hyphens. If nothing is found, adds "similar" records, whose car or client is only spelled alike or sounds alike.';
 const pagination = {
-  page: z.number().int().min(1).default(1),
+  page: integer().min(1).default(1),
   limit: z.number().int().min(1).max(MAX_LIMIT).default(10),
 };
 const search = (fields: string) =>
@@ -90,7 +96,7 @@ export class McpReadTools {
       'search_cars',
       {
         title: 'Autos suchen',
-        description: `Lists cars with their owner, the newest first. ${SIMILAR} They are also searched by make and model, e.g. "Golf Müller", and by license plates with other spaces or hyphens.`,
+        description: `Lists cars with their owner, the newest first. ${SIMILAR} These also match the make and model, e.g. "Golf Müller", and license plates with other spaces or hyphens.`,
         inputSchema: z.strictObject({
           search: search(
             'the car number, license plate or the name or company of the owner',
@@ -125,7 +131,7 @@ export class McpReadTools {
       'search_orders',
       {
         title: 'Aufträge suchen',
-        description: `Lists orders with their positions, car and client, the newest first. To find all orders of a client or car, look up its id first and filter by it, as several can have the same name. ${SIMILAR_OWNERS}`,
+        description: `Lists orders with their positions, car and client, the newest first. To find all orders of a client or car, filter by its id, as several can have the same name. ${SIMILAR_OWNERS}`,
         inputSchema: z.strictObject({
           search: search(
             'the order number, title, license plate or name or company of the client',
@@ -144,7 +150,7 @@ export class McpReadTools {
       'report_orders_without_invoice',
       {
         title: 'Aufträge ohne Rechnung',
-        description: `Report of the orders without an invoice, except cancelled ones, by order date with the latest first. ${SIMILAR_OWNERS}`,
+        description: `Lists orders without an invoice, except cancelled ones, the latest order date first. ${SIMILAR_OWNERS}`,
         inputSchema: z.strictObject({
           search: search(
             'the order number, title, license plate or name of the client',
@@ -219,7 +225,7 @@ export class McpReadTools {
       'get_document_pdf',
       {
         title: 'Rechnung oder Angebot als PDF herunterladen',
-        description: `Returns a link that downloads one invoice or offer as the PDF file that the client receives; an invoice contains its e-invoice (ZUGFeRD). Give the link to the user as it is. It works for ${PDF_LINK_LIFETIME_S / 60} minutes and without a login, so it is only for the user, not for the client: the user sends the file itself. If it has expired, call the tool again.`,
+        description: `Returns a link to the PDF file of one invoice (with its e-invoice, ZUGFeRD) or offer, to save or send it. Give the link to the user as it is. It works for ${PDF_LINK_LIFETIME_S / 60} minutes without a login, so it is not for the client, to whom the user sends the file itself.`,
         inputSchema: z.strictObject({ id: id('document') }),
       },
       // A link, as assistants limit the size of an answer and most cannot turn encoded text into a file for the user.
@@ -237,7 +243,7 @@ export class McpReadTools {
       'search_articles',
       {
         title: 'Artikel suchen',
-        description: `Lists articles with their price and the amount in stock, the newest first: the labor and services of the shop and the parts in stock. The list is short, so read it as a whole without a search text and with the limit ${MAX_ARTICLES_LIMIT} to find what the user means. Most parts are bought for one order and are no articles: find them with search_earlier_positions. ${SIMILAR}`,
+        description: `Lists articles with their price and the amount in stock, the newest first: the labor and services of the shop and the parts in stock. The list is short, so read all of it, without a search text and with the limit ${MAX_ARTICLES_LIMIT}. Most parts are no articles: find them with search_earlier_positions. ${SIMILAR}`,
         inputSchema: z.strictObject({
           search: search('the article number or description'),
           ...pagination,
@@ -257,14 +263,14 @@ export class McpReadTools {
       {
         title: 'Frühere Positionen suchen',
         description:
-          'Finds how parts and work were described and charged for in earlier orders, with the part number ("articleId"), price, amount and discount of the latest order that had them and the car of that order. Use it for the positions of a new order, with all searches in one call. The part number belongs to the car that it was used for: only take it over if the user confirms that it is the same part. An "articlePrice" is the current price in the inventory; null means that it is no article.',
+          'Finds how parts and work were described and charged for in earlier orders, with the part number ("articleId"), price, amount, discount and car of the latest order that had them. Send all searches in one call. A part number belongs to that car: only take it over if the user confirms that it is the same part. "articlePrice" is the current price in the inventory; null means that it is no article.',
         inputSchema: z.strictObject({
           searches: z
             .array(z.string().trim().min(1).max(MAX_SEARCH_LENGTH))
             .min(1)
             .max(MAX_SEARCHES)
             .describe(
-              'One text for each position: the German term, optionally with the make of the car or the part number, e.g. ["Ölfilter BMW", "Bremsbelagsatz VA"]. Spelling mistakes do not matter.',
+              'One text for each position: the German term, optionally with the make of the car or the part number, e.g. ["Ölfilter BMW", "Bremsbelagsatz VA"]',
             ),
           clientId: id('client')
             .optional()

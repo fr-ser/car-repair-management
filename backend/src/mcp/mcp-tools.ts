@@ -42,8 +42,12 @@ export type AddWriteTool = <Input extends z.ZodObject>(
   write: (input: z.output<Input>) => Promise<{ id: number | string }>,
 ) => void;
 
+/** Without the limits of safe integers, which zod adds to the schema and assistants do not need */
+export const integer = () =>
+  z.int().meta({ minimum: undefined, maximum: undefined });
+
 export const id = (of: string) =>
-  z.number().int().describe(`The "id" of the ${of}, not its number`);
+  integer().describe(`The "id" of the ${of}, not its number`);
 
 export type StoredOrder = Awaited<ReturnType<OrdersService['findOne']>>;
 
