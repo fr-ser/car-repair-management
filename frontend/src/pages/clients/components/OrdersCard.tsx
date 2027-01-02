@@ -16,6 +16,7 @@ import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import IfPermitted from '@/src/components/IfPermitted';
 import * as apiService from '@/src/services/backend-service';
 import {
   cardHeaderButtonsStyles,
@@ -78,19 +79,21 @@ export default function OrdersCard({
               {t('clients.orders.showAll')}
             </Button>
             {/* in a new tab like the other links, so unsaved changes in this dialog are kept */}
-            <Button
-              component="a"
-              href={`/orders/${NEW_ENTITY_ID}?${newOrderParams}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="contained"
-              color="secondary"
-              startIcon={<AddIcon />}
-              size="small"
-              data-testid="button-orders-card-create"
-            >
-              {t('orders.create')}
-            </Button>
+            <IfPermitted permission="data:edit">
+              <Button
+                component="a"
+                href={`/orders/${NEW_ENTITY_ID}?${newOrderParams}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="contained"
+                color="secondary"
+                startIcon={<AddIcon />}
+                size="small"
+                data-testid="button-orders-card-create"
+              >
+                {t('orders.create')}
+              </Button>
+            </IfPermitted>
           </Box>
         }
         sx={wrappingCardHeaderStyles}

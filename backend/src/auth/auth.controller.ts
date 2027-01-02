@@ -13,7 +13,7 @@ import type { Request, Response } from 'express';
 
 import { describeDevice } from '@/src/common/device';
 
-import { Public } from './auth.decorator';
+import { AnyUser, Public } from './auth.decorator';
 import { AuthenticatedUser, ClientDeviceDto, LoginDto } from './auth.dto';
 import { AuthService } from './auth.service';
 import { markInvalidCredentials } from './invalid-credentials';
@@ -51,11 +51,11 @@ export class AuthController {
     this.authService.clearAuthCookie(response);
   }
 
-  /** The signed-in user, so the frontend can show what the role may use */
+  /** The signed-in user, so the frontend can show what they may use */
   @Get('me')
   me(@Req() request: Request) {
     const user = request.user as AuthenticatedUser;
-    return { userName: user.userName, role: user.role };
+    return { userName: user.userName, permissions: user.permissions };
   }
 
   /**
@@ -63,6 +63,7 @@ export class AuthController {
    * and keeps it as the latest page load of the user for the debug page.
    * A page load rather than the sign-in, so it also covers users whose login cookie is still valid.
    */
+  @AnyUser()
   @HttpCode(204)
   @Post('device')
   async device(@Req() request: Request, @Body() dto: ClientDeviceDto) {

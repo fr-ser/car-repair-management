@@ -20,6 +20,7 @@ import Typography from '@mui/material/Typography';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import IfPermitted from '@/src/components/IfPermitted';
 import useNotification from '@/src/hooks/notification/useNotification';
 import * as apiService from '@/src/services/backend-service';
 import { BackendCar } from '@/src/types/backend-contracts';
@@ -71,31 +72,33 @@ export default function CarsCard({
           </Box>
         }
         action={
-          <Box sx={cardHeaderButtonsStyles}>
-            <Button
-              variant="contained"
-              color="secondary"
-              startIcon={<LinkIcon />}
-              size="small"
-              onClick={() => setCarModalOpen(true)}
-            >
-              {t('clients.cars.assign')}
-            </Button>
-            {/* in a new tab like the other links, so unsaved changes in this dialog are kept */}
-            <Button
-              component="a"
-              href={`/cars/${NEW_ENTITY_ID}?clientId=${clientId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="contained"
-              color="secondary"
-              startIcon={<AddIcon />}
-              size="small"
-              data-testid="button-cars-card-create"
-            >
-              {t('cars.create')}
-            </Button>
-          </Box>
+          <IfPermitted permission="data:edit">
+            <Box sx={cardHeaderButtonsStyles}>
+              <Button
+                variant="contained"
+                color="secondary"
+                startIcon={<LinkIcon />}
+                size="small"
+                onClick={() => setCarModalOpen(true)}
+              >
+                {t('clients.cars.assign')}
+              </Button>
+              {/* in a new tab like the other links, so unsaved changes in this dialog are kept */}
+              <Button
+                component="a"
+                href={`/cars/${NEW_ENTITY_ID}?clientId=${clientId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="contained"
+                color="secondary"
+                startIcon={<AddIcon />}
+                size="small"
+                data-testid="button-cars-card-create"
+              >
+                {t('cars.create')}
+              </Button>
+            </Box>
+          </IfPermitted>
         }
         sx={wrappingCardHeaderStyles}
       />
@@ -129,19 +132,21 @@ export default function CarsCard({
                 key={car.id}
                 divider
                 secondaryAction={
-                  <IconButton
-                    edge="end"
-                    size="small"
-                    onClick={() => removeMutation.mutate(car.id)}
-                    color="error"
-                    disabled={removeMutation.isPending}
-                  >
-                    {removeMutation.isPending ? (
-                      <CircularProgress size={16} />
-                    ) : (
-                      <DeleteIcon fontSize="small" />
-                    )}
-                  </IconButton>
+                  <IfPermitted permission="data:edit">
+                    <IconButton
+                      edge="end"
+                      size="small"
+                      onClick={() => removeMutation.mutate(car.id)}
+                      color="error"
+                      disabled={removeMutation.isPending}
+                    >
+                      {removeMutation.isPending ? (
+                        <CircularProgress size={16} />
+                      ) : (
+                        <DeleteIcon fontSize="small" />
+                      )}
+                    </IconButton>
+                  </IfPermitted>
                 }
               >
                 <ListItemText

@@ -64,8 +64,22 @@ curl -b car-repair-session.txt localhost:8080/api/articles
 ```
 
 The `task-*` targets in the `Makefile` work the same way and use the same cookie file, which git ignores.
-Locally, `admin` is the administration user; the workshop user is `user` (see "User roles" in the root `README.md`).
+Locally, `admin` is the administration user; the workshop user is `user` (see "Logins and permissions" in the root `README.md`).
 For production see `deployment-car-repair/README.md`.
+
+### Adding a login
+
+The permissions are in `src/auth/permissions.ts`, and `AuthService.users()` gives each login its list.
+
+1. Add the two environment variables to `src/config.ts`, where the usernames must differ, and to the tables in the root `README.md` and `deployment-car-repair/README.md`.
+2. Add the login with its permissions to `AuthService.users()`.
+
+By default, `GET` is open to every user, `DELETE` needs `data:delete` and everything else `data:edit`, so a new endpoint is protected without further work.
+For a finer limit, add a permission to `src/auth/permissions.ts` and to `Permission` in `frontend/src/services/backend-service.ts`, then:
+
+- put `@RequirePermission(...)` on the endpoint
+- wrap its button in the web interface in `<IfPermitted>`
+- check it for the tools of AI assistants with the same data in `src/mcp/mcp.service.ts`
 
 ### AI assistants
 

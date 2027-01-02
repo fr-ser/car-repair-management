@@ -28,8 +28,8 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   async validate(req: Request, token: TokenDto): Promise<AuthenticatedUser> {
     const configuredUser = this.authService.findTokenUser(token);
     if (!configuredUser) throw new UnauthorizedException();
-    const { userName, role } = configuredUser;
-    const user = { userName, role };
+    const { userName, permissions } = configuredUser;
+    const user = { userName, permissions };
 
     const currentTime = Math.floor(Date.now() / 1000);
     const timeUntilExpiry = token.exp - currentTime;

@@ -10,6 +10,8 @@ import {
 
 import type { ClientDevice } from '@/src/common/device';
 
+import type { Permission } from './permissions';
+
 export class LoginDto {
   @IsString()
   @IsNotEmpty()
@@ -52,14 +54,7 @@ export class ClientDeviceDto implements ClientDevice {
   declare touchPoints: number;
 }
 
-// The login of the workshop (USERNAME/PASSWORD): may use the whole app except the debug endpoints
-export const USER_ROLE = 'user';
-// The optional login of whoever maintains the app (ADMINISTRATION_USERNAME/ADMINISTRATION_PASSWORD):
-// everything the user may do, plus the debug endpoints and the debug page
-export const ADMINISTRATION_ROLE = 'administration';
-export type Role = typeof USER_ROLE | typeof ADMINISTRATION_ROLE;
-
-/** The content of the login cookie; the role is not part of it, as the configuration decides it */
+/** The content of the login cookie; the permissions are not part of it, as AuthService decides them */
 export class TokenDto {
   declare userName: string;
   /** Of the login at the time of the sign-in (see AuthService.credentialsHash) */
@@ -69,4 +64,7 @@ export class TokenDto {
 }
 
 /** The signed-in user that the guards put on `request.user` */
-export type AuthenticatedUser = { userName: string; role: Role };
+export type AuthenticatedUser = {
+  userName: string;
+  permissions: readonly Permission[];
+};

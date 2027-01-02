@@ -17,7 +17,7 @@ vi.mock('@/src/services/backend-service', () => ({
 beforeEach(() => {
   vi.mocked(fetchCurrentUser).mockResolvedValue({
     userName: 'someone',
-    role: 'user',
+    permissions: [],
   });
   vi.mocked(reportDevice).mockResolvedValue();
 });

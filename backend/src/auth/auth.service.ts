@@ -6,13 +6,8 @@ import { CookieOptions, Response } from 'express';
 
 import { AUTH_JWT_COOKIE_KEY, JWT_LIFETIME } from '@/src/config';
 
-import {
-  ADMINISTRATION_ROLE,
-  LoginDto,
-  Role,
-  TokenDto,
-  USER_ROLE,
-} from './auth.dto';
+import { AuthenticatedUser, LoginDto, TokenDto } from './auth.dto';
+import { PERMISSION, Permission } from './permissions';
 import { safeCompare } from './safe-compare';
 
 // sameSite 'strict' keeps other sites from sending requests with the login cookie (CSRF)
@@ -26,7 +21,15 @@ function cookieOptions(response: Response): CookieOptions {
   return { ...AUTH_COOKIE_OPTIONS, secure: response.req.secure };
 }
 
-export type ConfiguredUser = { userName: string; password: string; role: Role };
+export type ConfiguredUser = AuthenticatedUser & { password: string };
+
+/** The login of the workshop (USERNAME/PASSWORD): the whole app except the debug tools */
+const WORKSHOP_PERMISSIONS: readonly Permission[] = [
+  PERMISSION.DATA_EDIT,
+  PERMISSION.DATA_DELETE,
+];
+/** The optional login of whoever maintains the app (ADMINISTRATION_USERNAME/ADMINISTRATION_PASSWORD) */
+const ADMINISTRATION_PERMISSIONS = Object.values(PERMISSION);
 
 @Injectable()
 export class AuthService {
@@ -35,18 +38,18 @@ export class AuthService {
     private config: ConfigService,
   ) {}
 
-  /** The logins that are configured in the environment */
+  /** The logins that are configured in the environment, with their permissions */
   private users(): ConfiguredUser[] {
     const users = [
       {
         userName: this.config.getOrThrow<string>('USERNAME'),
         password: this.config.getOrThrow<string>('PASSWORD'),
-        role: USER_ROLE,
+        permissions: WORKSHOP_PERMISSIONS,
       },
       {
         userName: this.config.get<string>('ADMINISTRATION_USERNAME'),
         password: this.config.get<string>('ADMINISTRATION_PASSWORD'),
-        role: ADMINISTRATION_ROLE,
+        permissions: ADMINISTRATION_PERMISSIONS,
       },
     ];
     return users.filter((user): user is ConfiguredUser =>

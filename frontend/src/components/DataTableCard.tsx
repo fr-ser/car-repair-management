@@ -22,6 +22,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import * as React from 'react';
 
+import IfPermitted from '@/src/components/IfPermitted';
 import useTableData, { ROWS_PER_PAGE_OPTIONS } from '@/src/hooks/useTableData';
 import { fitOnPhoneSx } from '@/src/utils/responsiveColumns';
 
@@ -29,6 +30,7 @@ type DataTableCardProps = {
   /** The result of `useTableData`, whose items are rendered as `children` */
   table: Omit<ReturnType<typeof useTableData>, 'items' | 'refetch'>;
   title?: { icon: React.ReactNode; text: string };
+  /** Hidden from users who may not change the data */
   createButton?: { label: string; onClick: () => void; testId: string };
   searchPlaceholder: string;
   aboveSearch?: React.ReactNode;
@@ -72,17 +74,19 @@ export default function DataTableCard({
           }
           action={
             createButton && (
-              <Button
-                variant="contained"
-                color="secondary"
-                startIcon={<AddBoxIcon />}
-                size="small"
-                onClick={createButton.onClick}
-                data-testid={createButton.testId}
-                sx={{ width: { xs: '100%', sm: 'auto' } }}
-              >
-                {createButton.label}
-              </Button>
+              <IfPermitted permission="data:edit">
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  startIcon={<AddBoxIcon />}
+                  size="small"
+                  onClick={createButton.onClick}
+                  data-testid={createButton.testId}
+                  sx={{ width: { xs: '100%', sm: 'auto' } }}
+                >
+                  {createButton.label}
+                </Button>
+              </IfPermitted>
             )
           }
           sx={{
@@ -164,21 +168,23 @@ export default function DataTableCard({
 
 type DeleteRowButtonProps = { onClick: () => void; testId: string };
 
-/** Deletes a row that opens its record on a click, which this click does not */
+/** Deletes a row that opens its record on a click, which this click does not; hidden from users who may not delete */
 export function DeleteRowButton({ onClick, testId }: DeleteRowButtonProps) {
   return (
-    <IconButton
-      className="deleteButton"
-      edge="end"
-      size="small"
-      onClick={(event) => {
-        event.stopPropagation();
-        onClick();
-      }}
-      color="error"
-      data-testid={testId}
-    >
-      <DeleteIcon fontSize="small" />
-    </IconButton>
+    <IfPermitted permission="data:delete">
+      <IconButton
+        className="deleteButton"
+        edge="end"
+        size="small"
+        onClick={(event) => {
+          event.stopPropagation();
+          onClick();
+        }}
+        color="error"
+        data-testid={testId}
+      >
+        <DeleteIcon fontSize="small" />
+      </IconButton>
+    </IfPermitted>
   );
 }

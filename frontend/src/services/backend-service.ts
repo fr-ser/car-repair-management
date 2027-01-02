@@ -62,10 +62,10 @@ export async function signIn(userName: string, password: string) {
   }
 }
 
-/** The roles of the backend (see the README): the workshop and the administration */
-export type UserRole = 'user' | 'administration';
+/** What a user may do besides looking at the data (see permissions.ts of the backend) */
+export type Permission = 'data:edit' | 'data:delete' | 'debug';
 
-export type CurrentUser = { userName: string; role: UserRole };
+export type CurrentUser = { userName: string; permissions: Permission[] };
 
 export function fetchCurrentUser() {
   return apiFetch<CurrentUser>('/api/auth/me');

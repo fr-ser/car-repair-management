@@ -28,7 +28,7 @@ describe('ForwardedHint', () => {
   beforeEach(() => {
     vi.mocked(fetchCurrentUser).mockResolvedValue({
       userName: 'user',
-      role: 'user',
+      permissions: [],
     });
   });
 

@@ -16,6 +16,7 @@ import pactum from 'pactum';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '@/src/auth/auth.service';
+import { PERMISSION } from '@/src/auth/permissions';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import { TokenResponse } from '@/src/oauth/oauth.dto';
 
@@ -909,6 +910,23 @@ describe('MCP with OAuth e2e', () => {
 
     describe('tools that change data', () => {
       const connectWriter = () => connectClient({ allowWrite: true });
+
+      it('do not exist for a user who may not change data, whatever they allowed', async () => {
+        const auth = app.get(AuthService);
+        const user = auth.findUser(app.env('USERNAME'))!;
+        vi.spyOn(auth, 'findUser').mockReturnValue({
+          ...user,
+          permissions: [PERMISSION.DATA_DELETE],
+        });
+        const client = await connectWriter();
+
+        const { tools } = await client.listTools();
+        expect(tools.length).toBeGreaterThan(0);
+        expect(
+          tools.filter(({ annotations }) => !annotations?.readOnlyHint),
+        ).toEqual([]);
+        await client.close();
+      });
 
       async function createOrder() {
         const { id: clientId } = await app.prisma.client.create({

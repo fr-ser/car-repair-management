@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import DraftBanner from '@/src/components/DraftBanner';
 import DuplicateWarning from '@/src/components/DuplicateWarning';
 import FormTextField from '@/src/components/FormTextField';
+import IfPermitted from '@/src/components/IfPermitted';
 import SectionTitle from '@/src/components/SectionTitle';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
@@ -357,17 +358,19 @@ export default function ClientDetailsModal({
       />
       <DialogActions>
         <Button onClick={requestClose}>{t('common.cancel')}</Button>
-        <Button
-          variant="contained"
-          startIcon={isSaving ? <CircularProgress size={24} /> : <SaveIcon />}
-          size="large"
-          onClick={save}
-          disabled={isClientLoading}
-          sx={{ flex: { xs: 1, sm: 'none' } }}
-          data-testid="button-client-save"
-        >
-          {t('clients.save')}
-        </Button>
+        <IfPermitted permission="data:edit">
+          <Button
+            variant="contained"
+            startIcon={isSaving ? <CircularProgress size={24} /> : <SaveIcon />}
+            size="large"
+            onClick={save}
+            disabled={isClientLoading}
+            sx={{ flex: { xs: 1, sm: 'none' } }}
+            data-testid="button-client-save"
+          >
+            {t('clients.save')}
+          </Button>
+        </IfPermitted>
       </DialogActions>
     </Dialog>
   );

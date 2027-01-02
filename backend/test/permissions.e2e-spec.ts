@@ -4,13 +4,16 @@ import { IncomingMessage } from 'http';
 import pactum from 'pactum';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ADMINISTRATION_ROLE, USER_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
+import { PERMISSION, type Permission } from '@/src/auth/permissions';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 
 import { setupTestApp } from './helpers';
 
-describe('User roles e2e', () => {
+/** Without the debug tools */
+const WORKSHOP = [PERMISSION.DATA_EDIT, PERMISSION.DATA_DELETE];
+
+describe('Permissions e2e', () => {
   const app = setupTestApp();
 
   async function signIn(userName: string, password: string) {
@@ -24,11 +27,15 @@ describe('User roles e2e', () => {
   }
 
   it.each([
-    ['USERNAME', 'PASSWORD', USER_ROLE],
-    ['ADMINISTRATION_USERNAME', 'ADMINISTRATION_PASSWORD', ADMINISTRATION_ROLE],
+    ['USERNAME', 'PASSWORD', WORKSHOP],
+    [
+      'ADMINISTRATION_USERNAME',
+      'ADMINISTRATION_PASSWORD',
+      Object.values(PERMISSION),
+    ],
   ])(
-    'signs in with %s and returns the role %s',
-    async (userNameKey, passwordKey, role) => {
+    'signs in with %s and returns the permissions',
+    async (userNameKey, passwordKey, permissions) => {
       const token = await signIn(app.env(userNameKey), app.env(passwordKey));
 
       await pactum
@@ -36,7 +43,7 @@ describe('User roles e2e', () => {
         .get('/api/auth/me')
         .withCookies(AUTH_JWT_COOKIE_KEY, token)
         .expectStatus(200)
-        .expectJson({ userName: app.env(userNameKey), role });
+        .expectJson({ userName: app.env(userNameKey), permissions });
     },
   );
 
@@ -57,6 +64,78 @@ describe('User roles e2e', () => {
       .post('/api/clients')
       .withBody({ firstName: 'Administration', phoneNumber: '+491234567890' })
       .expectStatus(201);
+  });
+
+  describe('of a limited user', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    /** The workshop user with other permissions, as no configured login is limited */
+    function limitUser(permissions: Permission[]) {
+      const auth = app.get(AuthService);
+      const user = auth.findUser(app.env('USERNAME'))!;
+      vi.spyOn(auth, 'findUser').mockReturnValue({ ...user, permissions });
+    }
+
+    /** Whether the user may use the endpoint; the answer to an empty or wrong request does not matter */
+    async function isAllowed(method: string, path: string) {
+      const response = (await app
+        .asUser()
+        .withMethod(method)
+        .withPath(path)) as IncomingMessage;
+      return response.statusCode !== 403;
+    }
+
+    const READING = [
+      ['GET', '/api/clients'],
+      ['GET', '/api/orders'],
+      ['POST', '/api/documents/bulk-pdf'],
+      ['POST', '/api/auth/device'],
+      ['POST', '/api/oauth/authorization'],
+    ];
+    const EDITING = [
+      ['POST', '/api/clients'],
+      ['PATCH', '/api/clients/1'],
+      ['POST', '/api/cars'],
+      ['PATCH', '/api/cars/1'],
+      ['POST', '/api/orders'],
+      ['PATCH', '/api/orders/1'],
+      ['POST', '/api/articles'],
+      ['PATCH', '/api/articles/1'],
+      ['POST', '/api/documents'],
+    ];
+    const DELETING = [
+      ['DELETE', '/api/clients/1'],
+      ['DELETE', '/api/cars/1'],
+      ['DELETE', '/api/orders/1'],
+      ['DELETE', '/api/articles/1'],
+      ['DELETE', '/api/documents/1'],
+    ];
+    const DEBUGGING = [
+      ['GET', '/api/logs'],
+      ['POST', '/api/sql'],
+      ['GET', '/api/database-overview'],
+      ['GET', '/api/fail2ban/status'],
+      ['GET', '/api/oauth/connections'],
+      ['DELETE', '/api/oauth/connections/1'],
+    ];
+    const ALL = [...READING, ...EDITING, ...DELETING, ...DEBUGGING];
+
+    it.each<[string, Permission[], string[][]]>([
+      ['no permission', [], []],
+      ['data:edit', [PERMISSION.DATA_EDIT], EDITING],
+      ['data:delete', [PERMISSION.DATA_DELETE], DELETING],
+      ['debug', [PERMISSION.DEBUG], DEBUGGING],
+    ])('with %s open only what it allows', async (_, permissions, allowed) => {
+      limitUser(permissions);
+
+      const open: string[][] = [];
+      for (const [method, path] of ALL) {
+        if (await isAllowed(method, path)) open.push([method, path]);
+      }
+      expect(open).toEqual([...READING, ...allowed]);
+    });
   });
 
   describe('login cookie', () => {
@@ -147,9 +226,13 @@ describe('User roles e2e', () => {
       expect(await app.prisma.client.count()).toBe(0);
     });
 
-    it('cannot choose another role', async () => {
-      const token = await signToken({ role: ADMINISTRATION_ROLE });
-      await getMe(token).expectStatus(200).expectJsonLike({ role: USER_ROLE });
+    it('cannot choose other permissions', async () => {
+      const token = await signToken({
+        permissions: [PERMISSION.DEBUG],
+      });
+      await getMe(token)
+        .expectStatus(200)
+        .expectJson({ userName: app.env('USERNAME'), permissions: WORKSHOP });
     });
 
     it('keeps the user when it is renewed', async () => {
@@ -165,7 +248,7 @@ describe('User roles e2e', () => {
       expect(renewedJwt).not.toBe(expiringJwt);
       await getMe(renewedJwt)
         .expectStatus(200)
-        .expectJson({ userName: app.env('USERNAME'), role: USER_ROLE });
+        .expectJson({ userName: app.env('USERNAME'), permissions: WORKSHOP });
     });
   });
 });
