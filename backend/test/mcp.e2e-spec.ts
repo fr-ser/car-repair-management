@@ -235,6 +235,21 @@ describe('MCP with OAuth e2e', () => {
       await client.close();
     });
 
+    it('tells only the assistants of the workshop how the people there work', async () => {
+      const workshop = await connectClient();
+      const administration = await connectClient({ asAdministration: true });
+
+      const workshopStyle = 'The users often dictate on a phone';
+      expect(workshop.getInstructions()).toContain(workshopStyle);
+      expect(administration.getInstructions()).not.toContain(workshopStyle);
+
+      const businessRule = 'The shop does not charge labor';
+      expect(workshop.getInstructions()).toContain(businessRule);
+      expect(administration.getInstructions()).toContain(businessRule);
+      await workshop.close();
+      await administration.close();
+    });
+
     it('reads the data of the shop', async () => {
       const owner = await app.prisma.client.create({
         data: { clientNumber: 'K1', firstName: 'Ada', lastName: 'Miller' },

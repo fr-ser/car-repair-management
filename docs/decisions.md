@@ -167,3 +167,19 @@ An assistant over MCP gets its own access instead of a password, which the admin
 **Consequences:** SQL queries are only for ad hoc questions, such as a one-off report or a problem in the data, never for the daily work, as the tables do not show the rules of the business; the description of the tool tells the assistant so.
 The logs contain text that strangers chose, such as the addresses of their requests, which could try to instruct the assistant, so an assistant for investigating problems is best connected only for reading.
 The `DIAGNOSTICS_*` variables are ignored, and login cookies with the old role are rejected.
+
+## ADR-014: Instructions for AI assistants depend on the login, skills only for a single person
+
+**Date:** 2027-01-02
+
+**Decision:** The app sends the instructions for AI assistants itself (`backend/src/mcp/mcp-instructions.ts`).
+The business rules go to every assistant, the working style of the workshop only to those connected with the workshop login.
+If a person needs instructions that are personal, or too detailed for this file, they get a skill: a text file that we send them after every change and that they put into the settings of their own assistant.
+Skills without personal data are stored in this repository, in `docs/skills/`; those with personal data in a private repository.
+
+**Context:** The users in the workshop have no GitHub account and no technical knowledge, so they should not have to install or update anything.
+The app cannot tell apart the people who share a login (see ADR-002).
+This repository is public, and a gist is no alternative for personal data: anyone with the link can read a "secret" one.
+
+**Consequences:** Everyone with the workshop login gets the same working style, so it must fit all of them and must not contain personal data.
+A skill is only as current as the last file that the person put in.
