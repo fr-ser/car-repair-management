@@ -236,6 +236,35 @@ describe('MCP with OAuth e2e', () => {
       await client.close();
     });
 
+    it('tells only the assistants of the workshop how the people there work', async () => {
+      const workshop = await connectClient();
+      const administration = await connectClient({ asAdministration: true });
+
+      const workshopStyle = 'The users often dictate';
+      expect(workshop.getInstructions()).toContain(workshopStyle);
+      expect(administration.getInstructions()).not.toContain(workshopStyle);
+
+      const businessRule = 'has no consistent unit';
+      expect(workshop.getInstructions()).toContain(businessRule);
+      expect(administration.getInstructions()).toContain(businessRule);
+      await workshop.close();
+      await administration.close();
+    });
+
+    it('sends instructions that Claude Code does not cut off', async () => {
+      const MAX_LENGTH = 4096;
+      for (const asAdministration of [false, true]) {
+        const client = await connectClient({
+          asAdministration,
+          allowWrite: true,
+        });
+        expect(client.getInstructions()!.length).toBeLessThanOrEqual(
+          MAX_LENGTH,
+        );
+        await client.close();
+      }
+    });
+
     it('reads the data of the shop', async () => {
       const owner = await app.prisma.client.create({
         data: { clientNumber: 'K1', firstName: 'Ada', lastName: 'Miller' },
@@ -848,9 +877,7 @@ describe('MCP with OAuth e2e', () => {
         ).toMatchObject({
           annotations: { readOnlyHint: true, destructiveHint: false },
           // assistants learn this only from the description
-          description: expect.stringContaining(
-            'Never use it for the daily work',
-          ),
+          description: expect.stringContaining('never for the daily work'),
         });
         await administration.close();
 
@@ -1189,6 +1216,63 @@ describe('MCP with OAuth e2e', () => {
         );
         expect(results.filter(({ isError }) => isError)).toHaveLength(2);
         expect(await app.prisma.order.count()).toBe(2);
+        await client.close();
+      });
+
+      it('guide only the workshop through an invoice', async () => {
+        const workshop = await connectWriter();
+        const readOnly = await connectClient();
+        const administration = await connectClient({
+          allowWrite: true,
+          asAdministration: true,
+        });
+
+        const guide = 'Guide the user through these steps';
+        expect(workshop.getInstructions()).toContain(guide);
+        expect(readOnly.getInstructions()).not.toContain(guide);
+        expect(administration.getInstructions()).not.toContain(guide);
+
+        const steps = 'To write an invoice';
+        expect(workshop.getInstructions()).toContain(steps);
+        expect(readOnly.getInstructions()).not.toContain(steps);
+        expect(administration.getInstructions()).toContain(steps);
+        await workshop.close();
+        await readOnly.close();
+        await administration.close();
+      });
+
+      it('start an order with missing information and finish it later', async () => {
+        const { carId, clientId } = await createOrder();
+        const client = await connectWriter();
+        const call = (name: string, args: Record<string, unknown>) =>
+          client.callTool({ name, arguments: args });
+
+        const created = await call('create_order', {
+          title: 'Service / Miller',
+          carId,
+          clientId,
+          positions: [{ type: 'item', description: 'Oil filter' }],
+          confirmedNew: true,
+        });
+        expect(created.isError, String(parse(created))).toBeFalsy();
+        const order = parse(created) as {
+          id: number;
+          positions: { id: number }[];
+        };
+
+        const tooEarly = await call('create_invoice', { orderId: order.id });
+        expect(tooEarly.isError).toBe(true);
+        expect(await app.prisma.document.count()).toBe(0);
+
+        const completed = await call('update_order', {
+          id: order.id,
+          positions: [
+            { id: order.positions[0].id, pricePerUnit: '12.50', amount: '1' },
+          ],
+        });
+        expect(completed.isError, String(parse(completed))).toBeFalsy();
+        const invoice = await call('create_invoice', { orderId: order.id });
+        expect(invoice.isError, String(parse(invoice))).toBeFalsy();
         await client.close();
       });
 

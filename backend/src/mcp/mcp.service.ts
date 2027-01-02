@@ -62,10 +62,12 @@ export class McpService implements OnModuleDestroy {
    * Instead, only a connection that may write gets the tools of addWriteTool; those of addTool may only read.
    */
   private createServer({ user, connection, canWrite }: McpAccess): McpServer {
+    // only the administration, which maintains the app, has this permission
+    const isAdministration = user.permissions.includes(PERMISSION.DEBUG);
     const server = new McpServer(
       { name: 'car-repair-management', title: 'Werkstatt', version: '1.0.0' },
       {
-        instructions: instructions(canWrite),
+        instructions: instructions(canWrite, !isAdministration),
         // The tools never change while the app runs. Otherwise assistants keep a request open to hear about new
         // tools, which delays every stop of the app until SHUTDOWN_TIMEOUT.
         capabilities: { tools: { listChanged: false } },
@@ -147,7 +149,7 @@ export class McpService implements OnModuleDestroy {
 
     this.readTools.addTo(addTool);
     // the same permission as for the API endpoint with the same data
-    if (user.permissions.includes(PERMISSION.DEBUG)) {
+    if (isAdministration) {
       this.administrationTools.addTo(addTool);
     }
     if (canWrite) this.writeTools.addTo(addWriteTool);

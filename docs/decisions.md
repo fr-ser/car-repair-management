@@ -179,3 +179,19 @@ Requests that change data need one of them by default, without a decorator on th
 
 **Consequences:** A login with other access only needs another list.
 Every login may still look at all data of the shop: hiding a part of it, such as prices, needs more than a permission at an endpoint, as the same data is in orders, documents, PDFs and the tools of AI assistants.
+
+## ADR-015: Instructions for AI assistants depend on the login, skills only for a single person
+
+**Date:** 2027-01-02
+
+**Decision:** The app sends the instructions for AI assistants itself (`backend/src/mcp/mcp-instructions.ts`).
+The business rules go to every assistant, the working style of the workshop and the guidance it needs only to those of logins without the permission `debug` (see ADR-014), which is the workshop login.
+If a person needs instructions that are personal, or too detailed for this file, they get a skill: a text file that we send them after every change and that they put into the settings of their own assistant.
+Skills without personal data are stored in this repository, in `docs/skills/`; those with personal data in a private repository.
+
+**Context:** The users in the workshop have no GitHub account and no technical knowledge, so they should not have to install or update anything.
+The app cannot tell apart the people who share a login (see ADR-002).
+This repository is public, and a gist is no alternative for personal data: anyone with the link can read a "secret" one.
+
+**Consequences:** Everyone with the workshop login gets the same working style, so it must fit all of them and must not contain personal data.
+A skill is only as current as the last file that the person put in.
