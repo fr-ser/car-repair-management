@@ -977,7 +977,7 @@ describe('MCP with OAuth e2e', () => {
         return { id, carId, clientId, positionId: positions[0].id };
       }
 
-      it('are only offered if the user allowed changes, and delete nothing', async () => {
+      it('are only offered if the user allowed changes', async () => {
         const client = await connectWriter();
         const { tools } = await client.listTools();
 
@@ -1002,6 +1002,7 @@ describe('MCP with OAuth e2e', () => {
           ['create_offer', false, false],
           // no change of stored data, but a legal document
           ['create_invoice', true, false],
+          ['delete_created_record', true, true],
         ]);
         expect(tools).toHaveLength(12 + writeTools.length);
         await client.close();
@@ -1624,6 +1625,218 @@ describe('MCP with OAuth e2e', () => {
           await app.prisma.order.findMany({ include: { positions: true } }),
         ).toMatchObject([{ id, positions: [{ text: 'A' }] }]);
         await client.close();
+      });
+
+      describe('delete what the assistant created', () => {
+        type Created = { id: number | string; deletionKey: string };
+
+        async function connectCaller() {
+          const client = await connectWriter();
+          const call = async (name: string, args: Record<string, unknown>) =>
+            parse(await client.callTool({ name, arguments: args }));
+          const create = async (name: string, args: Record<string, unknown>) =>
+            (await call(name, args)) as Created;
+          const remove = (record: string, { id, deletionKey }: Created) =>
+            call('delete_created_record', { record, id, deletionKey });
+          const createClient = () =>
+            create('create_client', {
+              lastName: 'Miller',
+              email: 'ada@example.com',
+            });
+          return { client, call, create, remove, createClient };
+        }
+
+        it('of every kind, but nothing that others use', async () => {
+          const { client, create, remove, createClient } =
+            await connectCaller();
+          const owner = await createClient();
+          const car = await create('create_car', {
+            licensePlate: 'B-AM 1',
+            manufacturer: 'VW',
+            model: 'Golf',
+            clientId: owner.id,
+          });
+          const article = await create('create_article', {
+            id: 'T/1',
+            description: 'Winter tire',
+            price: '80',
+            amount: '10',
+          });
+          const order = await create('create_order', {
+            title: 'Change tires',
+            carId: car.id,
+            clientId: owner.id,
+            positions: [
+              {
+                type: 'item',
+                articleId: 'T/1',
+                description: 'Winter tire',
+                pricePerUnit: '80',
+                amount: '4',
+              },
+            ],
+          });
+          const offer = await create('create_offer', { orderId: order.id });
+          const invoice = await create('create_invoice', { orderId: order.id });
+
+          expect(await remove('client', owner)).toContain('cars: 1, orders: 1');
+          expect(await remove('car', car)).toContain('orders: 1');
+          expect(await remove('article', article)).toContain(
+            'positions of orders: 1',
+          );
+          expect(await remove('order', order)).toContain(
+            'invoices and offers: 2',
+          );
+          expect(await app.prisma.car.findFirst()).toMatchObject({
+            clientId: owner.id,
+          });
+
+          for (const [record, created] of Object.entries({
+            invoice,
+            offer,
+            order,
+          })) {
+            expect(await remove(record, created)).toEqual({
+              deleted: { record, id: created.id },
+            });
+          }
+          // the articles of the order are back in stock
+          expect(
+            (await app.prisma.article.findFirstOrThrow()).amount?.toNumber(),
+          ).toBe(10);
+          for (const [record, created] of Object.entries({
+            article,
+            car,
+            client: owner,
+          })) {
+            expect(await remove(record, created)).toEqual({
+              deleted: { record, id: created.id },
+            });
+          }
+
+          expect(await app.prisma.document.count()).toBe(0);
+          expect(await app.prisma.order.count()).toBe(0);
+          expect(await app.prisma.article.count()).toBe(0);
+          expect(await app.prisma.car.count()).toBe(0);
+          expect(await app.prisma.client.count()).toBe(0);
+          expect(await remove('client', owner)).toBe('Record not found');
+          await client.close();
+        });
+
+        it('only with the key of this record', async () => {
+          const { client, call, create, remove, createClient } =
+            await connectCaller();
+          const owner = await createClient();
+          const article = await create('create_article', {
+            id: '1',
+            description: 'Tire',
+            price: '80',
+          });
+          const wrongKey = 'not the one of this record';
+
+          const { deletionKey } = article;
+          expect(await remove('client', { ...owner, deletionKey })).toContain(
+            wrongKey,
+          );
+          expect(
+            await remove('client', { ...owner, deletionKey: '' }),
+          ).toContain(wrongKey);
+          expect(await remove('car', owner)).toBe('Record not found');
+          expect(await remove('client', { ...owner, id: 'K1' })).toBe(
+            'Record not found',
+          );
+
+          // other tools, which every chat can use, do not return the key
+          expect(await call('get_client', { id: owner.id })).not.toHaveProperty(
+            'deletionKey',
+          );
+          expect(
+            await call('update_client', { id: owner.id, city: 'Ulm' }),
+          ).not.toHaveProperty('deletionKey');
+
+          // an article gets its id from the user, so another one can have the same
+          await remove('article', article);
+          await app.prisma.article.create({
+            data: {
+              id: '1',
+              description: 'Another one',
+              price: 1,
+              createdAt: new Date(Date.now() - 1000),
+            },
+          });
+          expect(await remove('article', article)).toContain(wrongKey);
+          expect(await app.prisma.article.count()).toBe(1);
+          expect(await app.prisma.client.count()).toBe(1);
+          await client.close();
+        });
+
+        it('not with the key of another assistant', async () => {
+          const first = await connectCaller();
+          const second = await connectCaller();
+          const owner = await first.createClient();
+
+          expect(await second.remove('client', owner)).toContain(
+            'not the one of this record',
+          );
+          expect(await app.prisma.client.count()).toBe(1);
+          await first.client.close();
+          await second.client.close();
+        });
+
+        it('only for an hour', async () => {
+          const { client, remove, createClient } = await connectCaller();
+          const owner = await createClient();
+          const { createdAt } = await app.prisma.client.findFirstOrThrow();
+          // an access token expires after an hour too, which the client renews
+          vi.useFakeTimers({
+            toFake: ['Date'],
+            now: createdAt.getTime() + 60 * 60 * 1000 + 1,
+          });
+
+          expect(await remove('client', owner)).toContain(
+            'more than an hour ago',
+          );
+          expect(await app.prisma.client.count()).toBe(1);
+          await client.close();
+        });
+
+        it('also after a change, and log it', async () => {
+          const { client, call, remove, createClient } = await connectCaller();
+          const owner = await createClient();
+          await call('update_client', { id: owner.id, city: 'Ulm' });
+          const log = vi.spyOn(Logger.prototype, 'log');
+
+          await remove('client', owner);
+
+          const lines = log.mock.calls.map(([line]) => String(line));
+          expect(lines).toContainEqual(
+            expect.stringMatching(
+              new RegExp(
+                `^Deleted client ${owner.id} for .* via "Test assistant"`,
+              ),
+            ),
+          );
+          expect(lines.join()).not.toContain(owner.deletionKey);
+          await client.close();
+        });
+
+        it('not for a user who may not delete', async () => {
+          const auth = app.get(AuthService);
+          const user = auth.findUser(app.env('USERNAME'))!;
+          vi.spyOn(auth, 'findUser').mockReturnValue({
+            ...user,
+            permissions: [PERMISSION.DATA_EDIT],
+          });
+          const { client, createClient } = await connectCaller();
+
+          const { tools } = await client.listTools();
+          expect(tools.map(({ name }) => name)).not.toContain(
+            'delete_created_record',
+          );
+          expect(client.getInstructions()).toContain('You cannot delete');
+          expect(await createClient()).not.toHaveProperty('deletionKey');
+          await client.close();
+        });
       });
 
       it('log what was changed, without the values', async () => {

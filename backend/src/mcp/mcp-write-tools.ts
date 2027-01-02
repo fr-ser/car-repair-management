@@ -131,7 +131,7 @@ export class McpWriteTools {
       {
         title: 'Auftrag anlegen',
         description:
-          'Creates an order for a car and a client, whose ids have to be looked up first. Never create a second one for the same work, as you cannot delete it. The stock of its articles goes down. Ask for the positions first; leave out missing ones, or their prices and amounts, only if the user wants to add them later.',
+          'Creates an order for a car and a client, whose ids have to be looked up first. Never create a second one for the same work. The stock of its articles goes down. Ask for the positions first; leave out missing ones, or their prices and amounts, only if the user wants to add them later.',
         inputSchema: newOrderFields,
         record: 'order',
         change: 'create',
@@ -228,7 +228,7 @@ export class McpWriteTools {
       {
         title: 'Rechnung erstellen',
         description:
-          'Creates the invoice from the current state of an order. It is a legal document that cannot be changed and does not follow later changes of the order: show the user the client, the positions and the total first, and only create it once they confirm. The order needs at least one item, and every item a price and an amount. An order can only have one invoice: if it has one, this fails until the user has deleted that one in the web interface, even if they ask for a second one.',
+          'Creates the invoice from the current state of an order. It is a legal document that cannot be changed and does not follow later changes of the order: show the user the client, the positions and the total first, and only create it once they confirm. The order needs at least one item, and every item a price and an amount. An order can only have one invoice: if it has one, this fails until that one is deleted, even if the user asks for a second one.',
         inputSchema: documentFields,
         record: 'invoice',
         change: 'issue',

@@ -7,6 +7,17 @@ import { OrdersService } from '@/src/orders/orders.service';
 
 // What the reading and the writing tools have in common
 
+/** What the tools create, for the log and for deleting it again */
+export const RECORDS = [
+  'client',
+  'car',
+  'article',
+  'order',
+  'offer',
+  'invoice',
+] as const;
+export type RecordType = (typeof RECORDS)[number];
+
 export type ToolConfig<Input extends z.ZodObject> = {
   /** Shown to the user, so in German */
   title: string;
@@ -15,8 +26,8 @@ export type ToolConfig<Input extends z.ZodObject> = {
 };
 
 export type WriteToolConfig<Input extends z.ZodObject> = ToolConfig<Input> & {
-  /** What the tool saves, for the log */
-  record: 'client' | 'car' | 'article' | 'order' | 'offer' | 'invoice';
+  /** What the tool saves */
+  record: RecordType;
   /**
    * `update` replaces stored values and `issue` creates a legal document, so assistants should ask the user first;
    * only `update` can be repeated without a further effect
@@ -39,7 +50,9 @@ export type AddTool = <Input extends z.ZodObject>(
 export type AddWriteTool = <Input extends z.ZodObject>(
   name: string,
   config: WriteToolConfig<Input>,
-  write: (input: z.output<Input>) => Promise<{ id: number | string }>,
+  write: (
+    input: z.output<Input>,
+  ) => Promise<{ id: number | string; createdAt: Date }>,
 ) => void;
 
 /** Without the limits of safe integers, which zod adds to the schema and assistants do not need */

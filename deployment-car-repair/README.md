@@ -477,7 +477,8 @@ The default user `pi` may use `sudo` without a password; for a user that may not
 
 Users can connect Claude and other assistants that support MCP (Model Context Protocol) to the app, to search and read its data.
 If the user allows it, the assistant can also create and change clients, cars, orders and articles, and create offers and invoices.
-It can never delete anything, except positions of an order.
+It cannot delete anything, except positions of an order and, for an hour, what it created itself in the same chat.
+It cannot delete a record that others use, e.g. a client with a car or an order with an invoice.
 It can also give the user a link that downloads an invoice or offer as PDF.
 The link works for an hour without a login, so that it also opens on a phone where the user is not signed in: whoever has it can download the file.
 It stops working earlier when the assistant is disconnected.
@@ -518,6 +519,7 @@ The log names each assistant with the start of its connection id, which the tab 
 
 - `/api/logs?grep=McpService` lists each use of a tool, e.g. `Tool search_clients for <login> via "Claude" (3f2a91c4)`.
 - `/api/logs?grep=Saved` lists what assistants created or changed, e.g. `Saved client 12 (city, email) for <login> via "Claude" (3f2a91c4)`.
+- `/api/logs?grep=Deleted` lists what assistants deleted, e.g. `Deleted client 12 for <login> via "Claude" (3f2a91c4)`.
 - `/api/logs?grep=rejected:` lists the calls that the app refused, with the reason.
 - `/api/logs?grep=OAuthService` lists when an assistant was connected, got new tokens or was disconnected.
 - `/api/logs?grep=3f2a91c4` lists everything about one assistant.

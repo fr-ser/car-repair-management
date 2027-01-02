@@ -82,7 +82,8 @@ const en: typeof de = {
     cannotChange: 'May not change or delete anything',
     canChange:
       'May create and change clients, cars, orders and articles, and create offers and invoices',
-    cannotDelete: 'May not delete anything, except positions of orders',
+    cannotDelete:
+      'May not delete anything, except positions of orders and, for an hour, what it created itself in the same chat',
     recipient:
       'The data it reads, including that of the clients, goes to {{host}}. Only allow this if you are connecting the assistant yourself right now.',
     recipientLocal:

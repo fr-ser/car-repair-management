@@ -84,7 +84,8 @@ const de = {
     cannotChange: 'Darf nichts ändern oder löschen',
     canChange:
       'Darf Kunden, Autos, Aufträge und Artikel anlegen und ändern sowie Kostenvoranschläge und Rechnungen erstellen',
-    cannotDelete: 'Darf nichts löschen, außer Positionen in Aufträgen',
+    cannotDelete:
+      'Darf nichts löschen, außer Positionen in Aufträgen und eine Stunde lang das, was er im selben Chat selbst angelegt hat',
     recipient:
       'Die gelesenen Daten, auch die der Kunden, gehen an {{host}}. Erlauben Sie das nur, wenn Sie den Assistenten gerade selbst verbinden.',
     recipientLocal:
