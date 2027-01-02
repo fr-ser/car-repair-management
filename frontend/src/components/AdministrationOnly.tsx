@@ -12,7 +12,7 @@ export function AdministrationOnly({ children }: { children: ReactNode }) {
 
   if (error) return <Alert severity="error">{error.message}</Alert>;
   if (!currentUser) return <LinearProgress />;
-  if (currentUser.role !== 'administration') {
+  if (!currentUser.permissions.includes('debug')) {
     return <Alert severity="info">{t('common.administrationOnly')}</Alert>;
   }
   return children;

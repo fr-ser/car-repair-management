@@ -35,10 +35,10 @@ vi.mock('@/src/services/backend-service', async () => {
 
 const administration: CurrentUser = {
   userName: 'admin',
-  role: 'administration',
+  permissions: ['debug'],
 };
 
-/** Renders the page and waits until the role of the user is known */
+/** Renders the page and waits until the permissions of the user are known */
 async function renderAs(user: CurrentUser) {
   vi.mocked(fetchCurrentUser).mockResolvedValue(user);
   renderWithQueryClient(
@@ -427,7 +427,7 @@ describe('DebugPage fail2ban', () => {
 
 describe('DebugPage access', () => {
   it('shows nothing of the debug tools to the workshop', async () => {
-    await renderAs({ userName: 'someone', role: 'user' });
+    await renderAs({ userName: 'someone', permissions: ['data:edit'] });
 
     expect(
       screen.getByText('Diese Seite ist nur für die Administration verfügbar.'),

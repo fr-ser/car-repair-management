@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import useCurrentUser from '@/src/hooks/useCurrentUser';
 import * as apiClient from '@/src/services/backend-service';
 
 import { NotInvoicedOrdersTable } from '../NotInvoicedOrdersTable';
@@ -13,6 +14,9 @@ vi.mock('@/src/hooks/confirmation/useConfirmation', () => ({
 }));
 vi.mock('@/src/hooks/notification/useNotification', () => ({
   default: () => ({ showNotification: vi.fn() }),
+}));
+vi.mock('@/src/hooks/useCurrentUser', () => ({
+  default: vi.fn(() => ({ data: undefined })),
 }));
 vi.mock('@/src/services/backend-service', () => ({
   fetchNotInvoicedOrders: vi.fn(),
@@ -55,6 +59,9 @@ function renderTable() {
 describe('NotInvoicedOrdersTable', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useCurrentUser).mockReturnValue({
+      data: undefined,
+    } as ReturnType<typeof useCurrentUser>);
   });
 
   it('hides the orders with an offer once the checkbox is ticked', async () => {
@@ -89,6 +96,19 @@ describe('NotInvoicedOrdersTable', () => {
     resolveFiltered();
     expect(await screen.findByText('Without offer')).toBeInTheDocument();
     expect(screen.queryByText('With offer')).not.toBeInTheDocument();
+  });
+
+  it('offers only the actions that the user may use', async () => {
+    vi.mocked(useCurrentUser).mockReturnValue({
+      data: { userName: 'user', permissions: ['data:edit'] },
+    } as ReturnType<typeof useCurrentUser>);
+    vi.mocked(apiClient.fetchNotInvoicedOrders).mockResolvedValue(
+      page([order(1, 'Brake job')]) as never,
+    );
+    renderTable();
+
+    expect(await screen.findByTestId('button-order-cancel-1')).toBeVisible();
+    expect(screen.queryByTestId('button-order-delete-1')).toBeNull();
   });
 
   it('marks an order as cancelled after the confirmation', async () => {

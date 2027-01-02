@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   allowAssistantAccess,
   fetchAssistantAccessRequest,
+  fetchCurrentUser,
 } from '@/src/services/backend-service';
 import renderWithQueryClient from '@/src/test-helpers/renderWithQueryClient';
 import { RequestError } from '@/src/types/errors';
@@ -47,6 +48,17 @@ describe('AssistantAccessPage', () => {
     );
     expect(fetchAssistantAccessRequest).toHaveBeenCalledWith(SEARCH);
     expect(allowAssistantAccess).not.toHaveBeenCalled();
+  });
+
+  it('offers no write access to users who may not change data', async () => {
+    vi.mocked(fetchCurrentUser).mockResolvedValueOnce({
+      userName: 'viewer',
+      permissions: [],
+    });
+    renderPage();
+
+    await waitFor(() => expect(screen.getAllByRole('radio')).toHaveLength(1));
+    expect(screen.getByRole('radio')).toBeChecked();
   });
 
   it('names a program on the same device instead of its address', async () => {

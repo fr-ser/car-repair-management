@@ -74,7 +74,7 @@ cd backend && make db-init
 ```
 
 This creates a seeded database.
-`backend/.env.development` defines a local login for each [user role](README.md#user-roles), all with the password `local`:
+`backend/.env.development` defines a local login for each [user](README.md#logins-and-permissions), all with the password `local`:
 
 - `user`: the workshop
 - `admin`: the administration, which also sees the debug page

@@ -39,8 +39,7 @@ export default function MenuBar() {
     pathname === link || pathname.startsWith(`${link}/`);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const { data: currentUser } = useCurrentUser();
-  // only the administration may use the debug page
-  const isAdministration = currentUser?.role === 'administration';
+  const mayDebug = currentUser?.permissions.includes('debug');
 
   const navigationItems = [
     { label: t('menu.clients'), icon: <PeopleIcon />, link: '/clients' },
@@ -65,7 +64,7 @@ export default function MenuBar() {
       icon: <ArticleIcon />,
       link: '/articles',
     },
-    ...(isAdministration
+    ...(mayDebug
       ? [{ label: t('menu.debug'), icon: <BugReportIcon />, link: '/debug' }]
       : []),
   ];

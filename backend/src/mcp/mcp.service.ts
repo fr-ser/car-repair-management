@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 import { Prisma } from '@/src/generated/prisma/client';
 
-import { ADMINISTRATION_ROLE } from '@/src/auth/auth.dto';
+import { PERMISSION } from '@/src/auth/permissions';
 import { toHttpException } from '@/src/common/prisma-exception.filter';
 import { McpAccess } from '@/src/oauth/oauth.dto';
 import { OAuthService, describeConnection } from '@/src/oauth/oauth.service';
@@ -62,10 +62,12 @@ export class McpService implements OnModuleDestroy {
    * Instead, only a connection that may write gets the tools of addWriteTool; those of addTool may only read.
    */
   private createServer({ user, connection, canWrite }: McpAccess): McpServer {
+    // only the administration, which maintains the app, has this permission
+    const isAdministration = user.permissions.includes(PERMISSION.DEBUG);
     const server = new McpServer(
       { name: 'car-repair-management', title: 'Werkstatt', version: '1.0.0' },
       {
-        instructions: instructions(canWrite, user.role),
+        instructions: instructions(canWrite, !isAdministration),
         // The tools never change while the app runs. Otherwise assistants keep a request open to hear about new
         // tools, which delays every stop of the app until SHUTDOWN_TIMEOUT.
         capabilities: { tools: { listChanged: false } },
@@ -146,8 +148,8 @@ export class McpService implements OnModuleDestroy {
     };
 
     this.readTools.addTo(addTool);
-    // the same role as for the API endpoint with the same data
-    if (user.role === ADMINISTRATION_ROLE) {
+    // the same permission as for the API endpoint with the same data
+    if (isAdministration) {
       this.administrationTools.addTo(addTool);
     }
     if (canWrite) this.writeTools.addTo(addWriteTool);

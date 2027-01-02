@@ -11,8 +11,9 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 
-import { Public, Roles } from '@/src/auth/auth.decorator';
-import { ADMINISTRATION_ROLE, AuthenticatedUser } from '@/src/auth/auth.dto';
+import { AnyUser, Public, RequirePermission } from '@/src/auth/auth.decorator';
+import { AuthenticatedUser } from '@/src/auth/auth.dto';
+import { PERMISSION } from '@/src/auth/permissions';
 
 import { McpEnabledGuard } from './mcp-enabled.guard';
 import { OAuthParams } from './oauth-params.decorator';
@@ -47,6 +48,7 @@ export class OAuthController {
     );
   }
 
+  @AnyUser()
   @Post('authorization')
   async approve(
     @OAuthParams(ApproveRequestDto) dto: ApproveRequestDto,
@@ -57,14 +59,14 @@ export class OAuthController {
   }
 
   @Get('connections')
-  @Roles(ADMINISTRATION_ROLE)
+  @RequirePermission(PERMISSION.DEBUG)
   listConnections() {
     return this.oauthService.listConnections();
   }
 
   @HttpCode(204)
   @Delete('connections/:id')
-  @Roles(ADMINISTRATION_ROLE)
+  @RequirePermission(PERMISSION.DEBUG)
   disconnect(@Param('id') id: string, @Req() request: Request) {
     const { userName } = request.user as AuthenticatedUser;
     return this.oauthService.disconnect(id, userName);

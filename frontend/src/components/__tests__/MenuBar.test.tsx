@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  UserRole,
+  Permission,
   fetchCurrentUser,
   signOut,
 } from '@/src/services/backend-service';
@@ -22,12 +22,15 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
-function mockRole(role: UserRole) {
-  vi.mocked(fetchCurrentUser).mockResolvedValue({ userName: 'someone', role });
+function mockPermissions(...permissions: Permission[]) {
+  vi.mocked(fetchCurrentUser).mockResolvedValue({
+    userName: 'someone',
+    permissions,
+  });
 }
 
 beforeEach(() => {
-  mockRole('user');
+  mockPermissions('data:edit', 'data:delete');
 });
 
 describe('MenuBar debug item', () => {
@@ -40,7 +43,7 @@ describe('MenuBar debug item', () => {
   }
 
   it('shows the debug navigation item to the administration user', async () => {
-    mockRole('administration');
+    mockPermissions('debug');
     renderMenuBar();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Debug' }));
@@ -48,7 +51,7 @@ describe('MenuBar debug item', () => {
   });
 
   it('hides the debug navigation item from the workshop', async () => {
-    mockRole('user');
+    mockPermissions('data:edit', 'data:delete');
     renderMenuBar();
 
     await waitFor(() => expect(fetchCurrentUser).toHaveBeenCalled());
@@ -106,7 +109,7 @@ describe('MenuBar active item', () => {
   });
 
   it('highlights the debug item on /debug', async () => {
-    mockRole('administration');
+    mockPermissions('debug');
     renderAt('/debug');
 
     expect(await screen.findByRole('button', { name: 'Debug' })).toHaveClass(

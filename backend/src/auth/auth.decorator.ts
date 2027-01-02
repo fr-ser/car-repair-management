@@ -1,10 +1,16 @@
 import { SetMetadata } from '@nestjs/common';
 
-import type { Role } from './auth.dto';
+import type { Permission } from './permissions';
 
 export const IS_PUBLIC_KEY = 'isPublic';
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
-export const ROLES_KEY = 'roles';
-/** Limits an endpoint to the given roles; endpoints without it are open to every role (see RolesGuard) */
-export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
+export const PERMISSION_KEY = 'permission';
+/**
+ * Limits an endpoint to users with the permission.
+ * Without it, reading is open to every user, DELETE needs `data:delete` and everything else `data:edit`.
+ */
+export const RequirePermission = (permission: Permission) =>
+  SetMetadata(PERMISSION_KEY, permission);
+/** Opens an endpoint to every signed-in user, for requests that are no GET but do not change the data of the shop */
+export const AnyUser = () => SetMetadata(PERMISSION_KEY, null);

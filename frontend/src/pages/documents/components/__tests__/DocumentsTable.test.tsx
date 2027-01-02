@@ -48,6 +48,9 @@ vi.mock('@/src/hooks/useTableData', async (importOriginal) => ({
     },
   }),
 }));
+vi.mock('@/src/hooks/useCurrentUser', () => ({
+  default: vi.fn(() => ({ data: undefined })),
+}));
 vi.mock('@/src/services/backend-service', () => ({
   fetchDocuments: vi.fn(),
   downloadDocumentPdf: vi.fn(),

@@ -21,6 +21,7 @@ import { ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
+import IfPermitted from '@/src/components/IfPermitted';
 import {
   allowAssistantAccess,
   fetchAssistantAccessRequest,
@@ -62,9 +63,9 @@ export default function AssistantAccessPage() {
             {t('assistantAccess.request', { name: request.data.clientName })}
           </Typography>
           <List dense>
-            <Permission icon={<PersonIcon />}>
+            <AccessItem icon={<PersonIcon />}>
               {t('assistantAccess.login', { userName: request.data.userName })}
-            </Permission>
+            </AccessItem>
           </List>
           <FormControl sx={{ mt: 1 }}>
             <FormLabel id="assistant-access-label">
@@ -80,27 +81,29 @@ export default function AssistantAccessPage() {
                 control={<Radio />}
                 label={t('assistantAccess.accessRead')}
               />
-              <FormControlLabel
-                value="write"
-                control={<Radio />}
-                label={t('assistantAccess.accessWrite')}
-              />
+              <IfPermitted permission="data:edit">
+                <FormControlLabel
+                  value="write"
+                  control={<Radio />}
+                  label={t('assistantAccess.accessWrite')}
+                />
+              </IfPermitted>
             </RadioGroup>
           </FormControl>
           <List dense>
-            <Permission icon={<CheckIcon color="success" />}>
+            <AccessItem icon={<CheckIcon color="success" />}>
               {t('assistantAccess.canRead')}
-            </Permission>
+            </AccessItem>
             {allowWrite && (
-              <Permission icon={<CheckIcon color="success" />}>
+              <AccessItem icon={<CheckIcon color="success" />}>
                 {t('assistantAccess.canChange')}
-              </Permission>
+              </AccessItem>
             )}
-            <Permission icon={<BlockIcon color="action" />}>
+            <AccessItem icon={<BlockIcon color="action" />}>
               {allowWrite
                 ? t('assistantAccess.cannotDelete')
                 : t('assistantAccess.cannotChange')}
-            </Permission>
+            </AccessItem>
           </List>
           <Alert severity="warning" sx={{ overflowWrap: 'anywhere' }}>
             {LOCAL_HOSTS.includes(request.data.redirectHost)
@@ -133,7 +136,7 @@ export default function AssistantAccessPage() {
   );
 }
 
-function Permission({ icon, children }: { icon: ReactNode; children: string }) {
+function AccessItem({ icon, children }: { icon: ReactNode; children: string }) {
   return (
     <ListItem disableGutters>
       <ListItemIcon sx={{ minWidth: 36 }}>{icon}</ListItemIcon>

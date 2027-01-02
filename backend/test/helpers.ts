@@ -6,7 +6,6 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 
 import { configureApp } from '@/src/app-setup';
 import { AppModule } from '@/src/app.module';
-import { ADMINISTRATION_ROLE } from '@/src/auth/auth.dto';
 import { AuthService } from '@/src/auth/auth.service';
 import { AUTH_JWT_COOKIE_KEY } from '@/src/config';
 import { PrismaService } from '@/src/prisma/prisma.service';
@@ -62,7 +61,6 @@ export function setupTestApp({ resetDb = true } = {}) {
     userJwt = await auth.getSignedToken(testApp.env('USERNAME'));
     administrationJwt = await auth.getSignedToken(
       testApp.env('ADMINISTRATION_USERNAME'),
-      ADMINISTRATION_ROLE,
     );
   });
 

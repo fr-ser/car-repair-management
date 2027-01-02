@@ -16,7 +16,7 @@ The deployment script only runs `npm ci` when the lockfile has changed; code-onl
 
 ## ADR-002: Fixed user roles from the environment
 
-**Date:** 2026-12-16
+**Date:** 2026-12-16 (the roles are replaced by the permissions of ADR-014)
 
 **Decision:** Keep the logins in the backend's environment and give each a fixed role: `user` (the workshop) and `administration` (maintaining the app, with the debug tools).
 
@@ -168,12 +168,24 @@ An assistant over MCP gets its own access instead of a password, which the admin
 The logs contain text that strangers chose, such as the addresses of their requests, which could try to instruct the assistant, so an assistant for investigating problems is best connected only for reading.
 The `DIAGNOSTICS_*` variables are ignored, and login cookies with the old role are rejected.
 
-## ADR-014: Instructions for AI assistants depend on the login, skills only for a single person
+## ADR-014: Permissions instead of roles
+
+**Date:** 2027-01-02
+
+**Decision:** Each login has a list of permissions instead of a role: `data:edit`, `data:delete` and `debug`.
+Requests that change data need one of them by default, without a decorator on the endpoint.
+
+**Context:** A further user with slightly different access would have needed a new role at every endpoint, and endpoints were open to every role unless someone remembered to limit them.
+
+**Consequences:** A login with other access only needs another list.
+Every login may still look at all data of the shop: hiding a part of it, such as prices, needs more than a permission at an endpoint, as the same data is in orders, documents, PDFs and the tools of AI assistants.
+
+## ADR-015: Instructions for AI assistants depend on the login, skills only for a single person
 
 **Date:** 2027-01-02
 
 **Decision:** The app sends the instructions for AI assistants itself (`backend/src/mcp/mcp-instructions.ts`).
-The business rules go to every assistant, the working style of the workshop and the guidance it needs only to those connected with the workshop login.
+The business rules go to every assistant, the working style of the workshop and the guidance it needs only to those of logins without the permission `debug` (see ADR-014), which is the workshop login.
 If a person needs instructions that are personal, or too detailed for this file, they get a skill: a text file that we send them after every change and that they put into the settings of their own assistant.
 Skills without personal data are stored in this repository, in `docs/skills/`; those with personal data in a private repository.
 

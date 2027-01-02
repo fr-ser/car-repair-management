@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 
 import DecimalTextField from '@/src/components/DecimalTextField';
 import FormTextField from '@/src/components/FormTextField';
+import IfPermitted from '@/src/components/IfPermitted';
 import useNotification from '@/src/hooks/notification/useNotification';
 import useConfirmDiscard from '@/src/hooks/useConfirmDiscard';
 import useIsSmallScreen from '@/src/hooks/useIsSmallScreen';
@@ -193,16 +194,18 @@ export default function ArticleDetailsModal({
       </DialogContent>
       <DialogActions>
         <Button onClick={requestClose}>{t('common.cancel')}</Button>
-        <Button
-          variant="contained"
-          startIcon={isSaving ? <CircularProgress size={24} /> : <SaveIcon />}
-          size="large"
-          onClick={save}
-          sx={{ flex: { xs: 1, sm: 'none' } }}
-          data-testid="button-article-save"
-        >
-          {t('articles.save')}
-        </Button>
+        <IfPermitted permission="data:edit">
+          <Button
+            variant="contained"
+            startIcon={isSaving ? <CircularProgress size={24} /> : <SaveIcon />}
+            size="large"
+            onClick={save}
+            sx={{ flex: { xs: 1, sm: 'none' } }}
+            data-testid="button-article-save"
+          >
+            {t('articles.save')}
+          </Button>
+        </IfPermitted>
       </DialogActions>
     </Dialog>
   );
