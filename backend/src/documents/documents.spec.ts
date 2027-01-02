@@ -45,39 +45,41 @@ describe('DocumentsService integration', () => {
   });
 
   it('reuses a deleted invoice number without colliding with later invoices', async () => {
-    const order = await prisma.order.create({
-      data: {
-        title: 'Repair',
-        orderDate: '2026-03-17',
-        status: 'open',
-        client: { create: { firstName: 'Alex', lastName: 'Smith' } },
-        car: {
-          create: {
-            licensePlate: 'TEST 1',
-            manufacturer: 'Example',
-            model: 'Model',
+    const createInvoice = async () => {
+      const order = await prisma.order.create({
+        data: {
+          title: 'Repair',
+          orderDate: '2026-03-17',
+          status: 'open',
+          client: { create: { firstName: 'Alex', lastName: 'Smith' } },
+          car: {
+            create: {
+              licensePlate: 'TEST 1',
+              manufacturer: 'Example',
+              model: 'Model',
+            },
+          },
+          positions: {
+            create: {
+              type: 'item',
+              sortOrder: 0,
+              description: 'Repair',
+              pricePerUnit: 10,
+              amount: 1,
+            },
           },
         },
-        positions: {
-          create: {
-            type: 'item',
-            sortOrder: 0,
-            description: 'Repair',
-            pricePerUnit: 10,
-            amount: 1,
-          },
-        },
-      },
-    });
-    const invoice = {
-      orderId: order.id,
-      type: 'invoice' as const,
-      documentDate: '2026-03-17',
+      });
+      return service.create({
+        orderId: order.id,
+        type: 'invoice',
+        documentDate: '2026-03-17',
+      });
     };
 
-    const first = await service.create(invoice);
-    const middle = await service.create(invoice);
-    const last = await service.create(invoice);
+    const first = await createInvoice();
+    const middle = await createInvoice();
+    const last = await createInvoice();
     expect([
       first.documentNumber,
       middle.documentNumber,
@@ -85,7 +87,7 @@ describe('DocumentsService integration', () => {
     ]).toEqual(['26-03-001', '26-03-002', '26-03-003']);
 
     await service.remove(middle.id);
-    const replacement = await service.create(invoice);
+    const replacement = await createInvoice();
 
     expect(replacement.documentNumber).toBe('26-03-002');
     expect(

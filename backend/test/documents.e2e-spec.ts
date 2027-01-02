@@ -145,7 +145,7 @@ describe('Documents e2e', () => {
       }),
       await createDocument({
         orderId,
-        type: DOCUMENT_TYPE.INVOICE,
+        type: DOCUMENT_TYPE.OFFER,
         documentDate: '2026-04-01',
       }),
     ];
@@ -153,8 +153,51 @@ describe('Documents e2e', () => {
     expect(created.map(({ documentNumber }) => documentNumber)).toEqual([
       '26-03-001',
       '26-03-002-K',
-      '26-04-001',
+      '26-04-001-K',
     ]);
+  });
+
+  it('creates only one invoice for an order until it is deleted', async () => {
+    const dto = {
+      orderId,
+      type: DOCUMENT_TYPE.INVOICE,
+      documentDate: '2026-03-17',
+    };
+    const invoice = await createDocument(dto);
+
+    await app
+      .asUser()
+      .post('/api/documents')
+      .withBody(dto)
+      .expectStatus(409)
+      .expectJsonLike({
+        message:
+          'The order already has the invoice 26-03-001, which has to be deleted before a new one is created',
+      });
+    await createDocument({ ...dto, type: DOCUMENT_TYPE.OFFER });
+    await createDocument({ ...dto, type: DOCUMENT_TYPE.OFFER });
+    expect(
+      await app.prisma.document.count({ where: { type: 'invoice' } }),
+    ).toBe(1);
+
+    await app.asUser().delete(`/api/documents/${invoice.id}`).expectStatus(200);
+    await createDocument(dto);
+  });
+
+  it('creates only one invoice when the requests come at the same time', async () => {
+    const statusCodes = await Promise.all(
+      [1, 2, 3].map(() =>
+        app
+          .asUser()
+          .post('/api/documents')
+          .withBody({ orderId, type: DOCUMENT_TYPE.INVOICE })
+          .returns(({ res }) => res.statusCode)
+          .toss(),
+      ),
+    );
+
+    expect(statusCodes.sort()).toEqual([201, 409, 409]);
+    expect(await app.prisma.document.count()).toBe(1);
   });
 
   it('rejects an invoice for an order without line items and saves nothing', async () => {

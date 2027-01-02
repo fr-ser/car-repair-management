@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import dayjs from 'dayjs';
 
 import { Prisma } from '@/src/generated/prisma/client';
@@ -133,6 +137,7 @@ export class DocumentsService {
       };
 
       if (!isOffer) {
+        await this.checkHasNoInvoice(tx, order.id);
         // just to validate that it is possible or throw otherwise
         buildZugferdInvoiceData({ ...data, positions: data.positions.create });
       }
@@ -144,6 +149,22 @@ export class DocumentsService {
 
       return document;
     });
+  }
+
+  /** Not done by a unique index, as some old orders have two invoices (ADR-016) */
+  private async checkHasNoInvoice(
+    tx: Prisma.TransactionClient,
+    orderId: number,
+  ) {
+    const invoice = await tx.document.findFirst({
+      where: { orderId, type: DOCUMENT_TYPE.INVOICE },
+      select: { documentNumber: true },
+    });
+    if (invoice) {
+      throw new ConflictException(
+        `The order already has the invoice ${invoice.documentNumber}, which has to be deleted before a new one is created`,
+      );
+    }
   }
 
   async findAll(query: DocumentsQueryDto, of?: CarsAndClients) {

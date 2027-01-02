@@ -6,32 +6,32 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import * as apiService from '@/src/services/backend-service';
+import IfPermitted from '@/src/components/IfPermitted';
+import { BackendDocument } from '@/src/types/backend-contracts';
 import { documentTypeLabel } from '@/src/utils/labels';
 
 import SectionCard from './SectionCard';
 
-type OrderDocumentsCardProps = { orderId: number };
+type OrderDocumentsCardProps = {
+  /** undefined while they are loading */
+  documents?: BackendDocument[];
+  hasInvoice: boolean;
+};
 
 export default function OrderDocumentsCard({
-  orderId,
+  documents,
+  hasInvoice,
 }: OrderDocumentsCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  const { data: documents, isPending } = useQuery({
-    queryKey: ['documents', 'by-order', orderId],
-    queryFn: () => apiService.fetchDocumentsByOrder(orderId),
-  });
-
   return (
     <SectionCard title={t('orders.documents.title')}>
-      {isPending && <CircularProgress size={20} />}
-      {!isPending && !documents?.length && (
+      {!documents && <CircularProgress size={20} />}
+      {documents?.length === 0 && (
         <Typography
           variant="body2"
           sx={{
@@ -99,6 +99,13 @@ export default function OrderDocumentsCard({
             </Box>
           ))}
         </Box>
+      )}
+      {hasInvoice && (
+        <IfPermitted permission="data:edit">
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+            {t('orders.documents.onlyOneInvoice')}
+          </Typography>
+        </IfPermitted>
       )}
     </SectionCard>
   );

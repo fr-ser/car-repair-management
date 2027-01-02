@@ -276,6 +276,8 @@ const en: typeof de = {
     documents: {
       title: 'Documents',
       none: 'No documents yet',
+      onlyOneInvoice:
+        'An order can only have one invoice. To create a new one, the existing one has to be deleted first.',
       open: 'Open',
     },
     dialogTitle: 'Edit/create order',

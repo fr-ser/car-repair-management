@@ -12,6 +12,7 @@ const mockPrisma = {
   document: {
     count: vi.fn(),
     create: vi.fn(),
+    findFirst: vi.fn(),
     findMany: vi.fn(),
     findUniqueOrThrow: vi.fn(),
     delete: vi.fn(),
@@ -74,6 +75,7 @@ describe('DocumentsService', () => {
   describe('create', () => {
     beforeEach(() => {
       mockPrisma.order.findUnique.mockResolvedValue(mockOrder);
+      mockPrisma.document.findFirst.mockResolvedValue(null);
       mockPrisma.document.findMany.mockResolvedValue([]);
       mockPrisma.document.create.mockResolvedValue({ id: 1 });
       mockPrisma.$transaction.mockImplementation(
